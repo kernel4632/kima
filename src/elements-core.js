@@ -6,22 +6,33 @@ import { defineKimaElements } from "./utils/register-elements.js";
 
 import KimaAvatar from "./components/display/avatar.ce.vue";
 import KimaBadge from "./components/core/badge.ce.vue";
+import KimaBottomNav from "./components/navigation/bottom-nav.ce.vue";
+import KimaBox from "./components/containment/box.ce.vue";
 import KimaBreadcrumb from "./components/navigation/breadcrumb.ce.vue";
 import KimaBreadcrumbItem from "./components/navigation/breadcrumb-item.ce.vue";
 import KimaButton from "./components/core/button.ce.vue";
 import KimaCalendar from "./components/advanced-input/calendar.ce.vue";
+import KimaCamera from "./components/display/camera.ce.vue";
 import KimaCard from "./components/core/card.ce.vue";
+import KimaCarousel from "./components/display/carousel.ce.vue";
 import KimaCheckbox from "./components/core/checkbox.ce.vue";
 import KimaCollapsible from "./components/navigation/collapsible.ce.vue";
 import KimaCombobox from "./components/core/combobox.ce.vue";
 import KimaDialog from "./components/core/dialog.ce.vue";
 import KimaDivider from "./components/core/divider.ce.vue";
 import KimaDrawer from "./components/core/drawer.ce.vue";
+import KimaExtendedFab from "./components/core/extended-fab.ce.vue";
+import KimaFab from "./components/core/fab.ce.vue";
+import KimaFabMenu from "./components/core/fab-menu.ce.vue";
 import KimaIcon from "./components/core/icon.ce.vue";
+import KimaImage from "./components/display/image.ce.vue";
 import KimaLink from "./components/navigation/link.ce.vue";
+import KimaListItem from "./components/containment/list-item.ce.vue";
 import KimaLoadingIndicator from "./components/core/loading-indicator.ce.vue";
+import KimaMap from "./components/display/map.ce.vue";
 import KimaMenu from "./components/core/menu.ce.vue";
 import KimaMorphField from "./components/core/morph-field.ce.vue";
+import KimaNavRail from "./components/navigation/nav-rail.ce.vue";
 import KimaPopover from "./components/interaction/popover.ce.vue";
 import KimaProgress from "./components/core/progress.ce.vue";
 import KimaRadioGroup from "./components/input/radio-group.ce.vue";
@@ -29,35 +40,51 @@ import KimaSelect from "./components/core/select.ce.vue";
 import KimaShape from "./components/core/shape.ce.vue";
 import KimaSkeleton from "./components/display/skeleton.ce.vue";
 import KimaSlider from "./components/core/slider.ce.vue";
+import KimaSnackbar from "./components/containment/snackbar.ce.vue";
 import KimaSpinner from "./components/display/spinner.ce.vue";
+import KimaSplitButton from "./components/core/split-button.ce.vue";
 import KimaSwitch from "./components/core/switch.ce.vue";
 import KimaTable from "./components/data/table.ce.vue";
 import KimaTabs from "./components/core/tabs.ce.vue";
 import KimaTextField from "./components/core/text-field.ce.vue";
 import KimaTextarea from "./components/input/textarea.ce.vue";
+import KimaTimePicker from "./components/advanced-input/time-picker.ce.vue";
+import KimaToolbar from "./components/navigation/toolbar.ce.vue";
 import KimaTooltip from "./components/core/tooltip.ce.vue";
+import KimaTopAppBar from "./components/navigation/top-app-bar.ce.vue";
 import KimaTree from "./components/core/tree.ce.vue";
 import KimaTypography from "./components/foundation/typography.ce.vue";
 
 export const elements = defineKimaElements({
   "avatar": KimaAvatar,
   "badge": KimaBadge,
+  "bottom-nav": KimaBottomNav,
+  "box": KimaBox,
   "breadcrumb": KimaBreadcrumb,
   "breadcrumb-item": KimaBreadcrumbItem,
   "button": KimaButton,
   "calendar": KimaCalendar,
+  "camera": KimaCamera,
   "card": KimaCard,
+  "carousel": KimaCarousel,
   "checkbox": KimaCheckbox,
   "collapsible": KimaCollapsible,
   "combobox": KimaCombobox,
   "dialog": KimaDialog,
   "divider": KimaDivider,
   "drawer": KimaDrawer,
+  "extended-fab": KimaExtendedFab,
+  "fab": KimaFab,
+  "fab-menu": KimaFabMenu,
   "icon": KimaIcon,
+  "image": KimaImage,
   "link": KimaLink,
+  "list-item": KimaListItem,
   "loading-indicator": KimaLoadingIndicator,
+  "map": KimaMap,
   "menu": KimaMenu,
   "morph-field": KimaMorphField,
+  "nav-rail": KimaNavRail,
   "popover": KimaPopover,
   "progress": KimaProgress,
   "radio-group": KimaRadioGroup,
@@ -65,13 +92,18 @@ export const elements = defineKimaElements({
   "shape": KimaShape,
   "skeleton": KimaSkeleton,
   "slider": KimaSlider,
+  "snackbar": KimaSnackbar,
   "spinner": KimaSpinner,
+  "split-button": KimaSplitButton,
   "switch": KimaSwitch,
   "table": KimaTable,
   "tabs": KimaTabs,
   "text-field": KimaTextField,
   "textarea": KimaTextarea,
+  "time-picker": KimaTimePicker,
+  "toolbar": KimaToolbar,
   "tooltip": KimaTooltip,
+  "top-app-bar": KimaTopAppBar,
   "tree": KimaTree,
   "typography": KimaTypography,
 });

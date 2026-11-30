@@ -7,22 +7,33 @@ import "./styles/_tokens.scss";
 
 export { default as KimaAvatar } from "./components/display/avatar.ce.vue";
 export { default as KimaBadge } from "./components/core/badge.ce.vue";
+export { default as KimaBottomNav } from "./components/navigation/bottom-nav.ce.vue";
+export { default as KimaBox } from "./components/containment/box.ce.vue";
 export { default as KimaBreadcrumb } from "./components/navigation/breadcrumb.ce.vue";
 export { default as KimaBreadcrumbItem } from "./components/navigation/breadcrumb-item.ce.vue";
 export { default as KimaButton } from "./components/core/button.ce.vue";
 export { default as KimaCalendar } from "./components/advanced-input/calendar.ce.vue";
+export { default as KimaCamera } from "./components/display/camera.ce.vue";
 export { default as KimaCard } from "./components/core/card.ce.vue";
+export { default as KimaCarousel } from "./components/display/carousel.ce.vue";
 export { default as KimaCheckbox } from "./components/core/checkbox.ce.vue";
 export { default as KimaCollapsible } from "./components/navigation/collapsible.ce.vue";
 export { default as KimaCombobox } from "./components/core/combobox.ce.vue";
 export { default as KimaDialog } from "./components/core/dialog.ce.vue";
 export { default as KimaDivider } from "./components/core/divider.ce.vue";
 export { default as KimaDrawer } from "./components/core/drawer.ce.vue";
+export { default as KimaExtendedFab } from "./components/core/extended-fab.ce.vue";
+export { default as KimaFab } from "./components/core/fab.ce.vue";
+export { default as KimaFabMenu } from "./components/core/fab-menu.ce.vue";
 export { default as KimaIcon } from "./components/core/icon.ce.vue";
+export { default as KimaImage } from "./components/display/image.ce.vue";
 export { default as KimaLink } from "./components/navigation/link.ce.vue";
+export { default as KimaListItem } from "./components/containment/list-item.ce.vue";
 export { default as KimaLoadingIndicator } from "./components/core/loading-indicator.ce.vue";
+export { default as KimaMap } from "./components/display/map.ce.vue";
 export { default as KimaMenu } from "./components/core/menu.ce.vue";
 export { default as KimaMorphField } from "./components/core/morph-field.ce.vue";
+export { default as KimaNavRail } from "./components/navigation/nav-rail.ce.vue";
 export { default as KimaPopover } from "./components/interaction/popover.ce.vue";
 export { default as KimaProgress } from "./components/core/progress.ce.vue";
 export { default as KimaRadioGroup } from "./components/input/radio-group.ce.vue";
@@ -30,35 +41,51 @@ export { default as KimaSelect } from "./components/core/select.ce.vue";
 export { default as KimaShape } from "./components/core/shape.ce.vue";
 export { default as KimaSkeleton } from "./components/display/skeleton.ce.vue";
 export { default as KimaSlider } from "./components/core/slider.ce.vue";
+export { default as KimaSnackbar } from "./components/containment/snackbar.ce.vue";
 export { default as KimaSpinner } from "./components/display/spinner.ce.vue";
+export { default as KimaSplitButton } from "./components/core/split-button.ce.vue";
 export { default as KimaSwitch } from "./components/core/switch.ce.vue";
 export { default as KimaTable } from "./components/data/table.ce.vue";
 export { default as KimaTabs } from "./components/core/tabs.ce.vue";
 export { default as KimaTextField } from "./components/core/text-field.ce.vue";
 export { default as KimaTextarea } from "./components/input/textarea.ce.vue";
+export { default as KimaTimePicker } from "./components/advanced-input/time-picker.ce.vue";
+export { default as KimaToolbar } from "./components/navigation/toolbar.ce.vue";
 export { default as KimaTooltip } from "./components/core/tooltip.ce.vue";
+export { default as KimaTopAppBar } from "./components/navigation/top-app-bar.ce.vue";
 export { default as KimaTree } from "./components/core/tree.ce.vue";
 export { default as KimaTypography } from "./components/foundation/typography.ce.vue";
 
 export const componentNames = [
   "KimaAvatar",
   "KimaBadge",
+  "KimaBottomNav",
+  "KimaBox",
   "KimaBreadcrumb",
   "KimaBreadcrumbItem",
   "KimaButton",
   "KimaCalendar",
+  "KimaCamera",
   "KimaCard",
+  "KimaCarousel",
   "KimaCheckbox",
   "KimaCollapsible",
   "KimaCombobox",
   "KimaDialog",
   "KimaDivider",
   "KimaDrawer",
+  "KimaExtendedFab",
+  "KimaFab",
+  "KimaFabMenu",
   "KimaIcon",
+  "KimaImage",
   "KimaLink",
+  "KimaListItem",
   "KimaLoadingIndicator",
+  "KimaMap",
   "KimaMenu",
   "KimaMorphField",
+  "KimaNavRail",
   "KimaPopover",
   "KimaProgress",
   "KimaRadioGroup",
@@ -66,13 +93,18 @@ export const componentNames = [
   "KimaShape",
   "KimaSkeleton",
   "KimaSlider",
+  "KimaSnackbar",
   "KimaSpinner",
+  "KimaSplitButton",
   "KimaSwitch",
   "KimaTable",
   "KimaTabs",
   "KimaTextField",
   "KimaTextarea",
+  "KimaTimePicker",
+  "KimaToolbar",
   "KimaTooltip",
+  "KimaTopAppBar",
   "KimaTree",
   "KimaTypography"
 ];
