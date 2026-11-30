@@ -116,7 +116,7 @@ watch(() => props.disabled, (value) => { if (value) open.value = false; });
 }
 
 /* 条目层：绝对定位叠在触发钮上方（官方 FabMenuElement.ts:159
- * position: absolute + positionAnchor top-end 的居中变体），
+ * position: absolute + positionAnchor "top-end" offset menuOffset=8 的居中变体），
  * 不占文档流——展开/收起全程零布局位移。列容器倒序堆叠：
  * 第一个条目贴 trigger 顶，后续依次向上。 */
 .kima-fab-menu__items {
@@ -128,7 +128,8 @@ watch(() => props.disabled, (value) => { if (value) open.value = false; });
   flex-direction: column-reverse;
   align-items: center;
   gap: var(--kima-space-1);
-  margin-bottom: var(--kima-space-1);
+  /* 官方 menuOffset = 8（m3e fab-menu.js 常量），不是条目间的 space50=4。 */
+  margin-bottom: var(--kima-space-2);
   pointer-events: none;
 }
 
@@ -206,8 +207,11 @@ watch(() => props.disabled, (value) => { if (value) open.value = false; });
     opacity var(--kima-duration-fast) var(--kima-curve-standard);
 }
 
-.kima-fab-menu-item-enter-from,
-.kima-fab-menu-item-leave-to {
+/* 提高一级特异性：禁用条目的 `--disabled` opacity 0.38 会压过普通单类选择器，
+ * 让它在进入时直接亮着出现；挂上 .kima-fab-menu__item 后从 0 起始，
+ * 淡到 0.38 的目标值，错峰对禁用条目也成立。 */
+.kima-fab-menu__item.kima-fab-menu-item-enter-from,
+.kima-fab-menu__item.kima-fab-menu-item-leave-to {
   opacity: 0;
   /* 从 trigger 上方浮出：起点压回 trigger 位置、微缩。 */
   transform: translateY(12px) scale(0.8);
