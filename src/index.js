@@ -52,7 +52,6 @@ export { default as KimaTextarea } from "./components/input/textarea.ce.vue";
 export { default as KimaTimePicker } from "./components/advanced-input/time-picker.ce.vue";
 export { default as KimaToolbar } from "./components/navigation/toolbar.ce.vue";
 export { default as KimaTooltip } from "./components/core/tooltip.ce.vue";
-export { default as KimaTopAppBar } from "./components/navigation/top-app-bar.ce.vue";
 export { default as KimaTree } from "./components/core/tree.ce.vue";
 export { default as KimaTypography } from "./components/foundation/typography.ce.vue";
 
@@ -104,7 +103,6 @@ export const componentNames = [
   "KimaTimePicker",
   "KimaToolbar",
   "KimaTooltip",
-  "KimaTopAppBar",
   "KimaTree",
   "KimaTypography"
 ];

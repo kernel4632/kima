@@ -1,4 +1,4 @@
-# KIMA 组件入口索引（50）
+# KIMA 组件入口索引（49）
 
 由 scripts/components.js 根据组件目录与分档表生成，不手工维护第二份清单。
 档位是维护目标，不代表跨浏览器、读屏或视觉验收已经通过。
@@ -53,6 +53,5 @@
 | 45 | [<kima-time-picker>](../src/components/advanced-input/time-picker.ce.vue:1) | [KimaTimePicker](../src/components/advanced-input/time-picker.ce.vue:1) | core | [time-picker](../src/components/advanced-input/time-picker.ce.vue:1) |
 | 46 | [<kima-toolbar>](../src/components/navigation/toolbar.ce.vue:1) | [KimaToolbar](../src/components/navigation/toolbar.ce.vue:1) | core | [toolbar](../src/components/navigation/toolbar.ce.vue:1) |
 | 47 | [<kima-tooltip>](../src/components/core/tooltip.ce.vue:1) | [KimaTooltip](../src/components/core/tooltip.ce.vue:1) | core | [tooltip](../src/components/core/tooltip.ce.vue:1) |
-| 48 | [<kima-top-app-bar>](../src/components/navigation/top-app-bar.ce.vue:1) | [KimaTopAppBar](../src/components/navigation/top-app-bar.ce.vue:1) | core | [top-app-bar](../src/components/navigation/top-app-bar.ce.vue:1) |
-| 49 | [<kima-tree>](../src/components/core/tree.ce.vue:1) | [KimaTree](../src/components/core/tree.ce.vue:1) | core | [tree](../src/components/core/tree.ce.vue:1) |
-| 50 | [<kima-typography>](../src/components/foundation/typography.ce.vue:1) | [KimaTypography](../src/components/foundation/typography.ce.vue:1) | core | [typography](../src/components/foundation/typography.ce.vue:1) |
+| 48 | [<kima-tree>](../src/components/core/tree.ce.vue:1) | [KimaTree](../src/components/core/tree.ce.vue:1) | core | [tree](../src/components/core/tree.ce.vue:1) |
+| 49 | [<kima-typography>](../src/components/foundation/typography.ce.vue:1) | [KimaTypography](../src/components/foundation/typography.ce.vue:1) | core | [typography](../src/components/foundation/typography.ce.vue:1) |

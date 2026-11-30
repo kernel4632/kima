@@ -51,7 +51,6 @@ import KimaTextarea from "./components/input/textarea.ce.vue";
 import KimaTimePicker from "./components/advanced-input/time-picker.ce.vue";
 import KimaToolbar from "./components/navigation/toolbar.ce.vue";
 import KimaTooltip from "./components/core/tooltip.ce.vue";
-import KimaTopAppBar from "./components/navigation/top-app-bar.ce.vue";
 import KimaTree from "./components/core/tree.ce.vue";
 import KimaTypography from "./components/foundation/typography.ce.vue";
 
@@ -103,7 +102,6 @@ export const elements = defineKimaElements({
   "time-picker": KimaTimePicker,
   "toolbar": KimaToolbar,
   "tooltip": KimaTooltip,
-  "top-app-bar": KimaTopAppBar,
   "tree": KimaTree,
   "typography": KimaTypography,
 });

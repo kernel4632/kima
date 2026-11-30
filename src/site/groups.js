@@ -22,7 +22,7 @@ export const SECTION_ORDER = [
  *   icon/skeleton/tree/table→content；loading/spinner→progress。 */
 export const SECTIONS = {
   actions: ['button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
-  navigation: ['top-app-bar', 'bottom-nav', 'nav-rail', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link'],
+  navigation: ['bottom-nav', 'nav-rail', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link'],
   containment: ['card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'avatar', 'badge', 'collapsible'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'calendar', 'time-picker', 'combobox', 'popover', 'tooltip'],
   content: ['typography', 'image', 'carousel', 'camera', 'map', 'divider', 'icon', 'skeleton', 'tree', 'table'],

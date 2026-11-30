@@ -49,7 +49,6 @@ export const componentPaths = {
   "time-picker": "/src/components/advanced-input/time-picker.ce.vue",
   "toolbar": "/src/components/navigation/toolbar.ce.vue",
   "tooltip": "/src/components/core/tooltip.ce.vue",
-  "top-app-bar": "/src/components/navigation/top-app-bar.ce.vue",
   "tree": "/src/components/core/tree.ce.vue",
   "typography": "/src/components/foundation/typography.ce.vue"
 };

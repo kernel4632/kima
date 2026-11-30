@@ -13,7 +13,6 @@ import {
   Home01Icon,
   Image01Icon,
   Mail01Icon,
-  Menu01Icon,
   MoreHorizontalIcon,
   PaintBoardIcon,
   Search01Icon,
@@ -66,7 +65,6 @@ import {
   KimaExtendedFab,
   KimaSplitButton,
   KimaFabMenu,
-  KimaTopAppBar,
   KimaBottomNav,
   KimaNavRail,
   KimaToolbar,
@@ -169,7 +167,6 @@ const toolbarItems = [
   { value: "color", label: "颜色", icon: PaintBoardIcon },
   { value: "more", label: "更多", icon: MoreHorizontalIcon },
 ];
-const appBarVariant = ref("small");
 
 // --- 容器 ---
 const dialogOpen = ref(false);
@@ -382,23 +379,8 @@ const progressValue = ref(65);
         </section>
 
         <!-- ============ 导航 Navigation ============ -->
-        <section v-show="visible('navigation', 'top-app-bar', 'bottom-nav', 'nav-rail', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link')" id="section-navigation" class="kima-gallery__section">
+        <section v-show="visible('navigation', 'bottom-nav', 'nav-rail', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link')" id="section-navigation" class="kima-gallery__section">
           <kima-typography type="heading" :level="2" size="headline-small">导航 Navigation</kima-typography>
-
-          <kima-card v-show="visible('top-app-bar', '顶部应用栏')" class="kima-gallery__demo">
-            <header><kima-typography type="heading" :level="3" size="title-medium">Top App Bar 顶部应用栏</kima-typography><kima-typography type="caption">M3E 三档：small 64 / medium 112 / large 152；标题随高度换位与字号。</kima-typography></header>
-            <div class="kima-gallery__stack">
-              <div class="kima-gallery__row">
-                <kima-button variant="tonal" @click="appBarVariant = 'small'">小 64</kima-button>
-                <kima-button variant="tonal" @click="appBarVariant = 'medium'">中 112</kima-button>
-                <kima-button variant="tonal" @click="appBarVariant = 'large'">大 152</kima-button>
-              </div>
-              <kima-top-app-bar :size="appBarVariant" title="KIMA 组件库" subtitle="按 m3e-canvas 六分类">
-                <template #leading><kima-icon :icon="Menu01Icon" :size="24" /></template>
-                <template #trailing><kima-icon :icon="MoreHorizontalIcon" :size="24" /></template>
-              </kima-top-app-bar>
-            </div>
-          </kima-card>
 
           <kima-card v-show="visible('bottom-nav', '底部导航栏')" class="kima-gallery__demo">
             <header><kima-typography type="heading" :level="3" size="title-medium">Bottom Nav 底部导航栏</kima-typography><kima-typography type="caption">M3E：条高 64，选中项胶囊指示 56×32，图标 24。当前：{{ bottomNavValue }}</kima-typography></header>

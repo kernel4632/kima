@@ -73,7 +73,6 @@ export const componentTiers = {
     "time-picker",
     "toolbar",
     "tooltip",
-    "top-app-bar",
     "tree",
     "typography",
   ],
