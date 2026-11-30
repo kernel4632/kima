@@ -117,11 +117,17 @@ function scaleBackground(open) {
       transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
       borderRadius: `${VAUL_BORDER_RADIUS}px`,
       overflow: "hidden",
-      // vaul use-scale-background 方向分支：竖向（bottom）位移走 Y、
-      // 横向（left/right）走 X——不分方向全写 Y 是侧抽屉背景上移的根因。
-      transform: isVerticalDirection(placement.value)
+      // 位移方向跟抽屉来向（「推开后让出的空间」语义）：
+      // bottom→+Y、right→+X、left→-X。vaul 源码恒正——但其官方 demo 只有
+      // bottom 抽屉，left 的正值是未验证代码路径（照抄实测错，背景右窜）。
+      // top→-Y 同理（KIMA 未发布 top 档，预防性补齐）。
+      transform: placement.value === "bottom"
         ? `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`
-        : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
+        : placement.value === "left"
+          ? `scale(${backgroundScale()}) translate3d(calc(-1 * (env(safe-area-inset-top) + 14px)), 0, 0)`
+          : placement.value === "top"
+            ? `scale(${backgroundScale()}) translate3d(0, calc(-1 * (env(safe-area-inset-top) + 14px)), 0)`
+            : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
     });
   } else {
     // vaul cleanup：等 500ms 退场动画结束再还原 body 背景
@@ -239,13 +245,14 @@ function syncScaledBackground(percentageDragged) {
   const scale = Math.min(backgroundScale() + percentageDragged * (1 - backgroundScale()), 1);
   const radius = VAUL_BORDER_RADIUS - percentageDragged * VAUL_BORDER_RADIUS;
   const translate = Math.max(0, 14 - percentageDragged * 14);
-  // vaul 575/579：拖拽跟手的背景位移同样分方向（竖向 Y / 横向 X）。
+  // 拖拽跟手位移方向化：left/top 负向回归 0（「让出的空间」跟抽屉来向一致）。
+  const sign = placement.value === "left" || placement.value === "top" ? -1 : 1;
   const vertical = isVerticalDirection(placement.value);
   Object.assign(wrapper.style, {
     borderRadius: `${radius}px`,
     transform: vertical
-      ? `scale(${scale}) translate3d(0, ${translate}px, 0)`
-      : `scale(${scale}) translate3d(${translate}px, 0, 0)`,
+      ? `scale(${scale}) translate3d(0, ${sign * translate}px, 0)`
+      : `scale(${scale}) translate3d(${sign * translate}px, 0, 0)`,
     transition: "none",
   });
 }
@@ -316,9 +323,14 @@ function restoreScaledBackground() {
   if (!wrapper) return;
   Object.assign(wrapper.style, {
     borderRadius: `${VAUL_BORDER_RADIUS}px`,
-    transform: isVerticalDirection(placement.value)
+    // 方向化同 scaleBackground（left 负位移）。
+    transform: placement.value === "bottom"
       ? `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`
-      : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
+      : placement.value === "left"
+        ? `scale(${backgroundScale()}) translate3d(calc(-1 * (env(safe-area-inset-top) + 14px)), 0, 0)`
+        : placement.value === "top"
+          ? `scale(${backgroundScale()}) translate3d(0, calc(-1 * (env(safe-area-inset-top) + 14px)), 0)`
+          : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
     transitionProperty: "transform, border-radius",
     transitionDuration: VAUL_TRANSITION.split(" ")[0],
     transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
