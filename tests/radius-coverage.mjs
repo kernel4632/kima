@@ -39,7 +39,7 @@ page.on("pageerror", (error) => console.error("[pageerror]", error.message));
 await page.goto(url, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => document.documentElement.dataset.ready === "true", null, { timeout: 20000 });
 
-const STATIC_IDS = ["button", "badge", "list-item", "checkbox", "extended-fab", "fab", "fab-menu",
+const STATIC_IDS = ["button", "badge", "list-item", "checkbox", "fab", "fab-menu",
   "loading-indicator", "morph-field", "progress", "slider", "split-button", "switch", "tabs",
   "text-field", "tree", "table", "image", "skeleton", "radio-group", "textarea",
   "breadcrumb-item", "collapsible", "nav-item"];
@@ -78,7 +78,7 @@ const byId = (rows) => Object.fromEntries(rows.map((row) => [row.id, row]));
 const baseIndex = byId(baseline.rows);
 const paramIndex = byId(parameterized.rows);
 const ALL_IDS = ["button", "badge", "dialog", "menu", "list-item", "snackbar", "checkbox", "combobox",
-  "extended-fab", "fab", "fab-menu", "loading-indicator", "morph-field", "progress", "select", "slider",
+  "fab", "fab-menu", "loading-indicator", "morph-field", "progress", "select", "slider",
   "split-button", "switch", "tabs", "text-field", "tooltip", "tree", "table", "image", "skeleton",
   "radio-group", "textarea", "popover", "breadcrumb-item", "collapsible", "nav-item"];
 

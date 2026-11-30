@@ -23,7 +23,7 @@ export const SECTION_ORDER = [
  *   正文排版直接用原生标签 + token，不再有 typography 入口。
  * - 2026-11 再裁：card / box / link 已移除，演示卡壳迁到 site 层。 */
 export const SECTIONS = {
-  actions: ['button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
+  actions: ['button', 'fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
   navigation: ['nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item'],
   containment: ['list-item', 'dialog', 'snackbar', 'badge', 'collapsible'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'combobox', 'popover', 'tooltip'],

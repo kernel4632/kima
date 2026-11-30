@@ -53,7 +53,6 @@ import {
   KimaTooltip,
   KimaTree,
   KimaFab,
-  KimaExtendedFab,
   KimaSplitButton,
   KimaFabMenu,
   KimaNavItem,
@@ -228,7 +227,7 @@ const progressValue = ref(65);
       <div class="kima-gallery__main">
 
         <!-- ============ 操作 Actions ============ -->
-        <section v-show="visible('actions', 'button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field')" id="section-actions" class="kima-gallery__section">
+        <section v-show="visible('actions', 'button', 'fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field')" id="section-actions" class="kima-gallery__section">
           <h2 class="kima-gallery__title">操作 Actions</h2>
 
           <article v-show="visible('button', '按钮')" class="kima-gallery__demo">
@@ -257,15 +256,6 @@ const progressValue = ref(65);
               <kima-fab size="large" label="新建" @click="countClick"><kima-icon :icon="Add01Icon" :size="32" /></kima-fab>
               <kima-fab lowered label="降低高度" @click="countClick"><kima-icon :icon="Add01Icon" :size="24" /></kima-fab>
               <kima-fab disabled label="禁用"><kima-icon :icon="Add01Icon" :size="24" /></kima-fab>
-            </div>
-          </article>
-
-          <article v-show="visible('extended-fab', '扩展 FAB')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Extended FAB 扩展悬浮按钮</h3><small class="kima-gallery__caption">带文字的 FAB：高度 56→96 档，图标 24→32、字 14→20 按高度插值。</small></header>
-            <div class="kima-gallery__row">
-              <kima-extended-fab @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="24" /></template>新建</kima-extended-fab>
-              <kima-extended-fab size="large" @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="32" /></template>大号新建</kima-extended-fab>
-              <kima-extended-fab variant="surface" @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="24" /></template>表面</kima-extended-fab>
             </div>
           </article>
 

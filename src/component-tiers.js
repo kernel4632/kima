@@ -39,7 +39,6 @@ export const componentTiers = {
     "combobox",
     "dialog",
     "divider",
-    "extended-fab",
     "fab",
     "fab-menu",
     "icon",

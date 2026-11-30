@@ -90,3 +90,16 @@ BreadcrumbItemElement.ts 259 行 + BreadcrumbItemButtonElement.ts 273 行）后�
 单项 text-overflow 省略），不需接 KIMA menu 做溢出。逐行翻译与实测对表记录
 见 [src/components/navigation/breadcrumb.ce.vue](../src/components/navigation/breadcrumb.ce.vue:1)
 文件头注释。
+
+## 第五批：删除 extended-fab（35 → 34，2026-12）
+
+用户裁决：**Extended FAB 只是「FAB + 一行文字」**，与 `fab` 相比没有独立行为面，
+属于重复的壳子。`fab.ce.vue` 已具备 `label` / `size`（small・medium・large）/
+`variant`（官方七态）/ `lowered` / `disabled` / `radius` 全套接口。
+
+- `extended-fab` 删除：源码、具名导出、自定义元素注册、分档条目、演示卡、
+  圆角覆盖探针与 SSR 用例一并移除，不留同名空壳。
+- 迁移：需要带文字的悬浮按钮，用 `button`（文字型主操作）或
+  `fab` + 宿主旁排文字；图标钮的可访问名走 `fab` 的 `label` 属性。
+- 验证：站点构建、组件库构建与产物核验通过，组件数 35 → 34；
+  `fab` 卡外观、涟漪与按下反馈零变化。历史提交可用于追溯旧实现。

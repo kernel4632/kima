@@ -6,7 +6,7 @@ import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 
 const slugs = [
-  "fab", "extended-fab", "split-button", "fab-menu",
+  "fab", "split-button", "fab-menu",
   "nav-item",
   "list-item", "snackbar",
   "image",

@@ -66,7 +66,7 @@ test("every component accepts the radius prop and stays silent without it", asyn
     const { componentPaths } = await server.ssrLoadModule("/src/component-paths.js");
     const cases = {
       "list-item": {}, snackbar: {}, badge: {}, button: {}, checkbox: {}, combobox: {},
-      dialog: {}, "extended-fab": {}, "fab-menu": {}, fab: {}, "loading-indicator": {},
+      dialog: {}, "fab-menu": {}, fab: {}, "loading-indicator": {},
       menu: {}, "morph-field": {}, progress: {}, select: {}, slider: {}, "split-button": {},
       switch: {}, tabs: {}, "text-field": {}, tooltip: {}, tree: {}, table: {}, image: {},
       skeleton: {}, "radio-group": {}, textarea: {}, popover: {}, "breadcrumb-item": {},
@@ -94,7 +94,7 @@ test("every component accepts the radius prop and stays silent without it", asyn
       if (/--kima-radius-ratio/.test(plain)) failures.push(`${slug}: ratio leaks without radius`);
     }
     assert.deepEqual(failures, []);
-    assert.equal(Object.keys(cases).length, 31);
+    assert.equal(Object.keys(cases).length, 30);
   } finally {
     await server.close();
   }

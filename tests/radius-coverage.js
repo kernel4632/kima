@@ -12,7 +12,7 @@ import { createApp, h, nextTick, ref } from "vue";
 import "../src/styles/_tokens.scss";
 import {
   KimaBadge, KimaBreadcrumbItem, KimaButton, KimaCheckbox, KimaCollapsible, KimaCombobox,
-  KimaDialog, KimaExtendedFab, KimaFab, KimaFabMenu, KimaImage, KimaListItem,
+  KimaDialog, KimaFab, KimaFabMenu, KimaImage, KimaListItem,
   KimaLoadingIndicator, KimaMenu, KimaMorphField, KimaNavItem, KimaPopover, KimaProgress,
   KimaRadioGroup, KimaSelect, KimaSkeleton, KimaSlider, KimaSnackbar, KimaSplitButton,
   KimaSwitch, KimaTable, KimaTabs, KimaTextField, KimaTextarea, KimaTooltip, KimaTree,
@@ -31,7 +31,6 @@ const CASES = [
   { id: "snackbar", selector: ".kima-snackbar" },
   { id: "checkbox", selector: "#case-checkbox .kima-checkbox__control" },
   { id: "combobox", selector: ".kima-combobox__popup" },
-  { id: "extended-fab", selector: "#case-extended-fab .kima-extended-fab" },
   { id: "fab", selector: "#case-fab .kima-fab" },
   { id: "fab-menu", selector: "#case-fab-menu .kima-fab-menu__trigger" },
   { id: "loading-indicator", selector: "#case-loading-indicator .kima-loading-indicator__container" },
@@ -93,7 +92,6 @@ function build(radius) {
     cell("case-snackbar", h(KimaSnackbar, { ...pass("12"), open: state.snackbar.value, "onUpdate:open": (v) => { state.snackbar.value = v; } }, () => "提示内容"), "snackbar"),
     cell("case-checkbox", h(KimaCheckbox, { ...pass("12"), modelValue: true, label: "复选框" }), "checkbox"),
     cell("case-combobox", h(KimaCombobox, { ...pass("12"), ...W, items, modelValue: "a" }), "combobox"),
-    cell("case-extended-fab", h(KimaExtendedFab, { ...pass("12"), label: "新建" }, () => "新建"), "extended-fab"),
     cell("case-fab", h(KimaFab, { ...pass("12"), label: "新建" }, () => "＋"), "fab"),
     cell("case-fab-menu", h(KimaFabMenu, { ...pass("12"), label: "操作", items }), "fab-menu"),
     cell("case-loading-indicator", h(KimaLoadingIndicator, { ...pass("12"), variant: "contained", label: "加载" }), "loading-indicator"),

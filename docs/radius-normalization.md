@@ -142,7 +142,7 @@ KIMA 没有独立 `chip` 组件（菜单触发器即 chip 位），小尺寸组�
 `camera` / `map` / `toolbar` / `avatar` / `spinner` / `bottom-nav` / `nav-rail` / `top-app-bar`
 已从库中移除，不在接入范围。
 
-## 4.2 覆盖清单（全库 31 件）
+## 4.2 覆盖清单（全库 30 件）
 
 圆角传参不是某个组件的卖点，而是**每个有圆角的组件都直接有的属性**；
 页面照常展示各组件，传 `radius` 即生效。下面的「归一对象」是该组件真正画圆角的那块造型件。
@@ -155,31 +155,30 @@ KIMA 没有独立 `chip` 组件（菜单触发器即 chip 位），小尺寸组�
 | 4 | `snackbar` | 提示条面板 | `--kima-radius-alert` |
 | 5 | `checkbox` | `.kima-checkbox__control` 外圈场地 | `--kima-radius-full` |
 | 6 | `combobox` | `.kima-combobox__popup` 弹面 | `--kima-radius-lg` |
-| 7 | `extended-fab` | 按钮自身（尺寸档圆角由它接管） | `--kima-radius-overlay` / `island` |
-| 8 | `fab` | 按钮自身 | `--kima-radius-overlay` / `island` |
-| 9 | `fab-menu` | 触发钮 | `--kima-radius-overlay` |
-| 10 | `loading-indicator` | `__container` 圆形承载容器 | `--kima-radius-full` |
-| 11 | `morph-field` | 字段壳（静息/激活同一条） | `--kima-radius-full` |
-| 12 | `progress` | 线形轨道（圆环由 SVG stroke 成圆） | `--kima-radius-xs` |
-| 13 | `select` | `.kima-select__popup` 弹面 | `--kima-radius-lg` |
-| 14 | `slider` | 拇指 `.kima-slider-thumb` | `--kima-radius-full` |
-| 15 | `split-button` | 组合体外端角（内端保持 4px 发丝缝） | `20px` / `--kima-radius-xs` |
-| 16 | `switch` | 轨道（球保持圆形造型件） | `--kima-radius-full` |
-| 17 | `tabs` | `.kima-tabs__list` 承载条 | `--kima-radius-m` |
-| 18 | `text-field` | `__control` 字段壳 | `--kima-radius-input` |
-| 19 | `tooltip` | `.kima-tooltip__content` 气泡 | `--kima-radius-md` |
-| 20 | `tree` | 每个树行自身的悬停/选中块 | `--kima-radius-s` |
-| 21 | `table` | `__scroll` 容器 + 首尾单元格 | `--kima-radius-m` / `--kima-radius-s` |
-| 22 | `image` | 图片框 | `--kima-radius-card` |
-| 23 | `skeleton` | 骨架条与头像块 | `--kima-radius-m` |
-| 24 | `radio-group` | `.kima-radio-group__base` 圆形场地 | `50%` |
-| 25 | `textarea` | `__surface` 字段壳 | `--kima-radius-input` |
-| 26 | `popover` | `.kima-popover__popup` 弹面 | `--kima-radius-l` |
-| 27 | `breadcrumb-item` | `__base` 悬停/点击块 | `--kima-radius-full` |
-| 28 | `collapsible` | 折叠块外框 | `--kima-radius-m` |
-| 29 | `nav-item` | `__indicator` 图标胶囊（唯一反馈场地） | `--kima-radius-full` |
-| 30 | `dialog` | `.kima-dialog__panel` 面板 | `--kima-radius-xl` |
-| 31 | `menu` | `.kima-menu__popup` 弹层 | `--kima-radius-l` |
+| 7 | `fab` | 按钮自身 | `--kima-radius-overlay` / `island` |
+| 8 | `fab-menu` | 触发钮 | `--kima-radius-overlay` |
+| 9 | `loading-indicator` | `__container` 圆形承载容器 | `--kima-radius-full` |
+| 10 | `morph-field` | 字段壳（静息/激活同一条） | `--kima-radius-full` |
+| 11 | `progress` | 线形轨道（圆环由 SVG stroke 成圆） | `--kima-radius-xs` |
+| 12 | `select` | `.kima-select__popup` 弹面 | `--kima-radius-lg` |
+| 13 | `slider` | 拇指 `.kima-slider-thumb` | `--kima-radius-full` |
+| 14 | `split-button` | 组合体外端角（内端保持 4px 发丝缝） | `20px` / `--kima-radius-xs` |
+| 15 | `switch` | 轨道（球保持圆形造型件） | `--kima-radius-full` |
+| 16 | `tabs` | `.kima-tabs__list` 承载条 | `--kima-radius-m` |
+| 17 | `text-field` | `__control` 字段壳 | `--kima-radius-input` |
+| 18 | `tooltip` | `.kima-tooltip__content` 气泡 | `--kima-radius-md` |
+| 19 | `tree` | 每个树行自身的悬停/选中块 | `--kima-radius-s` |
+| 20 | `table` | `__scroll` 容器 + 首尾单元格 | `--kima-radius-m` / `--kima-radius-s` |
+| 21 | `image` | 图片框 | `--kima-radius-card` |
+| 22 | `skeleton` | 骨架条与头像块 | `--kima-radius-m` |
+| 23 | `radio-group` | `.kima-radio-group__base` 圆形场地 | `50%` |
+| 24 | `textarea` | `__surface` 字段壳 | `--kima-radius-input` |
+| 25 | `popover` | `.kima-popover__popup` 弹面 | `--kima-radius-l` |
+| 26 | `breadcrumb-item` | `__base` 悬停/点击块 | `--kima-radius-full` |
+| 27 | `collapsible` | 折叠块外框 | `--kima-radius-m` |
+| 28 | `nav-item` | `__indicator` 图标胶囊（唯一反馈场地） | `--kima-radius-full` |
+| 29 | `dialog` | `.kima-dialog__panel` 面板 | `--kima-radius-xl` |
+| 30 | `menu` | `.kima-menu__popup` 弹层 | `--kima-radius-l` |
 
 **两种接线形态**（同一个 composable，数据落点不同）：
 
@@ -208,12 +207,15 @@ KIMA 没有独立 `chip` 组件（菜单触发器即 chip 位），小尺寸组�
 | 默认带 `data-kima-radius` | 0 件 |
 | 默认写内联 `--kima-radius-*` | 0 件 |
 
+> 上表是 2026-11-30 在 31 件覆盖集上的实测记录；此后 `extended-fab` 已按用户裁决删除
+> （与 `fab` 加文字重复），当前覆盖集为 30 件，`fab` 自身圆角未变。
+
 复现：`node tests/radius-coverage.mjs`（基线用 `KIMA_RADIUS_BASELINE_ONLY=1` 出 before.json），
 再 `node tests/radius-regression.mjs before.json after.json`。
 
 ### 传参实测（同一轮，`radius="12"`）
 
-31 件里 22 件落在「圆角 ÷ 短边 = 0.300」的精确档；9 件命中 clamp：
+31 件里 22 件落在「圆角 ÷ 短边 = 0.300」的精确档；9 件命中 clamp（同一轮 31 件记录，含已删除的 `extended-fab`）：
 
 | 命中档 | 组件（实测圆角） |
 |---|---|
