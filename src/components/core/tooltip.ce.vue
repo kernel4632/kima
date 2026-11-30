@@ -142,6 +142,8 @@ const triggerAttrs = computed(() => ({
   max-width: min(320px, calc(100vw - 24px));
   padding: var(--kima-space-2) var(--kima-space-3);
   border-radius: var(--kima-radius-md);
+  /* 形状切换语义层：token 一位定全库角的曲线。 */
+  corner-shape: var(--kima-shape-mode);
   color: var(--kima-color-on-surface);
   /* 弹层是实色：它是浮在内容之上的一层，必须挡住背后，不能透。 */
   background: var(--kima-color-popup);

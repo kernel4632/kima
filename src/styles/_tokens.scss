@@ -274,7 +274,7 @@
    * 会忽略这条声明、自动回落圆角（用户明令：不需要 SVG 兜底）。
    * 试点：dialog / drawer / card 三个大面板件消费（2026-11 迁移轮），
    * 全库铺开等试点验收后再说。 */
-  --kima-shape-mode: superellipse(1);
+  --kima-shape-mode: superellipse(2);
 
   /* ---- 描边与焦点 ----
    * 官方焦点环：宽 2px、offset 2px（--grok-focus-ring-width / -offset）。 */

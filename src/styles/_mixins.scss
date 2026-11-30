@@ -159,9 +159,12 @@
 
 /* 弹层：浮在内容之上，必须挡住背后的东西，所以用实色 + 阴影。
  * 用法：@include kima-popup()  普通弹层（菜单、下拉）
- *       @include kima-popup(large)  大面板（对话框、抽屉） */
+ *       @include kima-popup(large)  大面板（对话框、抽屉）
+ * 弹层一律消费 --kima-shape-mode（squircle 语义层）：token 一位定全库角的曲线，
+ * 不支持 corner-shape 的浏览器自动忽略（border-radius 语义不变）。 */
 @mixin kima-popup($size: "default") {
   border: 0;
+  corner-shape: var(--kima-shape-mode);
 
   @if $size == "large" {
     background: var(--kima-color-popup-large);
