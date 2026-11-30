@@ -20,12 +20,11 @@ const { checked, check } = useMenuChecks(props, emit);
 const trigger = ref(null); const searchInput = ref(null); const query = ref('');
 useRipple(trigger);
 const menuId = `kima-menu-${useId()}`; const position = usePlacement(props);
-/* 弹层与锚点间距：官方 M3E menu = floating-ui offset(4)（menu.js positionAnchor
- * 顶级菜单 offset: 4，子菜单 undefined 贴边），kima 全组默认 sideOffset 8。
- * 用户实测 8px 仍贴脸（bounce-open 自锚点生长会放大贴近感），Chip 位承担
- * Actions 组 chip 职责，主轴 gap 放宽 4px 到 12（space-1 叠加，推导——
- * 官方 4px 反而更近，与观感诉求相反，此值高于官方，证据与理由如上）。 */
-const menuPosition = computed(() => ({ ...position.value, sideOffset: position.value.sideOffset + 4 }));
+/* 弹层与锚点间距：官方 M3E MenuElement.ts positionAnchor offset: 4
+ * （顶级菜单 4，子菜单 undefined 贴边）。实测 matraic.github.io/m3e menu：
+ * 触发钮 bottom 322、弹层 top 326 → gap 4px，与源码同值。
+ * kima 全组默认 sideOffset 8，菜单覆盖为官方 4（= --kima-space-1）。 */
+const menuPosition = computed(() => ({ ...position.value, sideOffset: 4 }));
 const selectedItem = computed(() => flattenChoices(props.items).find((item) => Object.is(item.value, localValue.value)) || null);
 const iconTrigger = computed(() => props.iconOnly || props.variant === 'icon');
 const triggerIcon = computed(() => props.icon || MoreHorizontalIcon);
@@ -51,9 +50,13 @@ watch(localOpen, (value) => { if (value && props.searchable) nextTick(() => sear
  * 退场永远播不出来。事件回调必须过滤 target——涟漪/选项行的动画会冒泡
  * 误触清理。 */
 const leaving = ref(false);
+/* 退场代次：快速「关→开→关」时，上一轮的 240ms 兜底会打到新一轮的退场上，
+ * 把还在淡出的弹层提前卸掉。每次开/关都递增，回调只认自己那一代。 */
+let leaveSeq = 0;
 watch(localOpen, (open) => {
   const el = root.value?.querySelector('.kima-menu__popup');
   if (open) {
+    leaveSeq += 1;
     leaving.value = false;
     nextTick(() => {
       const node = root.value?.querySelector('.kima-menu__popup');
@@ -86,14 +89,18 @@ watch(localOpen, (open) => {
       if (!node || localOpen.value) return;
       node.classList.remove('kima-popup-enter-active');
       node.classList.add('kima-popup-leave-active', 'kima-popup-leave-to');
+      /* 只认 opacity 的 transitionend：transform 的 100ms 先到，
+       * 认它会提前卸载、等不到 opacity 在缩完后淡出（基线就是 100ms 拆台）。 */
+      const seq = ++leaveSeq;
       const done = (event) => {
-        if (event && event.target !== node) return;
+        if (event && (event.target !== node || event.propertyName !== 'opacity')) return;
+        if (seq !== leaveSeq) { node.removeEventListener('transitionend', done); return; }
         leaving.value = false;
         node.classList.remove('kima-popup-leave-active', 'kima-popup-leave-to');
         node.removeEventListener('transitionend', done);
       };
       node.addEventListener('transitionend', done);
-      setTimeout(done, 190); // 官方退场 100ms + opacity 后置 50ms，+40ms 兜底
+      setTimeout(done, 240); // transform 100ms + opacity 100ms 后置 100ms，+40ms 兜底
     });
   }
 });

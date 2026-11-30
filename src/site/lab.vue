@@ -6,13 +6,20 @@ import BaseExamples from './base-examples.vue';
 import { KimaBadge, KimaButton, KimaIcon } from '../index.js';
 import { Moon02Icon, Sun03Icon, ComputerIcon } from '@hugeicons/core-free-icons';
 import { SECTION_ORDER } from './groups.js';
+import { applyThemeMode, switchTheme, THEME_CYCLE } from './theme-transition.js';
 
 /* 主题切换：写 documentElement 的 color-scheme（light-dark() 全库自动跟随）。
- * 三态循环：跟随系统（默认）→ 浅 → 深 → 跟随系统。 */
+ * 三态循环：跟随系统（默认）→ 浅 → 深 → 跟随系统。
+ * 切换动作交给 switchTheme：View Transition 从按钮中心圆形揭示新主题，
+ * 不支持时退回颜色渐变；减少动效时直接切。 */
 const themeMode = ref('auto'); // auto | light | dark
-function cycleTheme() {
-  themeMode.value = { auto: 'light', light: 'dark', dark: 'auto' }[themeMode.value];
-  document.documentElement.style.colorScheme = themeMode.value === 'auto' ? '' : themeMode.value;
+function cycleTheme(event) {
+  const next = THEME_CYCLE[themeMode.value] ?? 'auto';
+  switchTheme(async () => {
+    themeMode.value = next;
+    applyThemeMode(next);
+    await nextTick();
+  }, event.currentTarget);
 }
 const themeMeta = {
   auto: { label: '跟随系统', icon: ComputerIcon },
@@ -43,8 +50,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 </script>
 
 <template>
-  <!-- drawer-wrapper：kima-drawer 的背景缩放锚点（同 vaul data-vaul-drawer-wrapper）。 -->
-  <div class="kima-lab" drawer-wrapper>
+  <div class="kima-lab">
     <header class="kima-lab__top">
       <div class="kima-lab__brand">
         <span class="kima-lab__title">KIMA</span>
@@ -190,17 +196,77 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   width: 100%;
 }
 
-@media (max-width: 1000px) {
+/* 导航常驻左侧：按宽度收栏宽，不折成顶部横条。
+ * 侧栏宽度按 200 → 168 → 140 → 120 逐档下降，正文列始终 minmax(0, 1fr)，
+ * 长内容不会撑破布局（横向溢出为 0）。320 档再单独收到 96，见文件末段。 */
+@media (max-width: 1199px) {
   .kima-lab__layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: var(--kima-space-6);
   }
 
-  .kima-lab__nav {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    max-height: none;
-    overflow-x: auto;
+  .kima-lab__nav :deep(.kima-button) {
+    padding-inline: var(--kima-space-2);
+  }
+
+  .kima-lab__nav :deep(.kima-button__label) {
+    font-size: var(--kima-font-size-label-small);
+  }
+}
+
+@media (max-width: 999px) {
+  .kima-lab__layout {
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: var(--kima-space-4);
+    padding-inline: var(--kima-space-4);
+  }
+
+  .kima-lab__top {
+    padding-inline: var(--kima-space-4);
+  }
+}
+
+@media (max-width: 759px) {
+  .kima-lab__layout {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: var(--kima-space-2);
+    padding: var(--kima-space-4) var(--kima-space-2) var(--kima-space-12);
+  }
+
+  .kima-lab__top {
+    padding-inline: var(--kima-space-2);
+  }
+
+  /* 标签在 120px 栏里折行，不溢出、不截断。 */
+  .kima-lab__nav :deep(.kima-button) {
+    min-height: 44px;
+    padding-inline: var(--kima-space-2);
+  }
+
+  .kima-lab__nav :deep(.kima-button__label) {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+/* 320 档：正文里的展示件有 200px 起的固定造型宽（滑块/进度/扩展 FAB），
+ * 120 + 间距会把正文压到 176，硬撑出横向滚动。优先收侧栏到 96，
+ * 把正文抬到 212——仍容得下这些固定件，页面横向溢出为 0。 */
+@media (max-width: 360px) {
+  .kima-lab__layout {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--kima-space-1);
+    padding-inline: var(--kima-space-1);
+  }
+
+  .kima-lab__nav :deep(.kima-button) {
+    padding-inline: var(--kima-space-2);
+  }
+
+  /* 顶栏品牌说明在 320 下换行会把 sticky 顶栏撑成两行，导航顶部露出；
+   * 隐藏说明，保留品牌与主题开关一行。 */
+  .kima-lab__hint {
+    display: none;
   }
 }
 </style>

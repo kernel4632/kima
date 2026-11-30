@@ -4,12 +4,10 @@ import { ref } from "vue";
 import Button from "../src/components/core/button.ce.vue";
 import Select from "../src/components/core/select.ce.vue";
 import Table from "../src/components/data/table.ce.vue";
-import Drawer from "../src/components/core/drawer.ce.vue";
 
 const clicks = ref(0);
 const choice = ref(null);
 const selected = ref([]);
-const drawerOpen = ref(false);
 const options = [{ value: 1, label: "One" }, { value: 2, label: "Two" }];
 </script>
 
@@ -22,11 +20,4 @@ const options = [{ value: 1, label: "One" }, { value: 2, label: "Two" }];
     <template #cell-name="{ value }"><button type="button">{{ value }}</button></template>
   </Table>
   <output id="vue-selected">{{ selected.join(',') }}</output>
-  <!-- 抽屉走 v-model:open，验证 Vue 侧的双向绑定和插槽跟原生用法一致。 -->
-  <Drawer id="vue-drawer" v-model:open="drawerOpen" title="Vue drawer" placement="right">
-    <p>Body</p>
-    <template #footer><button id="vue-drawer-close" type="button" @click="drawerOpen = false">Close</button></template>
-  </Drawer>
-  <button id="vue-drawer-open" type="button" @click="drawerOpen = true">Open drawer</button>
-  <output id="vue-drawer-state">{{ drawerOpen }}</output>
 </template>

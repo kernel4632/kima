@@ -11,7 +11,6 @@ export const componentPaths = {
   "combobox": "/src/components/core/combobox.ce.vue",
   "dialog": "/src/components/core/dialog.ce.vue",
   "divider": "/src/components/core/divider.ce.vue",
-  "drawer": "/src/components/core/drawer.ce.vue",
   "extended-fab": "/src/components/core/extended-fab.ce.vue",
   "fab": "/src/components/core/fab.ce.vue",
   "fab-menu": "/src/components/core/fab-menu.ce.vue",
