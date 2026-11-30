@@ -213,10 +213,21 @@ function handleBlur(event) {
   background: var(--kima-color-layer-2);
   font-family: var(--kima-font-family);
   cursor: pointer;
-  /* 关闭方向缺省：k600 关闭弹簧 + 40ms delay（closes group delay = 0.04s）。 */
-  transition: width var(--kima-spring-spatial-m3-close) var(--kima-morph-delay-close);
+  /* 关闭方向缺省：k600 关闭弹簧 + 40ms delay（closes group delay = 0.04s）。
+   * 按下回弹与 kima-press 同一套时序（按下 60ms accelerate、松开 400ms ease-spring），
+   * 但不走 mixin 的 transition 简写——那会清掉本组件的 width 编排通道。
+   * scale 是独立通道，并入既有列表，宽/透明度编排不受影响。 */
+  transition:
+    width var(--kima-spring-spatial-m3-close) var(--kima-morph-delay-close),
+    scale var(--kima-duration-spring) var(--kima-ease-spring);
 
-  &:active:not(:disabled) { scale: var(--kima-press-scale-sm); }
+  &:active:not(:disabled) {
+    scale: var(--kima-press-scale-sm);
+    /* 按下方向只换 scale 段：60ms + accelerate（kima-press 同值）。 */
+    transition:
+      width var(--kima-spring-spatial-m3-close) var(--kima-morph-delay-close),
+      scale 60ms var(--kima-curve-accelerate);
+  }
 
   &:focus-visible {
     outline: var(--kima-focus-ring-width) solid var(--kima-color-focus-ring);
@@ -309,8 +320,11 @@ function handleBlur(event) {
 .kima-morph-field--active {
   width: var(--morph-open);
   cursor: default;
-  /* 打开方向：k390 弹簧 + 50ms delay（opens settled delay = 0.05s）。 */
-  transition: width var(--kima-spring-spatial-m3) var(--kima-morph-delay-growth);
+  /* 打开方向：k390 弹簧 + 50ms delay（opens settled delay = 0.05s）。
+   * scale 通道与基态同值：激活态下松手也要有回弹，不能被 width 单通道覆盖掉。 */
+  transition:
+    width var(--kima-spring-spatial-m3) var(--kima-morph-delay-growth),
+    scale var(--kima-duration-spring) var(--kima-ease-spring);
 
   .kima-morph-field__icon {
     opacity: 0;
