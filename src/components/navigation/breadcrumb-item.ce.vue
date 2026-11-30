@@ -25,12 +25,25 @@
 
   官网实测对表（2026-11-27，全部为 computed 运行值）：
     item 容器高 40（--m3e-breadcrumb-item-container-height 默认 40px）；
-    字号 14 / 字重 500 / 行高 20 / 字距 0.1px；内距 0 12（space150）；
+    字号 14 / 行高 20 / 字距 0.1px；内距 0 12（space150）；
     圆角 9999（full 药丸）；图标 20px（--m3e-breadcrumb-item-icon-size）、gap 8（space100）；
     分隔符 24×24（--m3e-breadcrumb-separator-icon-size）、容器 min-width 8；
     链接色 primary、current 色 on-surface、icon-only 色 on-surface-variant；
     touch 命中 48px 高 × max(48px, 100%)；禁用色 on-surface 38%。
     密度档（--md-sys-density-scale -3..0）：28 / 32 / 36 / 40px。
+
+  字重（用户裁决 2026-12-01「面包屑的文字要加粗」）：
+    M3E 实测 label.large 是 500（KIMA token 对应 medium 525），此前即按 525 落地。
+    但 Grok 官方面包屑字重无证据（grok-css/grok-js 里只有分隔图标 ChevronRightSmIcon，
+    没有字重类汤；docs 两份规格也无面包屑条目）→ 本条为**推导**，不是官方值。
+    推导依据：KIMA 明文/导航类文字统一走 semi-bold 650（button、tabs、collapsible、
+    list-item 标题同一档），breadcrumb 是导航文字，跟着导航族走。
+    另：525 在无 Inter webfont 的宿主上会被吸附到 Regular 400，比周围 650 的 UI 明显细，
+    这是「要加粗」的观感来源——提到 650 后与整页字重一致。
+    current 项与普通项**同档 650**：两者在改动前就已经同字重（都是 525），
+    当前位置的强调一直由颜色承担（current=on-surface、链接=fg-accent）+
+    去分隔符 + aria-current，与 tabs 的「选中靠颜色/指示器、不靠字重」同一套，
+    此处保持既有强调模型，不另立 700（700 在本库是 dialog 标题 / 表头档）。
 
   调用示例：
     <kima-breadcrumb-item href="/docs" target="_blank" rel="noopener">文档</kima-breadcrumb-item>
@@ -344,11 +357,14 @@ defineExpose({ setSeparator });
   color: var(--kima-breadcrumb-item-icon-color, var(--kima-color-on-surface-variant-solid));
 }
 
-/* 非 icon-only 的排版（官方 typescale.standard.label.large 编译值：14/500/20/0.1px）。 */
+/* 非 icon-only 的排版（官方 typescale.standard.label.large 编译值：14/500/20/0.1px）。
+ * 字重档按用户裁决（2026-12-01）提到 semi-bold 650——M3E 的 500 在 KIMA 落到 medium 525，
+ * 但本库导航族文字统一 650，且无 Inter webfont 时 525 会被吸附到 Regular 400。
+ * 证据链与推导过程见文件头「字重」段。 */
 .kima-breadcrumb-item-button:not(.kima-breadcrumb-item-button--icon-only) .kima-breadcrumb-item-button__base {
   font-family: var(--kima-font-family);
   font-size: var(--kima-breadcrumb-item-label-font-size, var(--kima-font-size-label-medium));
-  font-weight: var(--kima-breadcrumb-item-label-font-weight, var(--kima-font-weight-medium));
+  font-weight: var(--kima-breadcrumb-item-label-font-weight, var(--kima-font-weight-semi-bold));
   line-height: var(--kima-breadcrumb-item-label-line-height, 20px);
   letter-spacing: var(--kima-breadcrumb-item-label-tracking, 0.1px);
   /* 官方 padding-inline: var(--m3e-breadcrumb-item-label-padding-inline, space150=12px)。 */
