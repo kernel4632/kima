@@ -278,6 +278,11 @@ function selectItem(entry) {
   /* 圆角归一到条目行自身；不传 radius 时就是这一档。 */
   border-radius: var(--kima-radius-resolved, var(--kima-radius-s));
   cursor: pointer;
+  /* 行是列表项，不是正文：点行（尤其是双击或手抖带出几像素位移）不该拖出文字选区。
+   * user-select 会继承，标签与箭头图标跟着行一起禁；标签不单独写，避免与行规则分叉。
+   * 不上根节点：树里嵌的节点详情、编辑区仍要能复制。
+   * 推导：官方资产里没有 tree 这一件，判据取自同类行（list-item / nav-item / breadcrumb-item 同值）。 */
+  user-select: none;
   /* 缩进层级由 --kima-tree-level 驱动（Reka 传 level）。 */
   padding-inline-start: calc(var(--kima-space-2) + var(--kima-tree-level, 0) * var(--kima-space-4));
   transition: background-color var(--kima-duration-effects) var(--kima-curve-standard);
