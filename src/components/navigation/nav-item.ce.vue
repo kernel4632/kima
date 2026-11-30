@@ -14,6 +14,7 @@ showLabel=false 时文字高度/宽度收拢（interpolate-size 已全局开）�
 <script setup>
 import { computed, ref } from "vue";
 import KimaIcon from "../core/icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -36,12 +37,18 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  // 感知圆角：作用在图标胶囊（唯一反馈场地）上；不传时保持药丸。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["click"]);
 const slots = defineSlots();
 
 const indicator = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(indicator, () => props.radius);
 
 /* 涟漪：唯一落点是胶囊，外框不亮。
  * 监听挂在根按钮上——整条命中区（图标、文字、内边距）按下都算数；
@@ -90,7 +97,7 @@ function handleClick(event) {
     @pointerdown="onPointerDown"
     @click="handleClick"
   >
-    <span ref="indicator" class="kima-nav-item__indicator">
+    <span ref="indicator" v-bind="radiusAttrs" :style="radiusStyle" class="kima-nav-item__indicator">
       <span class="kima-nav-item__icon" aria-hidden="true">
         <slot name="icon">
           <KimaIcon v-if="icon" :icon="icon" :size="24" />
@@ -151,7 +158,8 @@ function handleClick(event) {
   flex: none;
   width: var(--nav-item-pill-width);
   height: var(--nav-item-pill-height);
-  border-radius: var(--kima-radius-full);
+  /* 圆角归一到图标胶囊；不传 radius 时就是药丸。 */
+  @include kima-radius(var(--kima-radius-full));
   background: transparent;
   transition:
     transform var(--kima-duration-spring) var(--kima-ease-spring),

@@ -59,3 +59,43 @@ test("radius prop renders data hooks without changing default markup", async () 
     await server.close();
   }
 });
+
+test("every component accepts the radius prop and stays silent without it", async () => {
+  const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
+  try {
+    const { componentPaths } = await server.ssrLoadModule("/src/component-paths.js");
+    const cases = {
+      "list-item": {}, snackbar: {}, badge: {}, button: {}, checkbox: {}, combobox: {},
+      dialog: {}, "extended-fab": {}, "fab-menu": {}, fab: {}, "loading-indicator": {},
+      menu: {}, "morph-field": {}, progress: {}, select: {}, slider: {}, "split-button": {},
+      switch: {}, tabs: {}, "text-field": {}, tooltip: {}, tree: {}, table: {}, image: {},
+      skeleton: {}, "radio-group": {}, textarea: {}, popover: {}, "breadcrumb-item": {},
+      collapsible: {}, "nav-item": {},
+    };
+    /* 这些组件的造型件只在弹层打开时才挂载（SSR 默认关闭）：不要求首屏带钩子，
+     * 但必须保证"不传参完全无痕"。其余组件首屏即应带钩子。 */
+    const closedByDefault = new Set(["snackbar", "combobox", "menu", "select", "tooltip", "popover"]);
+    const failures = [];
+    for (const [slug, extra] of Object.entries(cases)) {
+      const component = (await server.ssrLoadModule(componentPaths[slug])).default;
+      let html;
+      try {
+        html = await renderToString(createSSRApp({
+          render: () => h(component, { radius: 12, ...extra }),
+        }));
+      } catch (error) {
+        failures.push(`${slug}: render threw (${error.message})`);
+        continue;
+      }
+      if (!closedByDefault.has(slug) && !/data-kima-radius="normalized"/.test(html)) failures.push(`${slug}: no radius hook`);
+      if (closedByDefault.has(slug) && /data-kima-radius/.test(html)) failures.push(`${slug}: closed popup rendered a hook`);
+      const plain = await renderToString(createSSRApp({ render: () => h(component, { ...extra }) }));
+      if (/data-kima-radius/.test(plain)) failures.push(`${slug}: hook leaks without radius`);
+      if (/--kima-radius-ratio/.test(plain)) failures.push(`${slug}: ratio leaks without radius`);
+    }
+    assert.deepEqual(failures, []);
+    assert.equal(Object.keys(cases).length, 31);
+  } finally {
+    await server.close();
+  }
+});

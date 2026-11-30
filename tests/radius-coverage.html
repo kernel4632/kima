@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- 全库圆角覆盖实测页：/tests/radius-coverage.html（vite dev 直接打开）
+     数据入口 window.__radiusCoverage，样式见 /tests/radius-coverage.js。 -->
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA radius coverage probe</title>
+    <style>
+      body { margin: 24px; font-family: system-ui, sans-serif; }
+      #report { white-space: pre-wrap; background: #000; color: #eee; padding: 12px; line-height: 1.5; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>KIMA 圆角覆盖实测</h1>
+    <div id="app-root"></div>
+    <pre id="report">measuring…</pre>
+    <script type="module" src="/tests/radius-coverage.js"></script>
+  </body>
+</html>

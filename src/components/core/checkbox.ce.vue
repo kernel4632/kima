@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue"
 import KimaIcon from "./icon.ce.vue";
 import { CheckmarkSquare02Icon, MinusSignSquareIcon, SquareIcon } from "@hugeicons/core-free-icons";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 
 defineOptions({ inheritAttrs: false });
@@ -23,6 +24,9 @@ const props = defineProps({
   name: { type: String, default: undefined },
   value: { type: String, default: "on" },
   label: { type: String, default: "" },
+  /* 感知圆角：作用在外圈场地（悬停/按下的圆环）上；方框本身是图标造型件，
+   * 线条由 Hugeicons 画，不吃 CSS 圆角。不传时保持全圆。 */
+  radius: { type: [String, Number], default: null },
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
@@ -32,6 +36,7 @@ const control = ref(null);
 const input = ref(null);
 const { hasNativeSlot, isCustomElement } = useNativeSlots(root);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(control, () => props.radius);
 const localValue = ref(props.modelValue || attrs.checked === "" || attrs.checked === true);
 const localIndeterminate = ref(props.indeterminate);
 let resetValue;
@@ -107,7 +112,7 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
       @input.stop
       @change.stop="handleChange"
     />
-    <span ref="control" class="kima-checkbox__control" aria-hidden="true">
+    <span ref="control" v-bind="radiusAttrs" :style="radiusStyle" class="kima-checkbox__control" aria-hidden="true">
       <span class="kima-checkbox__box">
         <KimaIcon class="kima-checkbox__mark kima-checkbox__mark--tick" :icon="CheckmarkSquare02Icon" :size="24" />
         <KimaIcon class="kima-checkbox__mark kima-checkbox__mark--dash" :icon="MinusSignSquareIcon" :size="24" />
@@ -159,7 +164,8 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
     height: 40px;
     align-items: center;
     justify-content: center;
-    border-radius: var(--kima-radius-full);
+    /* 圆角归一到外圈场地；不传 radius 时就是全圆。 */
+    @include kima-radius(var(--kima-radius-full));
 
     /* M3E state-layer 同构（CheckboxElement.ts + StateLayerElement）：
      * 40px 圆形光圈，hover/focus 分态色——未选 = onSurface 8% / 选中 = primary 8%
@@ -170,7 +176,7 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
       content: "";
       position: absolute;
       inset: 0;
-      border-radius: var(--kima-radius-full);
+      border-radius: var(--kima-radius-resolved, var(--kima-radius-full));
       /* 圆形光环的伪元素同圆（shape-mode-full）。 */
       background: var(--kima-color-on-surface);
       opacity: 0;

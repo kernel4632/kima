@@ -9,6 +9,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
 import { presenceTransition } from "../../utils/motion.js";
 import { useContentMotion } from "../../utils/content-motion.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 const props = defineProps({
   modelValue: {
@@ -23,6 +24,11 @@ const props = defineProps({
     type: String,
     default: "horizontal",
   },
+  // 感知圆角：作用在标签栏（承载条）上；不传时保持 8px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
@@ -31,6 +37,7 @@ const emit = defineEmits(["update:modelValue", "change"]);
 const tabButtons = ref([]);
 const tabList = ref(null);
 const panels = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(tabList, () => props.radius);
 const markerStyle = ref({ opacity: 0 });
 const markerReady = ref(false);
 let markerObserver;
@@ -158,7 +165,7 @@ watch(() => [activeIndex.value, tabOrientation.value, props.items], () => nextTi
     class="kima-tabs"
     :class="`kima-tabs--${tabOrientation}`"
   >
-    <div ref="tabList" class="kima-tabs__list" role="tablist" :aria-orientation="tabOrientation">
+    <div ref="tabList" v-bind="radiusAttrs" :style="radiusStyle" class="kima-tabs__list" role="tablist" :aria-orientation="tabOrientation">
       <span class="kima-tabs__marker" :class="{ 'kima-tabs__marker--ready': markerReady }" :style="markerStyle" aria-hidden="true" />
       <button
         v-for="(item, index) in items"
@@ -195,6 +202,8 @@ watch(() => [activeIndex.value, tabOrientation.value, props.items], () => nextTi
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 .kima-tabs {
   /* 组件专属尺寸：标签高 56，指示条 4。 */
   --kima-tabs-height: 56px;
@@ -225,7 +234,8 @@ watch(() => [activeIndex.value, tabOrientation.value, props.items], () => nextTi
   min-width: 0;
   /* 标签属于同一条导航栏，用透明表面归组，不用贯穿的分割线。 */
   padding: var(--kima-space-1);
-  border-radius: var(--kima-radius-m);
+  /* 圆角归一到承载条；标签行内角保持 6px 的内缩关系。 */
+  @include kima-radius(var(--kima-radius-m));
   background: var(--kima-color-layer-1);
 
   .kima-tabs--vertical & {
@@ -290,6 +300,12 @@ watch(() => [activeIndex.value, tabOrientation.value, props.items], () => nextTi
     justify-content: flex-start;
 
   }
+}
+
+/* 传了 radius 时，内标签跟着承载条收同心角（外角 − 承载条 padding 4），
+ * 否则外角变大、内角还是 6px，看起来像两块互不相干的圆。 */
+.kima-tabs__list[data-kima-radius] .kima-tabs__tab {
+  border-radius: max(0px, calc(var(--kima-radius-resolved) - var(--kima-space-1)));
 }
 
 .kima-tabs__panels { position: relative; display: grid; flex: 1 1 auto; min-width: 0; }

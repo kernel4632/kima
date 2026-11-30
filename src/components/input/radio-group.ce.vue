@@ -8,6 +8,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { useInputAttrs, useInputState } from "../../utils/input-state.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import KimaIcon from "../core/icon.ce.vue";
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
@@ -18,9 +19,19 @@ const props = defineProps({
   disabled: Boolean,
   required: Boolean,
   orientation: { type: String, default: "vertical" },
+  /* 感知圆角：作用在每项的圆形场地（.base，状态层/涟漪/焦点环的落点）上。
+   * 不传时保持官方全圆。 */
+  radius: { type: [String, Number], default: null },
 });
 const emit = defineEmits(["update:modelValue", "change"]);
 const root = ref(null);
+const firstBase = ref(null);
+/* 圆角数据写在 fieldset 上（组共用），测量对象是第一个选项的场地：
+ * 归一基准是"一个 radio 的圆"，不是整个组的宽高。 */
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(firstBase, () => props.radius, { writeTo: root });
+function setFirstBase(el) {
+  if (el) firstBase.value = el;
+}
 /* 每个组独立 mask id：SVG id 全局，同页多组共用会互相覆盖。useId 保证 SSR/客户端一致。 */
 const uid = useId();
 /* 官方 RadioGroupElement 的 observedAttributes 末尾正好只多了 "aria-invalid"（116 行）：
@@ -102,11 +113,11 @@ function pressRadio(event) {
 }
 </script>
 <template>
-  <fieldset ref="root" v-bind="controlAttrs" :class="['kima-radio-group', attrs.class]" :style="attrs.style" role="radiogroup" :aria-label="controlAttrs['aria-label'] || label" :aria-required="required || undefined" :aria-orientation="orientation" :aria-invalid="resolvedInvalid" :disabled="disabled" :aria-disabled="disabled || undefined" @keydown="onKey" @pointerdown="pressRadio">
+  <fieldset ref="root" v-bind="{ ...controlAttrs, ...radiusAttrs }" :class="['kima-radio-group', attrs.class]" :style="[attrs.style, radiusStyle]" role="radiogroup" :aria-label="controlAttrs['aria-label'] || label" :aria-required="required || undefined" :aria-orientation="orientation" :aria-invalid="resolvedInvalid" :disabled="disabled" :aria-disabled="disabled || undefined" @keydown="onKey" @pointerdown="pressRadio">
     <label v-for="(item, index) in items" :key="item.value" class="kima-radio-group__item" :class="{ 'kima-radio-group__item--disabled': disabled || item.disabled }">
       <input class="kima-radio-group__input" type="radio" :name="name" :value="item.value" :checked="local === item.value" :disabled="disabled || item.disabled" :required="required" :tabindex="index === activeIndex ? 0 : -1" @input.stop @change.stop="update(item.value)" />
       <!-- 官方 render() 同构：base > state-layer + focus-ring + ripple + touch + wrapper(icon)。 -->
-      <span class="kima-radio-group__base">
+      <span class="kima-radio-group__base" :ref="index === 0 ? setFirstBase : undefined">
         <span class="kima-radio-group__state-layer" aria-hidden="true"></span>
         <span class="kima-radio-group__focus-ring" aria-hidden="true"><span class="kima-radio-group__outline"></span></span>
         <span class="kima-radio-group__ripple" aria-hidden="true"></span>
@@ -150,6 +161,8 @@ function pressRadio(event) {
   font-family: var(--kima-font-family);
   font-size: var(--kima-font-size-body-large);
   line-height: 1.4;
+  /* 圆角数据挂在组根上（测量对象是第一个选项的圆场地），选项场地取归一值。 */
+  @include kima-radius-vars;
 
   &[aria-orientation="horizontal"] {
     flex-direction: row;
@@ -201,7 +214,8 @@ function pressRadio(event) {
     box-sizing: border-box;
     width: calc(var(--kima-radio-container-size, 40px) + calc(max(-3, var(--kima-radio-density-scale, 0)) * var(--kima-radio-density-size, 4px)));
     height: calc(var(--kima-radio-container-size, 40px) + calc(max(-3, var(--kima-radio-density-scale, 0)) * var(--kima-radio-density-size, 4px)));
-    border-radius: 50%;
+    /* 圆角归一到圆形场地；归一数据在 fieldset 根上。 */
+    border-radius: var(--kima-radius-resolved, 50%);
     contain: layout style;
     color: var(--kima-radio-unselected-icon-color);
     /* 官方把三态色写在 .base 的 --m3e-state-layer-*-color / --m3e-ripple-color 上

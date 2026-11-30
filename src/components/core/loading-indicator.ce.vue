@@ -43,6 +43,7 @@ import { loadingShapePolygons } from "../../utils/loading-shapes.js";
 
 <script setup>
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -58,6 +59,8 @@ const props = defineProps({
   pullProgress: { type: Number, default: null },
   /* 可访问名（官方不画标签，aria-label 由使用者给）。 */
   label: { type: String, default: "" },
+  /* 感知圆角：作用在圆形承载容器上（24 巡边件的几何由形状多边形决定）；不传时保持全圆。 */
+  radius: { type: [String, Number], default: null },
 });
 
 const attrs = useAttrs();
@@ -66,6 +69,7 @@ const forwardedAttrs = computed(() => (isCustomElement ? { ...attrs, id: undefin
 
 const root = ref(null);
 const container = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(container, () => props.radius);
 
 /* 官方 #applyVariant：非法值回落 + 互斥状态（Lit :state(--x) → 修饰类）。 */
 const variantClass = computed(() => {
@@ -147,7 +151,7 @@ onBeforeUnmount(clearPullState);
     :aria-valuemin="isCustomElement ? undefined : (attrs['aria-valuemin'] || '0')"
     :aria-valuemax="isCustomElement ? undefined : (attrs['aria-valuemax'] || '100')"
   >
-    <span ref="container" class="kima-loading-indicator__container" :class="containerClasses" aria-hidden="true">
+    <span ref="container" class="kima-loading-indicator__container" v-bind="radiusAttrs" :style="radiusStyle" :class="containerClasses" aria-hidden="true">
       <span class="kima-loading-indicator__wrapper">
         <span class="kima-loading-indicator__active" />
       </span>
@@ -156,6 +160,8 @@ onBeforeUnmount(clearPullState);
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 /* ============ M3E LoadingIndicatorElement.styles 逐行翻译 ============
  * :host → .kima-loading-indicator；${LoadingIndicatorToken.x} → --kima-loading-indicator-x。
  * token 对照（M3E 默认 → KIMA）：
@@ -195,7 +201,8 @@ onBeforeUnmount(clearPullState);
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border-radius: var(--kima-radius-full);
+    /* 圆形承载容器；不传 radius 时就是全圆。 */
+    @include kima-radius(var(--kima-radius-full));
 
     /* 官方 .container.animate / .container.pull 类分支。 */
     &--animate {

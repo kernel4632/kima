@@ -504,6 +504,7 @@ function circularWavyMotion(elapsed, waveCount) {
 
 <script setup>
 import { computed, getCurrentInstance, markRaw, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -524,6 +525,8 @@ const props = defineProps({
   bufferValue: { type: Number, default: 0 },
   variant: { type: String, default: "flat" },
   label: { type: String, default: "" },
+  /* 感知圆角：作用在线形进度条轨道上（圆环的弧度由 SVG stroke 决定）；不传时保持原值。 */
+  radius: { type: [String, Number], default: null },
 });
 
 const attrs = useAttrs();
@@ -559,6 +562,7 @@ const wavyProgressValue = computed(() => wavyProgress(clampedValue.value, safeMa
 /* ============ 量测缓存（官方私有字段 + ResizeController） ============
  * 官方探针是架构决策：cssprop 只能通过 DOM 布局读像素。 */
 const root = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 const amplitudeProbe = ref(null);
 const strokeProbe = ref(null);
 const diameterProbe = ref(null);
@@ -938,7 +942,8 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     :aria-valuenow="indeterminate ? undefined : clampedValue"
     :aria-valuemax="safeMax"
     :aria-label="attrs['aria-label'] || label || undefined"
-    v-bind="forwardedAttrs"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    :style="radiusStyle"
   >
     <!-- ============ 线形（官方 LinearProgressIndicatorElement render 同构）============ -->
     <div v-if="!isCircular" class="progress" aria-hidden="true" :style="progressVars">
@@ -1144,6 +1149,8 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 /* ============ M3E ProgressElementIndicatorBase + Linear + Circular 逐行照抄 ============
  * :host → .kima-progress；:state(--x) → .kima-progress--x；
  * ${DesignToken.*} → --kima-* token（_tokens.scss progress 块）；
@@ -1175,7 +1182,13 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   height: 100%;
   position: relative;
   align-items: center;
-  border-radius: var(--kima-progress-linear-shape, var(--kima-radius-xs));
+  /* 线形轨道：显式 radius 时用归一值，否则原档位；子段用 inherit 跟随。 */
+  border-radius: var(--kima-radius-resolved, var(--kima-progress-linear-shape, var(--kima-radius-xs)));
+}
+/* 半径归一到根变量上（线形轨道与圆环共用同一个根；圆环的圆由 SVG stroke 自己画）。
+ * 根只写变量，圆角落在造型件上。 */
+.kima-progress {
+  @include kima-radius-vars;
 }
 .kima-progress--linear .stroke,
 .kima-progress--linear .amplitude-and-wavelength {

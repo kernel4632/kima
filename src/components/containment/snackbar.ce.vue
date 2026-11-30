@@ -11,6 +11,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "../core/icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 const props = defineProps({
   // 受控开关。原生元素里直接 el.open = true 也能工作；有 v-model 时由父层回写。
@@ -43,6 +44,11 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  // 感知圆角：作用在提示条面板上；不传时保持 14px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:open", "action", "close"]);
@@ -50,6 +56,7 @@ const emit = defineEmits(["update:open", "action", "close"]);
  * 自动关闭只改 localOpen，不会被父层未变的 open prop 拉回来。 */
 const localOpen = ref(props.open);
 const root = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 let timer = null;
 let deadline = 0;
 let remaining = 0;
@@ -175,9 +182,10 @@ onBeforeUnmount(() => {
     <div
       v-if="localOpen"
       ref="root"
+      v-bind="radiusAttrs"
       class="kima-snackbar"
       :class="{ 'kima-snackbar--fab': fab }"
-      :style="offset ? { '--kima-snackbar-offset': offset } : undefined"
+      :style="[{ '--kima-snackbar-offset': offset || null }, radiusStyle]"
       role="status"
       aria-live="polite"
       @pointerenter="pause('hover')"
@@ -225,7 +233,7 @@ onBeforeUnmount(() => {
   padding: var(--kima-space-1) var(--kima-space-4);
   /* 弹层实色 + menu 阴影：与 dialog / menu / popover 同族，不再是反色条。 */
   @include kima-popup;
-  border-radius: var(--kima-radius-alert);
+  @include kima-radius(var(--kima-radius-alert));
   color: var(--kima-color-on-surface);
   font-family: var(--kima-font-family);
   /* 居中用 translate 的 x 分量，进场只改 y（transform 会连 x 一起动，退出重排）。 */

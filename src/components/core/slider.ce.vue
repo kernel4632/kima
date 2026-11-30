@@ -82,6 +82,7 @@ function observeDirectionality(callback) {
 
 <script setup>
 import { computed, getCurrentInstance, markRaw, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -111,6 +112,8 @@ const props = defineProps({
   name: { type: String, default: undefined },
   /* 官方 displayWith：数值气泡的格式化函数（attribute: false 的程序接口）。 */
   displayWith: { type: Function, default: null },
+  /* 感知圆角：作用在拇指（thumb 的 handle 造型件）上；不传时保持官方全圆。 */
+  radius: { type: [String, Number], default: null },
 });
 
 const emit = defineEmits(["update:modelValue", "input", "change"]);
@@ -176,6 +179,10 @@ function syncThumbsFromModel(model) {
  * cachedSize/cachedThumbSize 是 ref：模板里的 tick 变换依赖它们，尺寸变化即重排。 */
 const root = ref(null); /* .kima-slider = 官方 :host */
 const base = ref(null); /* 官方 @query(".base") */
+/* 圆角归一到拇指（thumb 的 handle 是造型件）：测量第一个 thumb，
+ * 数据写在根上让两个 thumb 共用同一个值。 */
+const firstThumb = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(firstThumb, () => props.radius, { writeTo: root });
 const cachedSize = ref(0);
 const cachedThumbSize = ref(0);
 let cachedClientStart = 0;
@@ -608,6 +615,7 @@ function thumbLabelText(thumb) {
 
 function setThumbEl(thumb, el) {
   thumb.el = el ? markRaw(el) : null;
+  if (thumb === thumbs.value[0]) firstThumb.value = el ?? null;
 }
 
 /* ============ 生命周期（connectedCallback / disconnectedCallback / updated） ============ */
@@ -703,6 +711,8 @@ updateThumbs();
 <template>
   <div
     ref="root"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    :style="radiusStyle"
     class="kima-slider"
     :class="[
       `kima-slider--${size}`,
@@ -715,7 +725,6 @@ updateThumbs();
         'kima-slider--animating': animating,
       },
     ]"
-    v-bind="forwardedAttrs"
   >
     <!-- 官方 render() 同构：base > track 三段 + ticks + thumb。 -->
     <div
@@ -787,6 +796,8 @@ updateThumbs();
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 /* ============ M3E SliderElement.ts / SliderThumbElement.ts / FocusRingElement.ts 逐行照抄 ============
  * :host → .kima-slider；:state(--x) → .kima-slider--x；
  * ${DesignToken.*} → --kima-* token（_tokens.scss slider 块）；
@@ -803,6 +814,8 @@ updateThumbs();
   -webkit-user-select: none;
   user-select: none;
   line-height: 0;
+  /* 圆角数据挂在根上（测量对象是拇指），拇指取 --kima-radius-resolved。 */
+  @include kima-radius-vars;
 }
 .kima-slider[hidden] {
   display: none;
@@ -1212,6 +1225,9 @@ updateThumbs();
   top: 0;
   bottom: 0;
   border-radius: var(--kima-slider-thumb-shape, var(--kima-radius-full));
+  /* 圆角归一到拇指自身；不传 radius 时就是官方全圆。
+   * 归一值在根上算出（测量对象就是这个拇指），用 var 兜底读。 */
+  border-radius: var(--kima-radius-resolved, var(--kima-slider-thumb-shape, var(--kima-radius-full)));
   /* 胶囊拇指豁免 squircle：full 档保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。
    * 内部 base/touch/focus-ring 全部 border-radius/corner-shape: inherit，一处覆写全链生效。 */
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);

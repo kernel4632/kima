@@ -12,6 +12,7 @@ import { PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from "reka-
 import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
 
@@ -50,6 +51,11 @@ const props = defineProps({
   loader: { type: Function, default: undefined },
   debounce: { type: Number, default: 200 },
   retry: { type: Number, default: 0 },
+  // 感知圆角：作用在下拉弹面上；不传时保持 12px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["input", "update:modelValue", "change", "update:open", "options-loading", "options-load", "options-error"]);
@@ -62,6 +68,7 @@ const control = ref(null);
 useRipple(control);
 const input = ref(null);
 const popup = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(popup, () => props.radius);
 const nativeInput = ref(null);
 const optionElements = ref([]);
 const query = ref("");
@@ -400,7 +407,7 @@ onBeforeUnmount(() => {
       <PopoverPortal :disabled="!isBrowser">
         <PopoverContent as-child align="start" :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached :force-mount="localOpen ? undefined : true">
     <Transition name="kima-popup" @before-enter="(element) => { element.inert = false; element.removeAttribute('aria-hidden'); }" @before-leave="(element) => { element.inert = true; element.setAttribute('aria-hidden', 'true'); }">
-      <div v-if="localOpen" ref="popup" class="kima-combobox__popup" :data-kima-popup-owner="popupId">
+<div v-if="localOpen" ref="popup" v-bind="radiusAttrs" :style="radiusStyle" class="kima-combobox__popup" :data-kima-popup-owner="popupId">
         <div :id="listboxId" class="kima-combobox__options" role="listbox" :aria-labelledby="inputId" :aria-busy="remoteLoading || undefined">
           <div v-if="remoteLoading" class="kima-combobox__status" role="status">加载中…</div>
           <div v-else-if="remoteError" class="kima-combobox__status kima-combobox__status--error" role="alert">{{ remoteError }} <button type="button" @click="retryRemote">重试</button></div>
@@ -581,7 +588,8 @@ onBeforeUnmount(() => {
   overflow: auto;
   padding: var(--kima-space-2);
   border: 0;
-  border-radius: var(--kima-radius-lg);
+  /* 圆角落在弹面自身；不传 radius 时就是这一档。 */
+  @include kima-radius(var(--kima-radius-lg));
   /* 弹层是实色：它是浮在内容之上的一层，必须挡住背后，不能透。 */
   background: var(--kima-color-popup);
   box-shadow: var(--kima-elevation-3);

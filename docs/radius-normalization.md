@@ -134,17 +134,97 @@ short = min(border-box width, border-box height)
 <!-- 组件内部默认圆角仍在（dialog 20 / menu 12 / button 12 / badge 药丸） -->
 ```
 
-已经接入的组件（2026-11 第一批）：
-
-| 组件 | 造型元素 | 默认（不传） | 传参覆盖对象 |
-|---|---|---|---|
-| `button` | 根 `<button>` | 药丸（`shape="round"`）/ 12 | 根 |
-| `badge` | 根 `<span>` | `full`（圆点 6×6 时被下限收在 2px） | 根 |
-| `dialog` | `.kima-dialog__panel` | `20` | 面板（不含遮罩/关闭钮） |
-| `menu` | `.kima-menu__popup` | `12` | 弹层（不含触发器） |
+已经接入的组件（2026-11 全库覆盖）——完整清单见下面第 4.2 节。
 
 `icon-button` 已在「原语合并」批次并入 `button`（`icon-only`），圆角走 button；
 KIMA 没有独立 `chip` 组件（菜单触发器即 chip 位），小尺寸组以 `badge` 覆盖。
+`drawer` / `card` / `link` / `box` / `calendar` / `time-picker` / `typography` / `carousel` /
+`camera` / `map` / `toolbar` / `avatar` / `spinner` / `bottom-nav` / `nav-rail` / `top-app-bar`
+已从库中移除，不在接入范围。
+
+## 4.2 覆盖清单（全库 31 件）
+
+圆角传参不是某个组件的卖点，而是**每个有圆角的组件都直接有的属性**；
+页面照常展示各组件，传 `radius` 即生效。下面的「归一对象」是该组件真正画圆角的那块造型件。
+
+| # | 组件 | 归一对象（探针） | 不传时（回退 token） |
+|---|---|---|---|
+| 1 | `button` | 根 `<button>` | 药丸 / `--kima-radius-lg` |
+| 2 | `badge` | 根 `<span>` | `--kima-radius-full` |
+| 3 | `list-item` | 条目自身（悬停/选中块） | `--kima-radius-md` |
+| 4 | `snackbar` | 提示条面板 | `--kima-radius-alert` |
+| 5 | `checkbox` | `.kima-checkbox__control` 外圈场地 | `--kima-radius-full` |
+| 6 | `combobox` | `.kima-combobox__popup` 弹面 | `--kima-radius-lg` |
+| 7 | `extended-fab` | 按钮自身（尺寸档圆角由它接管） | `--kima-radius-overlay` / `island` |
+| 8 | `fab` | 按钮自身 | `--kima-radius-overlay` / `island` |
+| 9 | `fab-menu` | 触发钮 | `--kima-radius-overlay` |
+| 10 | `loading-indicator` | `__container` 圆形承载容器 | `--kima-radius-full` |
+| 11 | `morph-field` | 字段壳（静息/激活同一条） | `--kima-radius-full` |
+| 12 | `progress` | 线形轨道（圆环由 SVG stroke 成圆） | `--kima-radius-xs` |
+| 13 | `select` | `.kima-select__popup` 弹面 | `--kima-radius-lg` |
+| 14 | `slider` | 拇指 `.kima-slider-thumb` | `--kima-radius-full` |
+| 15 | `split-button` | 组合体外端角（内端保持 4px 发丝缝） | `20px` / `--kima-radius-xs` |
+| 16 | `switch` | 轨道（球保持圆形造型件） | `--kima-radius-full` |
+| 17 | `tabs` | `.kima-tabs__list` 承载条 | `--kima-radius-m` |
+| 18 | `text-field` | `__control` 字段壳 | `--kima-radius-input` |
+| 19 | `tooltip` | `.kima-tooltip__content` 气泡 | `--kima-radius-md` |
+| 20 | `tree` | 每个树行自身的悬停/选中块 | `--kima-radius-s` |
+| 21 | `table` | `__scroll` 容器 + 首尾单元格 | `--kima-radius-m` / `--kima-radius-s` |
+| 22 | `image` | 图片框 | `--kima-radius-card` |
+| 23 | `skeleton` | 骨架条与头像块 | `--kima-radius-m` |
+| 24 | `radio-group` | `.kima-radio-group__base` 圆形场地 | `50%` |
+| 25 | `textarea` | `__surface` 字段壳 | `--kima-radius-input` |
+| 26 | `popover` | `.kima-popover__popup` 弹面 | `--kima-radius-l` |
+| 27 | `breadcrumb-item` | `__base` 悬停/点击块 | `--kima-radius-full` |
+| 28 | `collapsible` | 折叠块外框 | `--kima-radius-m` |
+| 29 | `nav-item` | `__indicator` 图标胶囊（唯一反馈场地） | `--kima-radius-full` |
+| 30 | `dialog` | `.kima-dialog__panel` 面板 | `--kima-radius-xl` |
+| 31 | `menu` | `.kima-menu__popup` 弹层 | `--kima-radius-l` |
+
+**两种接线形态**（同一个 composable，数据落点不同）：
+
+- **就地**：造型件就是观察对象——`useNormalizedRadius(el, () => props.radius)`。
+- **宿主 + 造型件**：一条数据要给多个子件用，或测量对象不是属性载体——
+  `useNormalizedRadius(probe, () => props.radius, { writeTo: host })`。
+  用于 `slider`（观察拇指、变量挂根）、`tree` / `radio-group` / `skeleton`
+  （观察第一行/第一项，变量挂根，其余子件继承）、`tooltip`（气泡由 motion 每帧重写内联样式，
+  数据只能落在视觉层自己的内联 style 上）、`split-button`（观察组合体、两个分段共享）。
+
+**样式侧**：`@include kima-radius(回退值)` 一次给齐「回退 + 传参覆盖」；
+数据在宿主、造型件在子件时用 `@include kima-radius-vars`（只写变量）+
+子件 `border-radius: var(--kima-radius-resolved, 回退值)`。
+`kima-radius` 会先给 `--kima-radius-resolved` 置 `initial`，把外层组件的归一值挡在组件外，
+所以嵌套组件不会莫名跟着外层变角。
+
+### 不传参零变化的证据（2026-11-30 实测）
+
+同一套探针脚本（`tests/radius-coverage.js`）分别跑在基线提交 `2ff9140` 与改动后的工作上，
+逐组件比对「不传 `radius` 时的 computed `border-radius`」与元素尺寸：
+
+| 指标 | 结果 |
+|---|---|
+| 圆角逐项相同 | **31 / 31** |
+| 尺寸漂移 | 0 件（短边逐项相同） |
+| 默认带 `data-kima-radius` | 0 件 |
+| 默认写内联 `--kima-radius-*` | 0 件 |
+
+复现：`node tests/radius-coverage.mjs`（基线用 `KIMA_RADIUS_BASELINE_ONLY=1` 出 before.json），
+再 `node tests/radius-regression.mjs before.json after.json`。
+
+### 传参实测（同一轮，`radius="12"`）
+
+31 件里 22 件落在「圆角 ÷ 短边 = 0.300」的精确档；9 件命中 clamp：
+
+| 命中档 | 组件（实测圆角） |
+|---|---|
+| MAX 22px（大面板，短边 > 73） | dialog 22、menu 22、combobox 22、select 22、table 22、image 22、textarea 22、collapsible 22 |
+| MIN 2px（细轨道，短边 4） | progress 2 |
+
+### 状态恒定性
+
+对 button / list-item / checkbox / switch / text-field / nav-item / tree / tabs 实测
+rest / active（pointerdown）/ focus 三态 computed 圆角：**三份值完全相同**（8/8）。
+圆角规则里没有任何 `:hover` / `:active` / `:focus` 分支。
 
 ## 4.1 实测记录（Edge / Chromium 158，`/tests/radius-fixture.html`）
 

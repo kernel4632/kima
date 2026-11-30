@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, useAttrs, watch } from "vue";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
 import { register, unregister } from "../../utils/popup-manager.js";
@@ -30,6 +31,11 @@ const props = defineProps({
     default: () => [],
   },
   disabled: Boolean,
+  // 感知圆角：作用在组合按钮的外端圆角上（内端保持发丝缝）；不传时保持原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:open", "select", "click"]);
@@ -37,6 +43,10 @@ const open = defineModel("open", { type: Boolean, default: false });
 const attrs = useAttrs();
 const mainButton = ref(null);
 const trailButton = ref(null);
+const root = ref(null);
+/* 组合体是一个造型：外端圆角归一到整体短边（= 按钮高），内端保持官方 extraSmall(4)
+ * 发丝缝关系。观察目标是外层组合体，两个分段共享同一个 --kima-radius-resolved。 */
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 useRipple(mainButton);
 useRipple(trailButton);
 
@@ -56,7 +66,6 @@ function selectItem(item) {
 /* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
  * 菜单是 root 内的绝对定位层，composedPath 命中 root 即内部。 */
 const popupId = `kima-split-button-${useId()}`;
-const root = ref(null);
 let popupMounted = false;
 const popupInside = (path) => path.includes(root.value);
 function syncPopup(value) {
@@ -85,7 +94,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="kima-split-button" :class="`kima-split-button--${splitVariant}`">
+  <div
+    ref="root"
+    v-bind="radiusAttrs"
+    :style="radiusStyle"
+    class="kima-split-button"
+    :class="`kima-split-button--${splitVariant}`"
+  >
     <button
       ref="mainButton"
       class="kima-split-button__main"
@@ -133,6 +148,8 @@ onBeforeUnmount(() => {
   align-items: stretch;
   /* 官方发丝缝：2px。 */
   gap: 2px;
+  /* 圆角数据挂在组合体上（外端两段共享同一个归一值）。 */
+  @include kima-radius-vars;
 }
 
 %split-skin {
@@ -160,11 +177,16 @@ onBeforeUnmount(() => {
   padding: 0 var(--kima-space-4);
   /* 20px = 高 40（--kima-button-height-s）的一半，饱和且不触发角缩放；官方实测同值。
      不能写 radius-full(999px)：宽 24 的尾段上 20+20 双外角和超边长，浏览器等比缩放全部四角，
-     内角 4px 被连带压没（圆角和约束：任意边两角之和 ≤ 该边长度）。 */
+     内角 4px 被连带压没（圆角和约束：任意边两角之和 ≤ 该边长度）。
+     显式 radius：外端换归一值，内端保持发丝缝的 extraSmall（组合关系不拆）。 */
   border-radius: 20px var(--kima-radius-xs) var(--kima-radius-xs) 20px;
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
+  .kima-split-button[data-kima-radius] > & {
+    border-start-start-radius: var(--kima-radius-resolved);
+    border-end-start-radius: var(--kima-radius-resolved);
+  }
 }
 
 /* 尾段：正方图标钮，内端 4，外端胶囊同主段。 */
@@ -179,6 +201,11 @@ onBeforeUnmount(() => {
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
+  /* 显式 radius：外端（右）换归一值，内端保持发丝缝的 extraSmall。 */
+  .kima-split-button[data-kima-radius] > & {
+    border-start-end-radius: var(--kima-radius-resolved);
+    border-end-end-radius: var(--kima-radius-resolved);
+  }
 
   /* 官方：菜单展开时箭头旋转 180°。 */
   .kima-split-button__trail--open &,

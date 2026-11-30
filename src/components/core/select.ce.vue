@@ -16,6 +16,7 @@ import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
 import { playPopupLeave } from "../../utils/popup-motion.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
 
@@ -53,6 +54,11 @@ const props = defineProps({
   loader: { type: Function, default: undefined },
   debounce: { type: Number, default: 200 },
   retry: { type: Number, default: 0 },
+  // 感知圆角：作用在下拉弹面上；不传时保持 12px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "change", "update:open", "options-loading", "options-load", "options-error"]);
@@ -60,6 +66,17 @@ const emit = defineEmits(["update:modelValue", "change", "update:open", "options
 const root = ref(null);
 const trigger = ref(null);
 const popup = ref(null);
+/* select 的弹层走 PopoverPortal，popup 模板 ref 在传送后不解析。
+ * 圆角观察目标因此跟着「弹层节点」走：打开后由下面的 watcher 把节点交给 composable。
+ * 不传 radius 时 composable 是 no-op，属性与样式都不落。 */
+const radiusTarget = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(radiusTarget, () => props.radius);
+/* 弹层走 Portal：模板 ref 在传送目标里拿不到，用一个赋值函数同时更新
+ * popup（退场判定用）与 radiusTarget（圆角观察用）。 */
+function setPopupEl(el) {
+  popup.value = el;
+  radiusTarget.value = el;
+}
 // 整块场地（__control）是"点得动的东西"，按下时整块亮一下。
 // 亮层铺满整块底、由场地自己的圆角裁边，触发器或清除按钮都算在场地上。
 const control = ref(null);
@@ -398,7 +415,9 @@ onBeforeUnmount(() => {
       <PopoverPortal :disabled="!isBrowser">
           <PopoverContent v-if="localOpen || leaving" as-child :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached force-mount>
             <div
-              ref="popup"
+              :ref="setPopupEl"
+              v-bind="radiusAttrs"
+              :style="radiusStyle"
               class="kima-select__popup"
               :data-kima-popup-owner="popupId"
             >
@@ -624,7 +643,8 @@ onBeforeUnmount(() => {
   overflow: auto;
   padding: var(--kima-space-2);
   border: 0;
-  border-radius: var(--kima-radius-lg);
+  /* 圆角落在弹面自身；不传 radius 时就是这一档。 */
+  @include kima-radius(var(--kima-radius-lg));
   /* 弹层是实色：它是浮在内容之上的一层，必须挡住背后，不能透。 */
   background: var(--kima-color-popup);
   box-shadow: var(--kima-elevation-3);

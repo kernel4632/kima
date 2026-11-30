@@ -247,14 +247,6 @@ const progressValue = ref(65);
               <kima-button variant="outlined" icon-only label="设置"><kima-icon :icon="Settings01Icon" :size="24" /></kima-button>
               <kima-button variant="text" icon-only label="更多"><kima-icon :icon="MoreHorizontalIcon" :size="24" /></kima-button>
             </div>
-            <!-- 感知圆角：同一 radius 值按按钮自身短边归一，不是传多少就是多少。
-                 32 / 40 / 44 三档同传 12，视觉比例一致；panel 档走语义名。 -->
-            <div class="kima-gallery__row">
-              <kima-button radius="12" style="min-height: 32px">圆角 12 · 高 32</kima-button>
-              <kima-button radius="12">圆角 12 · 高 40</kima-button>
-              <kima-button radius="12" style="min-height: 44px">圆角 12 · 高 44</kima-button>
-              <kima-button radius="panel" variant="tonal">圆角 panel</kima-button>
-            </div>
           </article>
 
           <article v-show="visible('fab', 'FAB')" class="kima-gallery__demo">

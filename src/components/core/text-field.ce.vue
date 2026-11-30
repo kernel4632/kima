@@ -13,6 +13,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
 import { useContentMotion } from "../../utils/content-motion.js";
 import { collapseTransition, presenceTransition } from "../../utils/motion.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import KimaIcon from "./icon.ce.vue";
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
@@ -49,6 +50,11 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  // 感知圆角：作用在字段壳上；不传时保持 10px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
@@ -56,6 +62,7 @@ const attrs = useAttrs();
 const baseId = useId();
 const input = ref(null);
 const control = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(control, () => props.radius);
 useRipple(control);
 const passwordVisible = ref(false);
 const localValue = ref(props.modelValue);
@@ -157,7 +164,7 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
     ]"
     :style="attrs.style"
   >
-    <div ref="control" class="kima-text-field__control" :aria-disabled="disabled || undefined">
+    <div ref="control" v-bind="radiusAttrs" :style="radiusStyle" class="kima-text-field__control" :aria-disabled="disabled || undefined">
       <input
         ref="input"
         v-bind="inputAttrs()"
@@ -221,7 +228,8 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
     box-sizing: border-box;
     /* 文本输入官方模式：背景突出（--input 底），描边辅助线。 */
     border: var(--kima-outline-width) solid var(--kima-color-input-border);
-    border-radius: var(--kima-radius-input);
+    /* 圆角归一到字段壳；不传 radius 时就是这一档。 */
+    @include kima-radius(var(--kima-radius-input));
     background: var(--kima-color-input-bg);
     transition:
       background-color var(--kima-duration-effects) var(--kima-curve-standard),

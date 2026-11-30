@@ -15,6 +15,7 @@ label 属性只落到内部输入的 aria-label 上，可见标签由使用者�
 import { computed, getCurrentInstance, ref, useAttrs } from "vue";
 import { SwitchRoot, SwitchThumb } from "reka-ui";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -24,12 +25,24 @@ const props = defineProps({
   required: { type: Boolean, default: false },
   name: { type: String, default: undefined },
   value: { type: String, default: "on" },
+  /* 感知圆角：作用在轨道（造型件）上；球是圆形造型件，套用同一归一值只会把圆压小，
+   * 与开关语义相反，所以球保持全圆。不传时整条轨道就是药丸。 */
+  radius: { type: [String, Number], default: null },
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
 const attrs = useAttrs();
 const { hasNativeSlot, isCustomElement } = useNativeSlots(null);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
+
+/* 轨道是 Reka SwitchRoot 渲染出来的按钮（单根组件）：函数 ref 拿到实例后取 $el，
+ * 圆角数据就落在轨道本身——不额外包一层，M3E 的 DOM 同构保持不变。 */
+const trackRoot = ref(null);
+function setTrack(instance) {
+  trackRoot.value = instance?.$el ?? instance ?? null;
+}
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(trackRoot, () => props.radius);
+const trackAttrs = computed(() => ({ ...forwardedAttrs.value, ...radiusAttrs.value }));
 
 function handleChange(value) {
   emit("update:modelValue", value);
@@ -43,8 +56,10 @@ function handleChange(value) {
     :class="{ 'kima-switch--disabled': disabled }"
   >
     <SwitchRoot
-      v-bind="forwardedAttrs"
+      :ref="setTrack"
+      v-bind="trackAttrs"
       class="kima-switch__track"
+      :style="[attrs.style, radiusStyle]"
       :model-value="modelValue"
       :disabled="disabled"
       :required="required"
@@ -113,7 +128,8 @@ function handleChange(value) {
     box-sizing: border-box;
     width: var(--kima-switch-width);
     height: var(--kima-switch-height);
-    border-radius: var(--kima-radius-full);
+    /* 圆角归一到轨道自身；不传 radius 时就是药丸。球保持圆形（造型件各自归一）。 */
+    @include kima-radius(var(--kima-radius-full));
     border: var(--kima-switch-outline) solid var(--kima-color-outline);
     background: var(--kima-color-surface-container-highest);
     outline: none;

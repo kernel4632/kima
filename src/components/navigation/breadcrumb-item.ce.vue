@@ -40,6 +40,7 @@
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, useAttrs, useHost, watch } from "vue";
 import { ChevronRightIcon } from "@hugeicons/core-free-icons";
 import KimaIcon from "../core/icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 
 defineOptions({ inheritAttrs: false });
@@ -56,6 +57,8 @@ const props = defineProps({
   target: { type: String, default: "" },
   rel: { type: String, default: "" },
   download: { type: String, default: null },
+  /* 感知圆角：作用在条目的悬停/点击块（__base）上；不传时保持官方全圆。 */
+  radius: { type: [String, Number], default: null },
 });
 const attrs = useAttrs();
 const isCustomElement = Boolean(getCurrentInstance()?.ce);
@@ -112,6 +115,7 @@ const tabIndex = computed(() => (isCurrent.value || props.disabled ? undefined :
  * space / Enter keyup 合成 click；disabled 拦截；focusout 清态。 */
 const buttonRoot = ref(null);
 const baseRoot = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(baseRoot, () => props.radius);
 let keyPressed = false;
 /* 涟漪亮层落在 __base 场地上（ripple-host mixin 挂在那层，见样式注释）。 */
 useRipple(baseRoot);
@@ -209,7 +213,7 @@ defineExpose({ setSeparator });
         @keyup="onKeyUp"
       >
         <!-- 官方 .base[aria-current]：current 值透传到内容包裹层。 -->
-        <div ref="baseRoot" class="kima-breadcrumb-item-button__base" :aria-current="effectiveCurrent || undefined">
+        <div ref="baseRoot" v-bind="radiusAttrs" :style="radiusStyle" class="kima-breadcrumb-item-button__base" :aria-current="effectiveCurrent || undefined">
           <!-- 官方 nothing 分支：current 不渲染伪链接与 touch。 -->
           <a
             v-if="pseudoLink && !isCurrent"
@@ -305,6 +309,8 @@ defineExpose({ setSeparator });
   position: relative;
   /* 官方 border-radius: var(--m3e-breadcrumb-item-shape, shape.corner.full)。 */
   border-radius: var(--kima-breadcrumb-item-shape, var(--kima-radius-full));
+  /* 圆角归一到条目自身的悬停/点击块；不传 radius 时就是官方全圆。 */
+  @include kima-radius;
   /* 官方 height: calc(container-height + density.calc(-3))：官网实测默认 40px。 */
   height: var(--kima-breadcrumb-item-container-height, 40px);
   /* 官方 column-gap: var(--m3e-breadcrumb-item-icon-label-space, space100=8px)。 */

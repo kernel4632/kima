@@ -85,6 +85,8 @@ function observer() {
 
 function observeSize(element, handler) {
   if (typeof ResizeObserver === "undefined") return false;
+  // 传进来的可能是组件实例（模板 ref 落在组件上时 $el 才是元素）：只观测真元素。
+  if (!element || element.nodeType !== 1) return false;
   sizeHandlers.set(element, handler);
   observer().observe(element);
   return true;
@@ -103,8 +105,11 @@ function releaseSize(element) {
  * 给造型元素挂上归一圆角数据。
  * @param {import("vue").Ref<HTMLElement|null>} targetRef 实际画圆角的元素
  * @param {() => string|number|null|undefined} radiusRef 宿主传的 radius
+ * @param {{ writeTo?: import("vue").Ref<HTMLElement|null> }} [options]
+ *   writeTo：数据落点与测量对象分开时用（条目类组件在宿主上写属性，
+ *   但归一要根据单个条目行的尺寸算——行的短边才是条目自身的观感基准）。
  */
-export function useNormalizedRadius(targetRef, radiusRef) {
+export function useNormalizedRadius(targetRef, radiusRef, options = {}) {
   const resolved = computed(() => resolveRadius(radiusRef()));
   const radiusAttrs = computed(() => (
     resolved.value.mode ? { "data-kima-radius": resolved.value.mode } : {}
@@ -115,6 +120,7 @@ export function useNormalizedRadius(targetRef, radiusRef) {
       : {}
   ));
 
+  const sinkRef = options.writeTo || targetRef;
   let observed = null;
 
   function disconnect() {
@@ -122,6 +128,9 @@ export function useNormalizedRadius(targetRef, radiusRef) {
     releaseSize(observed);
     // 传参撤销/换元素时清掉测量值，避免残留内联变量误导排查。
     observed.style.removeProperty("--kima-radius-short");
+    if (sinkRef.value && sinkRef.value !== observed) {
+      sinkRef.value.style.removeProperty("--kima-radius-short");
+    }
     observed = null;
   }
 
@@ -130,10 +139,11 @@ export function useNormalizedRadius(targetRef, radiusRef) {
     ([element, mode]) => {
       disconnect();
       if (!element || mode !== "normalized") return;
+      const sink = sinkRef.value || element;
       if (!observeSize(element, (width, height) => {
         const short = Math.min(width, height);
         // 隐藏/未布局时 RO 会给 0；保留上一次或 CSS 的 40px 参考值。
-        if (short > 0) element.style.setProperty("--kima-radius-short", `${short}px`);
+        if (short > 0) sink.style.setProperty("--kima-radius-short", `${short}px`);
       })) return;
       observed = element;
       // RO 首回调在绘制前，但 SSR/首帧 CSS 仍需要一个合理初值；
@@ -141,7 +151,7 @@ export function useNormalizedRadius(targetRef, radiusRef) {
       const width = element.offsetWidth;
       const height = element.offsetHeight;
       if (width > 0 && height > 0) {
-        element.style.setProperty("--kima-radius-short", `${Math.min(width, height)}px`);
+        sink.style.setProperty("--kima-radius-short", `${Math.min(width, height)}px`);
       }
     },
     { immediate: true, flush: "post" },

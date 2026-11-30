@@ -12,11 +12,12 @@ items 格式为 { value, label, children, disabled }，value 必须在整棵树�
   <kima-tree :items="items"><template #default="{ item }">{{ item.label }}</template></kima-tree>
 -->
 <script setup>
-import { computed, getCurrentInstance, shallowRef, useAttrs, useHost, watch } from "vue";
+import { computed, getCurrentInstance, ref, shallowRef, useAttrs, useHost, watch } from "vue";
 import { TreeRoot, TreeItem } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { collapseTransition, presenceTransition } from "../../utils/motion.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 /* 展开/收起动效：Reka 交出的是展平节点表，子级是同级兄弟行，展开收起就是行的增减。
  * 每行直接复用库内 collapseTransition（高度 0 到自然高 + 淡入淡出，collapsible 同款）；
@@ -69,12 +70,30 @@ const props = defineProps({
   multiple: Boolean,
   selectable: Boolean,
   disabled: Boolean,
+  // 感知圆角：作用在每条树行自身的悬停/选中块上；不传时保持 6px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "update:expanded", "select"]);
 const attrs = useAttrs();
 const host = getCurrentInstance()?.ce ? useHost() : null;
 const forwardedAttrs = computed(() => host ? { ...attrs, id: undefined } : attrs);
+const root = ref(null);
+
+/* 圆角归一到"条目行"而不是整棵树：树可能很高，整树短边不是行的观感基准。
+ * 观察第一条树行，数据写在根上由所有行共享（行结构由 Reka 渲染，行数会变）。 */
+const rowProbe = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(rowProbe, () => props.radius, { writeTo: root });
+function setRowProbe(el) {
+  if (el) {
+    if (!rowProbe.value) rowProbe.value = el;
+  } else if (rowProbe.value && !rowProbe.value.isConnected) {
+    rowProbe.value = null;
+  }
+}
 
 /* Reka Tree：键盘焦点（RovingFocus/typeahead）、展开状态、aria 全由它管。
  * 选择这一层 Reka 2.11 的受控协议与 KIMA 对不上（useVModel 的值语义是 item 对象副本），
@@ -115,7 +134,9 @@ function selectItem(entry) {
 
 <template>
   <div
-    v-bind="forwardedAttrs"
+    ref="root"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    :style="radiusStyle"
     class="kima-tree"
     :class="{ 'kima-tree--disabled': disabled }"
     role="tree"
@@ -147,6 +168,7 @@ function selectItem(entry) {
           v-slot="{ isExpanded, isDisabled, handleToggle, ...treeItem }"
         >
           <div
+            :ref="(el) => setRowProbe(el)"
             class="kima-tree__item"
             :class="{
               'kima-tree__item--selected': selectable && isSelected(entry),
@@ -187,12 +209,16 @@ function selectItem(entry) {
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 .kima-tree {
   min-width: 0;
   color: var(--kima-color-on-surface);
   font-family: var(--kima-font-family);
   font-size: var(--kima-font-size-body-medium);
   line-height: 1.4;
+  /* 圆角数据挂在根上，条目行取 --kima-radius-resolved。 */
+  @include kima-radius-vars;
 }
 
 .kima-tree--disabled {
@@ -249,7 +275,8 @@ function selectItem(entry) {
   gap: var(--kima-space-1);
   min-height: 44px;
   padding: var(--kima-space-1) var(--kima-space-2);
-  border-radius: var(--kima-radius-s);
+  /* 圆角归一到条目行自身；不传 radius 时就是这一档。 */
+  border-radius: var(--kima-radius-resolved, var(--kima-radius-s));
   cursor: pointer;
   /* 缩进层级由 --kima-tree-level 驱动（Reka 传 level）。 */
   padding-inline-start: calc(var(--kima-space-2) + var(--kima-tree-level, 0) * var(--kima-space-4));

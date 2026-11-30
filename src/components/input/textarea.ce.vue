@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { useContentMotion } from "../../utils/content-motion.js";
 import { collapseTransition, presenceTransition, prefersReducedMotion } from "../../utils/motion.js";
 import { useInputAttrs, useInputState } from "../../utils/input-state.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
@@ -24,21 +25,24 @@ const props = defineProps({
   // 都把高度交给运行时。需要原生手柄时给 resize="vertical" 即切回手动模式。
   autoResize: { type: Boolean, default: true },
   resize: { type: String, default: "none" },
+  // 感知圆角：作用在字段壳（__surface）上；不传时保持 10px 原值。
+  radius: { type: [String, Number], default: null },
 });
 const emit = defineEmits(["update:modelValue", "change"]);
-const root = ref(null);
+const surface = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(surface, () => props.radius);
 const input = ref(null);
 const id = `kima-textarea-${useId()}`;
 let composing = false;
 let resizeFrame = 0;
 let sizedValue;
 const { attrs, controlAttrs } = useInputAttrs();
-const { local, update } = useInputState(props, emit, root, (v) => v ?? "", (value) => {
+const { local, update } = useInputState(props, emit, surface, (v) => v ?? "", (value) => {
   composing = false;
   if (input.value) input.value.value = value;
   nextTick(scheduleResize);
 });
-useRipple(root);
+useRipple(surface);
 // resize 是声明式开关：默认 none 走自动增高；显式给 vertical/horizontal/both
 // 就交回原生手柄（自定义元素上 auto-resize="false" 表达不了，字符串属性可以）。
 // autoResize 显式关掉而 resize 没指定时，退到原生 vertical 手柄——关掉自动增高
@@ -134,8 +138,8 @@ useContentMotion(messageWrap, () => [props.error || props.hint, Boolean(props.er
 defineExpose({ focus: () => input.value?.focus() });
 </script>
 <template>
-  <div :class="['kima-textarea', { 'kima-textarea--error': !!error }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
-    <div ref="root" class="kima-textarea__surface" :aria-disabled="disabled || undefined">
+  <div :class="['kima-textarea', { 'kima-textarea--error': !!error, 'kima-textarea--clearable': clearable }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
+    <div ref="surface" v-bind="radiusAttrs" :style="radiusStyle" class="kima-textarea__surface" :aria-disabled="disabled || undefined">
       <textarea ref="input" class="kima-textarea__input" v-bind="controlAttrs" :value="local" :aria-label="controlAttrs['aria-label'] || label" :aria-invalid="!!error || controlAttrs['aria-invalid']" :aria-describedby="describedBy" :name="name" :disabled="disabled" :readonly="readonly" :required="required" :placeholder="placeholder" :rows="rows" :minlength="minlength" :maxlength="maxlength" :style="{ resize: resizeMode }" @input.stop="onInput" @change.stop="emit('change', local)" @compositionstart="composing = true" @compositionend="composing = false; onInput($event)" />
     </div>
     <div class="kima-textarea__footer">
@@ -170,6 +174,8 @@ defineExpose({ focus: () => input.value?.focus() });
     padding: 0;
     display: flex;
     align-items: stretch;
+    /* 圆角归一到字段壳；不传 radius 时就是这一档。 */
+    @include kima-radius(var(--kima-radius-input));
     transition:
       background-color var(--kima-duration-effects) var(--kima-curve-standard),
       border-color var(--kima-duration-effects) var(--kima-curve-standard),

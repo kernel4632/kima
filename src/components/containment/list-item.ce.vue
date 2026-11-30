@@ -8,6 +8,7 @@
      调用示例：<kima-list-item v-model="sel" value="a" label="标题" supporting="副文本"><template #leading>…</template><template #trailing>…</template></kima-list-item> -->
 <script setup>
 import { computed, ref, useAttrs } from "vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 
 defineOptions({ inheritAttrs: false });
@@ -29,10 +30,16 @@ const props = defineProps({
   disabled: Boolean,
   // 是否可选中（进入 v-model 单选组）。
   selectable: Boolean,
+  // 感知圆角：作用在条目自身的悬停/选中块上；不传时保持 8px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const attrs = useAttrs();
 const root = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 useRipple(root);
 
 const model = defineModel({ type: [String, Number, null], default: null });
@@ -53,7 +60,8 @@ function activate() {
     :class="[`kima-list-item--${lineCount}-line`, { 'kima-list-item--selected': isSelected, 'kima-list-item--disabled': disabled }]"
     :aria-selected="isSelected || undefined"
     :aria-disabled="disabled || undefined"
-    v-bind="attrs"
+    v-bind="{ ...attrs, ...radiusAttrs }"
+    :style="radiusStyle"
     @click="activate"
   >
     <div class="kima-list-item__leading"><slot name="leading" /></div>
@@ -80,7 +88,8 @@ function activate() {
   min-height: 56px;
   color: var(--kima-color-on-surface);
   background: transparent;
-  border-radius: var(--kima-radius-md);
+  /* 圆角落在条目自身的悬停/选中块上；不传 radius 时就是这一档。 */
+  @include kima-radius(var(--kima-radius-md));
   cursor: pointer;
   user-select: none;
   @include kima-state-layer;

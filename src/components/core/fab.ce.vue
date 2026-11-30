@@ -5,6 +5,7 @@
      调用示例：<kima-fab size="medium" label="新建"><KimaIcon :icon="Add01Icon" /></kima-fab> -->
 <script setup>
 import { computed, ref, useAttrs } from "vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 
 defineOptions({ inheritAttrs: false });
@@ -29,10 +30,16 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  // 感知圆角：作用在悬浮按钮自身；不传时保持尺寸档原圆角。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const attrs = useAttrs();
 const root = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 useRipple(root);
 
 const fabSize = computed(() => ["small", "medium", "large"].includes(props.size) ? props.size : "medium");
@@ -46,7 +53,8 @@ const fabVariant = computed(() =>
 <template>
   <button
     ref="root"
-    v-bind="attrs"
+    v-bind="{ ...attrs, ...radiusAttrs }"
+    :style="radiusStyle"
     class="kima-fab"
     :class="[`kima-fab--${fabSize}`, `kima-fab--${fabVariant}`, { 'kima-fab--lowered': lowered }]"
     :aria-label="label || undefined"
@@ -78,6 +86,8 @@ const fabVariant = computed(() =>
   @include kima-ripple-host;
   @include kima-press(0.97);
   @include kima-disabled;
+  /* 显式 radius 优先（属性选择器权重高过尺寸档）。 */
+  @include kima-radius;
 }
 
 .kima-fab--small {

@@ -6,6 +6,7 @@
 import { computed, ref, watch } from "vue";
 import { Image01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "../core/icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 const props = defineProps({
   src: {
@@ -21,8 +22,15 @@ const props = defineProps({
     type: [String, Number],
     default: "",
   },
+  // 感知圆角：作用在图片框上；不传时保持 18px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 const failed = ref(false);
+const root = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 watch(() => props.src, () => { failed.value = false; });
 function error() {
   failed.value = true;
@@ -31,7 +39,7 @@ const boxSize = computed(() => (props.size ? `${props.size}px` : "100%"));
 </script>
 
 <template>
-  <figure class="kima-image" :style="{ width: boxSize }">
+  <figure ref="root" v-bind="radiusAttrs" :style="[radiusStyle, { width: boxSize }]" class="kima-image">
     <img v-if="src && !failed" class="kima-image__img" :src="src" :alt="alt" @error="error" />
     <div v-else class="kima-image__placeholder" role="img" :aria-label="alt || '图片占位'">
       <kima-icon :icon="Image01Icon" :size="32" />
@@ -45,7 +53,8 @@ const boxSize = computed(() => (props.size ? `${props.size}px` : "100%"));
 .kima-image {
   @include kima-block-host;
   margin: 0;
-  border-radius: var(--kima-radius-card);
+  /* 圆角归一到图片框；不传 radius 时就是这一档。 */
+  @include kima-radius(var(--kima-radius-card));
   overflow: hidden;
 }
 

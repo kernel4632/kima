@@ -16,6 +16,7 @@ import KimaIcon from "./icon.ce.vue";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { useNavigationModel, useNavigationRoot } from "../../utils/navigation.js";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -50,11 +51,17 @@ const props = defineProps({
     type: [Object, Array],
     default: () => Search01Icon,
   },
+  // 感知圆角：作用在字段壳上（静息与激活同一条）；不传时保持药丸。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:modelValue", "update:open", "submit", "focus", "blur"]);
 
 const { root, forwardedAttrs, hasNativeSlot } = useNavigationRoot();
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 const [localOpen, updateOpen] = useNavigationModel(props, "open", emit);
 const internalOpen = ref(false);
 // open prop 传了（含显式 false）就走受控；没传内部自管。
@@ -139,11 +146,11 @@ function handleBlur(event) {
 <template>
   <button
     ref="root"
-    v-bind="forwardedAttrs"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
     type="button"
     class="kima-morph-field"
     :class="{ 'kima-morph-field--active': isOpen }"
-    :style="{ '--kima-morph-field-open': openWidth }"
+    :style="[{ '--kima-morph-field-open': openWidth }, radiusStyle]"
     :disabled="disabled"
     :aria-expanded="isOpen ? 'true' : 'false'"
     @click="toggle"
@@ -209,6 +216,8 @@ function handleBlur(event) {
   overflow: hidden;
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 圆角归一到字段壳自身；静息与激活共用同一条，状态变化不动圆角。 */
+  @include kima-radius;
   color: var(--kima-color-on-surface);
   background: var(--kima-color-layer-2);
   font-family: var(--kima-font-family);

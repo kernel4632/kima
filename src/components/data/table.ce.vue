@@ -23,6 +23,7 @@ Vue 支持 cell-字段名插槽；原生自定义元素用 slot="empty" / slot="
 import { computed, getCurrentInstance, onBeforeUnmount, ref, useAttrs, useHost, watch } from "vue";
 import { useContentMotion } from "../../utils/content-motion.js";
 import { presenceTransition } from "../../utils/motion.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import KimaIcon from "../core/icon.ce.vue";
 import {
   ArrowDown01Icon,
@@ -56,6 +57,11 @@ const props = defineProps({
   resizable: Boolean,
   summary: Boolean,
   loading: Boolean,
+  // 感知圆角：作用在表格容器（滚动区）的行带外框与首尾角上；不传时保持 8px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits([
@@ -66,6 +72,7 @@ const attrs = useAttrs();
 const host = getCurrentInstance().ce ? useHost() : null;
 const forwardedAttrs = computed(() => host ? { ...attrs, id: undefined } : attrs);
 const scroll = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(scroll, () => props.radius);
 const localSelection = ref(props.modelValue);
 const localFilters = ref({ ...props.filterValues });
 const localExpanded = ref([...props.expandedRows]);
@@ -266,7 +273,7 @@ onBeforeUnmount(stopResize);
 
 <template>
   <div class="kima-table" :class="{ 'kima-table--striped': striped, 'kima-table--hoverable': hoverable }">
-    <div ref="scroll" class="kima-table__scroll" tabindex="0" role="region" :aria-label="caption || attrs['aria-label'] || '表格区域'">
+    <div ref="scroll" v-bind="radiusAttrs" :style="radiusStyle" class="kima-table__scroll" tabindex="0" role="region" :aria-label="caption || attrs['aria-label'] || '表格区域'">
       <table v-bind="forwardedAttrs" :aria-busy="loading">
         <caption v-if="caption">{{ caption }}</caption>
         <thead>
@@ -394,7 +401,8 @@ onBeforeUnmount(stopResize);
 .kima-table__scroll {
   max-width: 100%;
   /* 只由外层定义轮廓；内部靠轻底色分层，不再用线切割。 */
-  border-radius: var(--kima-radius-m);
+  /* 圆角归一到表格容器；不传 radius 时就是这一档。 */
+  @include kima-radius(var(--kima-radius-m));
   background: var(--kima-color-layer-1);
   overflow-x: auto;
   overflow-y: hidden;
@@ -449,15 +457,16 @@ tbody tr {
 }
 
 /* 行带是块造型，所以它要收角：首尾单元格把角圆掉，中间的保持直角。
- * 每一行都写（不只斑马纹行），悬停未填充行时形状才一致。 */
+ * 每一行都写（不只斑马纹行），悬停未填充行时形状才一致。
+ * 传了 radius 时行角跟容器同一个值，否则外框变大、行带还是小角，像两层皮。 */
 tbody td:first-child,
 tbody th:first-child {
-  border-radius: var(--kima-radius-s) 0 0 var(--kima-radius-s);
+  border-radius: var(--kima-radius-resolved, var(--kima-radius-s)) 0 0 var(--kima-radius-resolved, var(--kima-radius-s));
 }
 
 tbody td:last-child,
 tbody th:last-child {
-  border-radius: 0 var(--kima-radius-s) var(--kima-radius-s) 0;
+  border-radius: 0 var(--kima-radius-resolved, var(--kima-radius-s)) var(--kima-radius-resolved, var(--kima-radius-s)) 0;
 }
 
 .kima-table--striped tbody tr:nth-child(even) {

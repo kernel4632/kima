@@ -9,10 +9,21 @@ import KimaButton from "../core/button.ce.vue";
 import { collapseTransition } from "../../utils/motion.js";
 import { useId } from "vue";
 import { useNavigationModel, useNavigationRoot } from "../../utils/navigation.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 defineOptions({ inheritAttrs: false });
-const props = defineProps({ open: Boolean, disabled: Boolean, label: { type: String, default: "展开内容" } });
+const props = defineProps({
+  open: Boolean,
+  disabled: Boolean,
+  label: { type: String, default: "展开内容" },
+  // 感知圆角：作用在折叠块外框上；不传时保持 8px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
+});
 const emit = defineEmits(["update:open", "change"]);
 const { root, forwardedAttrs } = useNavigationRoot();
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 const [localOpen, update] = useNavigationModel(props, "open", emit);
 const contentId = `kima-collapsible-${useId()}`;
 const content = ref(null);
@@ -32,7 +43,7 @@ function syncContentFocus() {
 watch(localOpen, () => nextTick(syncContentFocus), { immediate: true });
 </script>
 <template>
-  <div ref="root" v-bind="forwardedAttrs" class="kima-collapsible">
+  <div ref="root" v-bind="{ ...forwardedAttrs, ...radiusAttrs }" :style="radiusStyle" class="kima-collapsible">
     <CollapsibleRoot :open="localOpen" :disabled="disabled" @update:open="update">
       <CollapsibleTrigger as-child><KimaButton variant="text" :disabled="disabled" :aria-expanded="localOpen" :aria-controls="contentId"><slot name="trigger">{{ label }}</slot></KimaButton></CollapsibleTrigger>
       <!-- 保留插槽挂载：关闭时原生插槽内容也不会丢失。 -->
@@ -52,6 +63,6 @@ watch(localOpen, () => nextTick(syncContentFocus), { immediate: true });
   font-size: var(--kima-font-size-body-large);
   @include kima-block-host;
   @include kima-layer(1);
-  border-radius: var(--kima-radius-m);
+  @include kima-radius(var(--kima-radius-m));
   padding: var(--kima-space-4); &__content { padding: var(--kima-space-4); line-height: 1.7; } }
 </style>

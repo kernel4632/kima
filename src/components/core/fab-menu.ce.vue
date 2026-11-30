@@ -11,6 +11,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
 import { register, unregister } from "../../utils/popup-manager.js";
@@ -31,11 +32,18 @@ const props = defineProps({
     default: () => [],
   },
   disabled: Boolean,
+  // 感知圆角：作用在触发钮上（菜单条目保持药丸）；不传时保持 20px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["select"]);
 const open = defineModel("open", { type: Boolean, default: false });
 const root = ref(null);
+const trigger = ref(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(trigger, () => props.radius);
 useRipple(root);
 
 const menuVariant = computed(() => ["primary", "secondary", "tertiary"].includes(props.variant) ? props.variant : "primary");
@@ -105,6 +113,9 @@ watch(() => props.disabled, (value) => { if (value) open.value = false; });
       </button>
     </TransitionGroup>
     <button
+      ref="trigger"
+      v-bind="radiusAttrs"
+      :style="radiusStyle"
       class="kima-fab-menu__trigger"
       :aria-expanded="open"
       aria-haspopup="menu"
@@ -166,6 +177,8 @@ watch(() => props.disabled, (value) => { if (value) open.value = false; });
   @include kima-ripple-host;
   @include kima-press(0.97);
   @include kima-disabled;
+  /* 圆角归一到触发钮自身；不传 radius 时就是这一档。 */
+  @include kima-radius;
 
   /* 展开时官方同款旋转（icon: add → close）。 */
   :deep(svg) {
