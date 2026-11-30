@@ -105,14 +105,17 @@ defineExpose({ focus: () => input.value?.focus() });
   font-size: var(--kima-font-size-chrome);
   font-weight: var(--kima-font-weight-semi-bold);
   &[aria-disabled="true"] { opacity: var(--kima-opacity-disabled); }
-  /* 与 text-field 同构：皮肤只画框和底，内边距由内部件自己持有——
-   * surface 归零，textarea 只留左右 20（与官方 input padding-x 同值），
-   * 上下由内容行高自然撑起。此前 surface 12/20 + textarea 12/20 双层叠加，
-   * 视觉留白 24/40，是「填充太多」的直接来源。 */
+  /* 与 text-field 同构：皮肤只画框和底，内边距由内部件自己持有，单层不叠加。
+   * surface 归零 → 只剩 textarea 自己的一圈留白。
+   * 此前 surface 12/20 + textarea 12/20 双层叠加（视觉 24/40）是「填充太多」的来源。
+   * 上下归零后首行由行盒自身的半行留白呼吸（21 行高 − 14 字身 ≈ 3.5/边），
+   * 与 text-field 单行件同构；要更松只调 rows，不再堆 padding。 */
   &__surface { @include kima-field-skin; padding: 0; display: flex; align-items: stretch; }
   textarea { box-sizing: border-box;
   min-width: 0;
   min-height: var(--kima-field-height);
+  /* 行高与 text-field 同值（--kima-line-height-normal = 1.5 → 21px），
+   * 此前 1.6（22.4px）每行比同族高 1.4px，三行叠出 4.2px 的额外「填充」。 */
   padding: 0 var(--kima-field-padding);
   border: 0;
   outline: 0;
@@ -121,7 +124,7 @@ defineExpose({ focus: () => input.value?.focus() });
   background: transparent;
   font: inherit;
   &::placeholder { color: var(--kima-color-on-surface-variant); }
-  &:disabled { cursor: not-allowed; } @include kima-motion-colors; display: block; flex: 1 1 auto; width: 100%; line-height: 1.6; }
+  &:disabled { cursor: not-allowed; } @include kima-motion-colors; display: block; flex: 1 1 auto; width: 100%; line-height: 1.5; }
  &__clear  {
   @include kima-state-layer;
   @include kima-focus-ring;
@@ -132,7 +135,8 @@ defineExpose({ focus: () => input.value?.focus() });
   flex: 0 0 32px;
   width: 32px;
   height: 32px;
-  margin: var(--kima-space-3) var(--kima-space-2) 0 0;
+  /* 清除钮贴首行：首行行盒中心约 14px，按钮 32 高，向上提到 margin 4 就不会压住文字。 */
+  margin: var(--kima-space-1) var(--kima-space-2) 0 0;
   padding: 0;
   border: 0;
   border-radius: var(--kima-radius-full);
