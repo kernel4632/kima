@@ -201,6 +201,8 @@ onBeforeUnmount(() => {
   /* 组件专属参数：底部定距（桌面 24 / 窄屏 16，同 Sonner VIEWPORT_OFFSET），
    * FAB 场景 88（FAB medium 56 + 底距 16 + 间隙 16）。 */
   --kima-snackbar-offset: 24px;
+  /* 退场比 fast 档再快 20ms：提示条要赶在下一步操作前面让开。 */
+  --kima-snackbar-exit: 100ms;
 
   position: fixed;
   left: 50%;
@@ -279,25 +281,42 @@ onBeforeUnmount(() => {
   color: var(--kima-color-on-surface-variant);
 }
 
-/* 进场：从下方 16px 浮起 + 淡入（替掉 M3 的 scaleY 0.8 压扁）。
- * 退场快一档，别挡下一步操作。 */
+/* 进场用 animation 而不是 transition：Vue 的 Transition 要等两帧才摘 enter-from，
+ * 60Hz 下就是 33ms「已挂载但全透明」。animation 在插入当帧起跑，首帧即见。
+ * 150ms 快出闸（decelerate 起步即快，前 1/3 已走完约 70% 行程），位移只留 8px——
+ * 16px 的滑程会让整条"飘"到位，抬得少反而更早读清。
+ * 退场 100ms + 4px：尾巴收快，不挡下一步操作。 */
 .kima-snackbar-enter-active {
-  transition:
-    opacity var(--kima-duration-base) var(--kima-curve-standard),
-    translate var(--kima-duration-base) var(--kima-curve-decelerate);
+  animation: kima-snackbar-rise var(--kima-duration-effects) var(--kima-curve-decelerate) both;
+}
+
+@keyframes kima-snackbar-rise {
+  from {
+    opacity: 0;
+    translate: -50% var(--kima-space-2);
+  }
+
+  to {
+    opacity: 1;
+    translate: -50% 0;
+  }
 }
 
 .kima-snackbar-leave-active {
   transition:
-    opacity var(--kima-duration-fast) var(--kima-curve-standard),
-    translate var(--kima-duration-fast) var(--kima-curve-accelerate);
+    opacity var(--kima-snackbar-exit) var(--kima-curve-standard),
+    translate var(--kima-snackbar-exit) var(--kima-curve-accelerate);
   pointer-events: none;
 }
 
-.kima-snackbar-enter-from,
+.kima-snackbar-enter-from {
+  opacity: 0;
+  translate: -50% var(--kima-space-2);
+}
+
 .kima-snackbar-leave-to {
   opacity: 0;
-  translate: -50% var(--kima-space-4);
+  translate: -50% var(--kima-space-1);
 }
 
 @media (max-width: 600px) {
@@ -313,6 +332,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .kima-snackbar-enter-active,
   .kima-snackbar-leave-active {
+    animation-duration: 1ms;
     transition-duration: 1ms;
   }
 }
