@@ -748,30 +748,39 @@ const viewItems = [
  *      anims=0 直接瞬跳（隔离实验实锤；allow-keywords 只救裸关键字）。
  *   3) 打开态 auto + field 定 basis：field 需 flex-basis 252px 才能撑出 320
  *      ——把 320 死宽换了个名目写死，没有兑现「零死宽」。
- * interpolate-size: allow-keywords 的价值在全库（_tokens.scss 全局规则已铺）：
- * auto↔px 双向逐帧插值已隔离实验验证，适用内容宽度主导的组件（collapse、抽屉）；
- * morph 的 field 是 flex:1 分配宽（盒宽切分，非内容自然宽），与 auto 基态不兼容
- * 是结构性的，如实保留 px 端点没有哲学亏损——morph 的「自动布局」体现在
- * 子件的让位纪律（margin 对冲、flex grow 切换），不在两端端点。 */
+ * 宽度第五方案（容器纪律，用户裁决 2026-11-30）：容器类组件禁止固定宽高——
+ * morph 外层是容器，静息 44×44 由 padding(12)×2 + 图标(20) 双轴自然形成，
+ * 高度零声明纯 auto（padding-block 撑起，上轮「auto 高度只有 20px」的困境
+ * 是 padding 上下为 0 导致的）；宽度是内容派生式实数（calc）。
+ * 固定尺寸只允许出现在展示类组件（checkbox 方框/progress 轨道等控件
+ * 造型件），此为库级规则（AGENTS.md 开发约定），morph 是首个执行案例。
+ * 历史：第四方案实测三路障碍（auto 起点被内容重排污染 44→196 / min() 目标
+ * 零动画 / field basis 变相死宽）。第五方案先试纯 auto 双轴：静息内容恰好
+ * 44（padding 12 四周 + icon 20），实测首帧仍 44→196 瞬跳——class 翻转瞬间
+ * flex-grow（不可过渡属性）即时生效 + input 0→100% 重排，auto 起点的
+ * used-width 捕获发生在重排之后，污染是结构性的，与内容是否恰好 44 无关
+ * （逐帧数据：t=13ms/ct=0 处 w=196，Edge 158）。故静息宽度落 calc 派生式：
+ * 实数端点保过渡配对，数值由 padding + 图标推导——改内衬或图标时自动跟随，
+ * 不是死数；高度保持纯 auto（padding-block 撑，实测 44 稳定）。 */
 .kima-morph {
-  /* 两端定长：静息 44×44 正圆（icon 20 + padding 24 自然同值，显式钉住两端
-   * 保证 transition 起点不被内容重排污染）；height 显式引用同值（auto 高度
-   * 由 input 行高撑出只有 20px，不是视觉圆）。 */
-  --morph-rest: 44px;
+  /* 打开态目标宽（导航基准，裸 px：min() 包裹会破坏插值配对）。 */
   --morph-open: 320px;
+  /* 静息宽 = 内容派生式：padding 12 × 2 + 图标 20（图标是展示件，20 是造型值）。
+   * 实数端点，保 transition 起点不被首帧重排污染；等价 auto 语义（44）。 */
+  --morph-rest: calc(var(--kima-space-3) + var(--kima-morph-icon-size, 20px) + var(--kima-space-3));
 
   display: inline-flex;
   align-items: center;
-  /* 未激活态 44px 里内容合计 40px，剩 4px 自由空间——flex 默认堆右侧
-   * 会造成图标偏左 2px（实测）；居中对分归心。激活态由 field flex:1 吃满，不受影响。 */
+  /* 未激活态 44px 里内容恰好撑满（icon 20 + padding 24 双轴同源），无剩余空间；
+   * center 保证亚像素余量也归心。激活态由 field flex:1 吃满。 */
   justify-content: center;
   gap: var(--kima-space-2);
   box-sizing: border-box;
+  /* 容器纪律：宽度实数但内容派生（calc 见 --morph-rest，改 padding/图标自动跟随），
+   * 高度纯 auto（padding-block 撑，实测 44 稳定，input 行高 20 与 icon 同值不顶高）。
+   * 宽度是唯一过渡通道（44 ↔ 320px）。 */
   width: var(--morph-rest);
-  /* 高度跟宽度同源（--morph-rest 44px = button-height-m 档）：视觉 44×44 正圆。
-     * 触摸命中 48 由伪元素外扩（AGENTS.md：视觉行 32-40、命中外扩），不在盒高里做。 */
-  height: var(--morph-rest);
-  padding: 0 var(--kima-space-3);
+  padding: var(--kima-space-3);
   overflow: hidden;
   border: 0;
   border-radius: var(--kima-radius-full);
@@ -789,7 +798,8 @@ const viewItems = [
 
 .kima-morph__icon {
   display: grid;
-  width: 20px;
+  /* 图标是展示件：20 是造型值（kima-icon size=20），挂变量供容器派生式引用。 */
+  width: var(--kima-morph-icon-size, 20px);
   /* flex 纪律：morph 通道内的固定件必须退出空间分配——不写 none 会被 flex:1 的
    * field 卷入拉宽（实测淡出中 20→28 膨胀抖动，input 起点漂移）。 */
   flex: none;
@@ -805,17 +815,22 @@ const viewItems = [
 }
 
 .kima-morph__field {
-  /* 基态 grow 0：4px 剩余空间不给 field（给了它会回弹成 12px 让图标偏心）。激活态才放开。 */
-  flex-grow: 0;
-  flex-basis: 0;
+  /* grow 永远 1：切换 grow 是瞬断（关闭时塌零跳变，cancel 被推中轴）。
+   * 基态显式 width 0 + 过渡；激活态 width auto（allow-keywords 下可插值）。 */
+  flex: 1;
+  width: 0;
   min-width: 0;
   opacity: 0;
-  /* 未激活态：宽度由 flex 压到 0，但 gap 不消失——margin 负值对冲两道 gap
-   *（与 icon、cancel 之间各一道），布局彻底归零。 */
+  /* 未激活态：宽度由 flex 压到 0，但两道 gap（icon/field、field/cancel）不消失——
+   * margin 负值双侧对冲，布局彻底归零。cancel 基态自身不再挂对冲（field 的
+   * margin-right 已消掉两者之间的 gap，cancel 再挂会漏 8px——auto 容器下
+   * 这 8px 直接撑进按钮宽，44 就不成立了）。 */
   margin-inline: calc(-1 * var(--kima-space-2));
-  /* 关闭方向：content 0-0.04 淡出（40ms，无 delay），对冲同步收回。 */
+  /* 关闭方向：content 0-0.04 淡出（40ms，无 delay）；宽度与对冲走 160ms
+   * 让位过渡——field 收缩与 cancel 淡出同步进行，取消不会被推到中轴。 */
   transition:
     opacity var(--kima-morph-duration-content-exit) linear 0s,
+    width 160ms var(--kima-curve-standard) 0s,
     margin 160ms var(--kima-curve-standard) 0s;
 
   input {
@@ -841,9 +856,9 @@ const viewItems = [
   color: var(--kima-color-fg-accent);
   font-size: var(--kima-font-size-chrome);
   opacity: 0;
-  /* 未激活态：布局双归零（width 0 + 负 margin 对冲 gap）——透明≠不存在，
-   * 不缩干净会占 28px 让按钮内容整体偏心（实测未点击态 svg 偏心 -2px 的根因）。
-   * 关闭方向：淡出 0.11-0.2s，随后宽度和让位对冲同步收回。 */
+  /* 未激活态：布局归零（width 0）——透明≠不存在，不缩干净会占 28px 让按钮
+   * 内容整体偏心。gap 对冲全权交给 field 的双侧负 margin（本件不挂对冲，
+   * 理由见 field 注释）。关闭方向：淡出 0.11-0.2s，随后宽度同步收回。 */
   width: 0;
   min-width: 0;
   overflow: hidden;
@@ -878,29 +893,28 @@ const viewItems = [
 
   .kima-morph__field {
     opacity: 1;
-    flex-grow: 1;
+    width: auto;
     /* 激活态：对冲归零，gap 恢复收费。 */
     margin-inline: 0;
 
     input {
       width: 100%;
     }
-    /* 打开方向：content 0.07-0.22 淡入（delay 70ms + 150ms）。 */
+    /* 打开方向：content 0.07-0.22 淡入（delay 70ms + 150ms）；宽度让位同窗。 */
     transition:
       opacity var(--kima-morph-duration-content) linear var(--kima-morph-delay-content),
+      width 160ms var(--kima-curve-standard) 0s,
       margin 160ms var(--kima-curve-standard) 0s;
   }
 
   .kima-morph__cancel {
     opacity: 1;
-    /* 激活态：展开为内容宽 + 让位对冲归零。 */
+    /* 激活态：展开为内容宽（对冲本来就不在本件上，无 margin 要归零）。 */
     width: auto;
-    margin-inline-start: 0;
     /* 打开方向：flank 0.08-0.2（delay 80ms + 120ms），宽度让位同窗。 */
     transition:
       opacity var(--kima-morph-duration-flank) var(--kima-curve-standard) var(--kima-morph-delay-flank),
-      width 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank),
-      margin 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank);
+      width 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank);
   }
 }
 </style>

@@ -149,6 +149,13 @@ pnpm test:ssr    # SSR 测试
 
 ## 开发约定
 
+- **尺寸纪律（容器 vs 展示件，用户裁决 2026-11-30）**：容器类组件（外层是壳、
+  内容由宿主/子件决定的：卡片、按钮壳、抽屉、morph 容器等）**禁止固定宽高**，
+  尺寸由 padding/内容自然撑起；过渡通道需要实数端点时用内容派生式
+  （`calc(padding + 内容)`），不用死数。固定尺寸只允许出现在**展示类组件**
+  的造型件上（控件造型本身：checkbox 方框、progress 轨道、switch 轨道等——
+  线没了控件就不成立的那部分）。auto↔px 过渡由全局
+  `interpolate-size: allow-keywords`（`_tokens.scss`）接管；morph 演示是首个执行案例。
 - **组件必要性**：不为目录覆盖率增加薄包装；只有排版或现有组件组合的用法优先写示例。删除入口必须同时清理分档、导出、演示、测试与文档，不留同名空壳。
 - **组件分档**：新增 `.ce.vue` 必须在 [`src/component-tiers.js`](src/component-tiers.js:1) 里选一档
   （core / extras / experimental），漏了分档或写了不存在的组件，构建会直接失败。
