@@ -392,10 +392,10 @@ const progressValue = ref(65);
           <h2 class="kima-gallery__title">容器 Containment</h2>
 
           <article v-show="visible('list-item', '列表项')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">List Item 列表项</h3><small class="kima-gallery__caption">M3E：单行 56 / 两行 72 / 三行 88；hover 圆角 12、focus 16。已选：{{ listItemSelected }}</small></header>
+            <header><h3 class="kima-gallery__name">List Item 列表项</h3><small class="kima-gallery__caption">M3E 几何：单行 56 / 两行 72 / 三行 88；文字按 Grok 列表行分级：主标题 14px/650，副文本 12px/425、颜色降一档。已选：{{ listItemSelected }}</small></header>
             <div class="kima-gallery__stack kima-list-stack">
               <kima-list-item v-model="listItemSelected" value="item-1" label="单行列表项" />
-              <kima-list-item v-model="listItemSelected" value="item-2" label="两行列表项" supporting="副文本在下方">
+              <kima-list-item v-model="listItemSelected" value="item-2" label="通知" supporting="新消息到达时在右下角弹出横幅">
                 <template #leading><kima-icon :icon="Folder01Icon" :size="24" /></template>
                 <template #trailing><span class="kima-list-item__meta">100+</span></template>
               </kima-list-item>

@@ -42,6 +42,15 @@
    * 在表面底上与半透明版逐像素一致，但落成实色——对齐官方 onSurfaceVariant 的实色观感。
    * 纯现有 token 派生，零新色值。面包屑 icon-only 已消费；其余图标类用法后续按需换。 */
   --kima-color-on-surface-variant-solid: color-mix(in srgb, var(--kima-color-on-surface) 64.7%, var(--kima-color-surface));
+  /* 三级文字（官方 --grok-alpha-text-tertiary，浅色 43.9% / 深色 46.7%）。
+   * 消费证据：Grok 官方列表行副文本 `text-xs text-fg-tertiary`
+   * （2hrizb3ggewwh.js 成员/邀请行）、菜单项描述 ItemDescription 的
+   * en.itemDescription = color: var(--grok-text-tertiary)（grok-4pn94n）。
+   * 只加不改：on-surface-variant 的 64.7% 仍归二级文字。 */
+  --kima-color-on-surface-tertiary: light-dark(
+    color-mix(in srgb, var(--kima-color-on-surface) 43.9%, transparent),
+    color-mix(in srgb, var(--kima-color-on-surface) 46.7%, transparent)
+  );
 
   --kima-color-outline: light-dark(#d4d3cf, #5f5e59);
   --kima-color-outline-variant: light-dark(#e6e5e3, #383836);
@@ -221,10 +230,14 @@
   --kima-font-size-label-medium: var(--kima-font-size-chrome);
   --kima-font-size-label-small: var(--kima-font-size-hint);
 
-  /* ---- 行高 ---- */
+  /* ---- 行高 ----
+   * 三个比例档保留；下面两个是 Grok 官方像素档（--grok-line-height-compact 20px /
+   * --grok-line-height-hint 16px），列表/菜单这类「标题 + 描述」行结构消费。 */
   --kima-line-height-tight: 1.25;
   --kima-line-height-normal: 1.5;
   --kima-line-height-loose: 1.7;
+  --kima-line-height-compact: 20px;
+  --kima-line-height-hint: 16px;
 
   /* ---- 字距 ---- */
   --kima-letter-spacing-tight: -0.01em;

@@ -25,3 +25,23 @@ test("all new components SSR safely", async () => {
     }
   } finally { await server.close(); }
 });
+
+test("list-item renders headline and supporting as separate levels", async () => {
+  const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
+  const { componentPaths } = await server.ssrLoadModule('/src/component-paths.js');
+  try {
+    const ListItem = (await server.ssrLoadModule(componentPaths["list-item"])).default;
+    const html = await renderToString(createSSRApp({
+      render: () => h(ListItem, { label: "通知", supporting: "新消息到达时在右下角弹出横幅", value: "a" }),
+    }));
+    // 主标题与副文本各自独立成节点，副文本不能为空或缺失。
+    assert.match(html, /class="kima-list-item__headline"[^>]*>通知</);
+    assert.match(html, /class="kima-list-item__supporting"[^>]*>新消息到达时在右下角弹出横幅</);
+    // 两行结构走两行高度档。
+    assert.match(html, /kima-list-item--2-line/);
+    // 没有副文本时退回单行，不多渲染空 span。
+    const single = await renderToString(createSSRApp({ render: () => h(ListItem, { label: "单行", value: "b" }) }));
+    assert.doesNotMatch(single, /kima-list-item__supporting/);
+    assert.match(single, /kima-list-item--1-line/);
+  } finally { await server.close(); }
+});

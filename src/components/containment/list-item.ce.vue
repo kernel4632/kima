@@ -1,8 +1,10 @@
-<!-- List Item 列表项：M3E 官方复刻。
-     官方几何（ListItemElement）：
-     单行 56 / 两行 72 / 三行 88（one/two/three-line-height）；上下 padding 4（one/two）、12（three）；
+<!-- List Item 列表项：几何取 M3E 官方（ListItemElement），文字层级取 Grok 官方列表行。
+     官方几何：单行 56 / 两行 72 / 三行 88（one/two/three-line-height）；上下 padding 4（one/two）、12（three）；
      左右 padding 8；leading/trailing 列 min 48；列间距 8；
-     hover 圆角 medium(12)、focus large(16)；字 body.large，副文本 body.medium。
+     hover 圆角 medium(12)、focus large(16)。
+     官方文字层级（Grok，见 grok-component-reference + grok-js）：
+     主标题 `text-sm font-semibold text-fg-primary` → 14px / 20px / 650；
+     副文本走菜单描述 ItemDescription 的 hint 档 → 12px / 16px / 425，颜色 --grok-text-tertiary（46.7%）。
      调用示例：<kima-list-item v-model="sel" value="a" label="标题" supporting="副文本"><template #leading>…</template><template #trailing>…</template></kima-list-item> -->
 <script setup>
 import { computed, ref, useAttrs } from "vue";
@@ -127,17 +129,27 @@ function activate() {
   gap: var(--kima-space-1);
 }
 
+/* 主标题 / 副文本按 Grok 官方列表行取档（证据链写在下方）：
+ * 主标题 = 官方行标题 `text-sm font-semibold text-fg-primary`
+ *   → --font-size-chrome 14px（.text-sm{font-size:var(--font-size-chrome)}，0o-9d3bfj6zf5.css）
+ *   → --grok-line-height-compact 20px、--grok-font-weight-semibold 650
+ * 副文本 = 官方菜单项描述 ItemDescription（同一套「标题 + 描述」列表结构）
+ *   → g.f.hint = --grok-font-size-hint 12px / --grok-line-height-hint 16px / 字重 425
+ *   → 颜色 en.itemDescription → --grok-text-tertiary（--grok-alpha-text-tertiary 46.7%）
+ * 层级同时靠字号、字重、颜色三处拉开，不只靠颜色。 */
 .kima-list-item__headline {
-  font-size: var(--kima-font-size-body-large);
-  line-height: 1.5;
+  font-size: var(--kima-font-size-chrome);
+  line-height: var(--kima-line-height-compact);
+  font-weight: var(--kima-font-weight-semi-bold);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .kima-list-item__supporting {
-  color: var(--kima-color-on-surface-variant);
-  font-size: var(--kima-font-size-body-medium);
-  line-height: 1.45;
+  color: var(--kima-color-on-surface-tertiary);
+  font-size: var(--kima-font-size-hint);
+  line-height: var(--kima-line-height-hint);
+  font-weight: var(--kima-font-weight-regular);
   overflow: hidden;
   text-overflow: ellipsis;
 }
