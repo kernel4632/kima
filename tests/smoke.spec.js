@@ -35,6 +35,18 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   await page.getByRole("option", { name: "Beta" }).click();
   expect(await page.evaluate(() => [...new FormData(document.getElementById("f"))])).toEqual([["v", "b"]]);
 
+  /* 触发钮是 toggle：开→再点→关，连做三次都要稳定。
+   * 回归点：Reka PopoverContent 的 dismiss 层在 pointerdown 就把「点在锚点上」当外部点击，
+   * 挂 @update:open 会先关后被 click 重开，表现成「再点不关」。 */
+  const trigger = page.locator("#s .kima-select__trigger");
+  for (let round = 1; round <= 3; round += 1) {
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".kima-select__popup")).toHaveCount(0);
+  }
+
   /* 单选组：M3E 复刻后结构、四态、表单值、宿主 hover 一起回归。 */
   await page.evaluate(() =>
     window.smoke.mount('<form id="rf"><kima-radio-group id="r" name="size" label="Size" orientation="horizontal"></kima-radio-group></form>', {

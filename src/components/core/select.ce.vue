@@ -137,12 +137,6 @@ function toggleSelect() {
   else openSelect();
 }
 
-/* PopoverRoot 的 update:open：只有"请求关闭"一种可能（我们自己的 openSelect 走 toggleSelect）。
- * Reka 在点击外部/Escape 时触发。焦点返回由 closeSelect 内部处理，这里不重复。 */
-function setOpenFromPopover(open) {
-  if (!open) closeSelect();
-}
-
 // --- 提交一次选择；重复选择不重复发出 change ---
 function updateValue(value) {
   if (props.disabled || Object.is(value, localValue.value)) return;
@@ -323,9 +317,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" v-bind="{ ...attrs, id: host ? undefined : attrs.id }" class="kima-select" :class="{ 'kima-select--open': localOpen, 'kima-select--disabled': disabled }">
-    <!-- PopoverRoot 包整个组件：PopoverAnchor 用插槽包裹锚点（Reka 自动取真实 DOM，
-         不手传元素引用），PopoverContent 负责弹层定位（翻转/碰撞/跟随）。 -->
-    <PopoverRoot :open="localOpen" :modal="false" @update:open="setOpenFromPopover">
+    <!-- PopoverRoot 只借 Popper 定位（锚定/翻转/碰撞），开关由组件自己的 localOpen 管理。
+         不能挂 @update:open：Reka 的 PopoverContent 在 pointerdown 阶段就把「点在锚点上」
+         当成点外部（锚点是 PopoverAnchor，不是 PopoverTrigger，triggerElement 为空，
+         豁免不生效），先关后点、再被 @click 重新打开 —— 表现就是「再点不关」。
+         外点与 Escape 由组件自己的 handleOutside / handleKeydown 负责，和 combobox 同一架构。 -->
+    <PopoverRoot :open="localOpen" :modal="false">
       <PopoverAnchor as-child>
     <div ref="control" class="kima-select__control" :aria-disabled="disabled || undefined">
       <button
