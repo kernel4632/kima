@@ -110,7 +110,9 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   await page.keyboard.press("ArrowDown");
   expect(await page.evaluate(() => [...new FormData(document.getElementById("rf"))])).toEqual([["size", "l"]]);
 
-  /* 提示条：弹层实色底同族、底部定距、Esc 关闭、悬停暂停、FAB 避让。 */
+  /* 提示条 v2：参照 Sonner / Radix / Geist 重做。
+   * 断言：弹层实色同族、底部定距、居中、单行 52、四变体图标、堆叠上限 3、
+   * Esc 只关最前一条、悬停暂停、FAB 避让。 */
   await page.evaluate(() => {
     window.smoke.mount('<kima-snackbar id="sn" action="Undo" dismissible>Saved</kima-snackbar>');
     const el = document.getElementById("sn");
@@ -119,7 +121,7 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   });
   const bar = page.locator(".kima-snackbar");
   await expect(bar).toHaveCount(1);
-  /* 进场是 translateY 16 → 0，等动画落定再量几何。 */
+  /* 进场是 translate 的 y 分量 16 → 0（@starting-style 起播），等动画落定再量几何。 */
   await page.waitForTimeout(320);
   const look = await page.evaluate(() => {
     const el = document.querySelector(".kima-snackbar");
@@ -142,7 +144,8 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   expect(look.radius).toBe("14px");
   expect(look.bottomGap).toBe(24);
   expect(look.centerOffset).toBe(0);
-  expect(look.minHeight).toBe(48);
+  /* 单行 52 = 32 控件行 + 上下 10；纯文字条同高，堆叠不散架。 */
+  expect(look.minHeight).toBe(52);
   /* 底色 = 弹层实色 token（与 dialog / menu 同族），不再是 inverseSurface。 */
   const popupBg = await page.evaluate(() => {
     const probe = document.createElement("div");
@@ -153,8 +156,11 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
     return color;
   });
   expect(look.bg).toBe(popupBg);
+  /* 动效是 transition（不是 animation）：中断能从当前帧接上。 */
+  expect(look.transition).toContain("opacity");
+  expect(look.transition).toContain("translate");
 
-  /* 进场是 translateY 浮起，不是 M3 的 scaleY 压扁：中间帧 scale 保持 none。 */
+  /* 进场是 translate 的 y 分量浮起，不是 M3 的 scaleY 压扁：中间帧 scale 保持 none。 */
   await page.evaluate(() => { document.getElementById("sn").open = false; });
   await page.waitForTimeout(250);
   await page.evaluate(() => { document.getElementById("sn").open = true; });
@@ -167,7 +173,74 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   expect(entry.translate).toContain("-50%");
   await page.waitForTimeout(300);
 
-  /* 悬停暂停：duration 900ms，悬停 1200ms 后仍在。 */
+  /* 四个语义变体各有自己的图标颜色；语义色不跟主题翻（交通灯原则），
+   * info 走双主题 accent。 */
+  const variants = await page.evaluate(async () => {
+    const host = document.getElementById("sn");
+    const read = () => {
+      const el = document.querySelector(".kima-snackbar");
+      const svg = el?.querySelector("svg.kima-snackbar__icon");
+      return svg ? getComputedStyle(svg).color : null;
+    };
+    const out = {};
+    for (const variant of ["info", "success", "warning", "error", ""]) {
+      host.open = false;
+      await new Promise((r) => setTimeout(r, 220));
+      host.variant = variant;
+      host.open = true;
+      await new Promise((r) => setTimeout(r, 320));
+      out[variant || "plain"] = read();
+    }
+    return out;
+  });
+  expect(variants.plain).toBe(null);
+  expect(new Set([variants.info, variants.success, variants.warning, variants.error]).size).toBe(4);
+
+  /* 堆叠：同屏最多 3 条，第 4 条挤掉最旧（Ant message maxCount 同规则）。
+   * 每条都是独立元素，靠 utils/snackbar-stack.js 的共享登记表排层。 */
+  await page.evaluate(() => {
+    document.getElementById("sn").open = false;
+    window.smoke.mount(`
+      <kima-snackbar id="s1" duration="0">一</kima-snackbar>
+      <kima-snackbar id="s2" duration="0">二</kima-snackbar>
+      <kima-snackbar id="s3" duration="0">三</kima-snackbar>
+      <kima-snackbar id="s4" duration="0">四</kima-snackbar>
+      <kima-snackbar id="s5" duration="0">五</kima-snackbar>
+    `);
+    for (const id of ["s1", "s2", "s3", "s4", "s5"]) {
+      document.getElementById(id).open = true;
+    }
+  });
+  await page.waitForTimeout(500);
+  const stack = await page.evaluate(() => {
+    const bars = [...document.querySelectorAll(".kima-snackbar")];
+    return {
+      count: bars.length,
+      texts: bars.map((el) => el.textContent.trim()).sort(),
+      bottomGaps: bars.map((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom)).sort((a, b) => a - b),
+      lifts: bars.map((el) => Number.parseFloat(el.style.getPropertyValue("--kima-snackbar-lift") || "0")).sort((a, b) => a - b),
+    };
+  });
+  expect(stack.count).toBe(3);
+  /* 挤掉的是最旧的两条。 */
+  expect(stack.texts).toEqual(["三", "五", "四"].sort());
+  /* 最贴底的一条 24，往上每条 +64（52 高 + 12 间距）。 */
+  expect(stack.bottomGaps).toEqual([24, 88, 152]);
+
+  /* Esc 只关最贴底、最新的那条，不清屏。 */
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  expect(await page.locator(".kima-snackbar").count()).toBe(2);
+
+  /* 悬停 / 焦点暂停：duration 900ms，悬停 1200ms 后仍在。 */
+  await page.evaluate(() => {
+    window.smoke.mount('<kima-snackbar id="sn" action="Undo" dismissible>Saved</kima-snackbar>');
+    const el = document.getElementById("sn");
+    el.duration = 900;
+    el.open = true;
+  });
+  await expect(bar).toHaveCount(1);
+  await page.waitForTimeout(320);
   await bar.hover();
   await page.waitForTimeout(1200);
   await expect(bar).toHaveCount(1);

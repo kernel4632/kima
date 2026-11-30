@@ -135,16 +135,26 @@ function selectNavItem(value) {
 
 // --- 容器 ---
 const dialogOpen = ref(false);
-const snackbarOpen = ref(false);
+/* Snackbar 演示：四变体各一个触发钮 + FAB 避让。
+ * 每条都是独立元素（一个元素 = 一条提示），同屏最多 3 条，超出挤掉最旧的。 */
+const snackbarState = ref({ info: false, success: false, warning: false, error: false });
 const snackbarActionTaken = ref(false);
 const fabSnackbarOpen = ref(false);
-const snackbarTimer = ref(null);
-function showSnackbar() {
-  snackbarOpen.value = true;
+const snackbarCopy = {
+  info: "同步已开始，可以在后台继续操作",
+  success: "文件已保存到「项目资料」",
+  warning: "网络不稳定，编辑内容暂存在本地",
+  error: "上传失败，请检查文件大小",
+};
+function showSnackbar(variant) {
   snackbarActionTaken.value = false;
+  // 自定义元素没有 v-model 回写时，自动关闭只改内部状态；这里先复位再置真，重开才会重新走一遍。
+  snackbarState.value[variant] = false;
+  requestAnimationFrame(() => { snackbarState.value[variant] = true; });
 }
 function showFabSnackbar() {
-  fabSnackbarOpen.value = true;
+  fabSnackbarOpen.value = false;
+  requestAnimationFrame(() => { fabSnackbarOpen.value = true; });
 }
 function handleSnackbarAction() {
   snackbarActionTaken.value = true;
@@ -412,12 +422,47 @@ const progressValue = ref(65);
           </article>
 
           <article v-show="visible('snackbar', '提示条')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Snackbar 底部提示条</h3><small class="kima-gallery__caption">弹层实色底（与对话框/菜单同族）、底部居中定距 24、4s 自动关、悬停暂停、Esc 关闭。{{ snackbarActionTaken ? '已点动作。' : '' }}</small></header>
+            <header>
+              <h3 class="kima-gallery__name">Snackbar 底部提示条</h3>
+              <small class="kima-gallery__caption">
+                参考 Sonner（堆叠 / 悬停暂停 / 4000ms 停留）、Radix Toast（Esc 关闭、动作可忽略）、Geist Toast（52px 单行、420 宽度档）重做。
+                弹层实色底与对话框/菜单同族，语义色只落在图标上；底部居中定距 24（窄屏 16），同屏最多 3 条，超出挤掉最旧的。{{ snackbarActionTaken ? ' 已点动作。' : '' }}
+              </small>
+            </header>
             <div class="kima-gallery__row">
-              <kima-button @click="showSnackbar">显示提示条</kima-button>
+              <kima-button variant="outlined" @click="showSnackbar('info')">信息</kima-button>
+              <kima-button variant="outlined" @click="showSnackbar('success')">成功</kima-button>
+              <kima-button variant="outlined" @click="showSnackbar('warning')">警告</kima-button>
+              <kima-button variant="outlined" @click="showSnackbar('error')">错误</kima-button>
               <kima-button variant="outlined" @click="showFabSnackbar">FAB 场景（上抬避让）</kima-button>
             </div>
-            <kima-snackbar v-model:open="snackbarOpen" action="撤销" dismissible :duration="4000" @action="handleSnackbarAction">文件已保存</kima-snackbar>
+            <kima-snackbar
+              v-model:open="snackbarState.info"
+              variant="info"
+              dismissible
+              :duration="4000"
+            >{{ snackbarCopy.info }}</kima-snackbar>
+            <kima-snackbar
+              v-model:open="snackbarState.success"
+              variant="success"
+              action="撤销"
+              dismissible
+              :duration="4000"
+              @action="handleSnackbarAction"
+            >{{ snackbarCopy.success }}</kima-snackbar>
+            <kima-snackbar
+              v-model:open="snackbarState.warning"
+              variant="warning"
+              action="重试"
+              dismissible
+              :duration="6000"
+            >{{ snackbarCopy.warning }}</kima-snackbar>
+            <kima-snackbar
+              v-model:open="snackbarState.error"
+              variant="error"
+              dismissible
+              :duration="0"
+            >{{ snackbarCopy.error }}</kima-snackbar>
             <kima-snackbar v-model:open="fabSnackbarOpen" fab :duration="4000">已归档到「资料」</kima-snackbar>
           </article>
 

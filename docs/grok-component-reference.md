@@ -150,7 +150,7 @@ focus：grok-1ltdkro[data-highlighted] { box-shadow: var(--grok-elevation-menu) 
 | Progress | `--grok-elevation-raised` 轨道 + bg-primary 填充 | 下轮 |
 | Spinner | 未挖到专属 | 下轮 |
 | CodeBlock | `--grok-terminal-bg` 深 #111、radius-lg、IBM Plex Mono 0.9em | 已对齐 |
-| Toast | `data-sonner-toast`（官方用 sonner）`grok-x4j1wy:has([data-close-button]) padding-inline-end: calc(control-xs + space-2)`；radius-alert | 下轮 |
+| Toast | `data-sonner-toast`（官方用 sonner）`grok-x4j1wy:has([data-close-button]) padding-inline-end: calc(control-xs + space-2)`；radius-alert | 已对齐（snackbar v2） |
 | Pagination | 未挖到专属 | 下轮 |
 | Tabs | `--active-tab-*` clip-path inset 变量组（官方 tab 指示器用 clip-path 动画） | 下轮 |
 
