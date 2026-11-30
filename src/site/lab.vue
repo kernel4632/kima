@@ -43,8 +43,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 </script>
 
 <template>
-  <!-- drawer-wrapper：kima-drawer 的背景缩放锚点（同 vaul data-vaul-drawer-wrapper）。 -->
-  <div class="kima-lab" drawer-wrapper>
+  <div class="kima-lab">
     <header class="kima-lab__top">
       <div class="kima-lab__brand">
         <span class="kima-lab__title">KIMA</span>

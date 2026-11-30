@@ -13,7 +13,6 @@ import KimaCollapsible from "./components/navigation/collapsible.ce.vue";
 import KimaCombobox from "./components/core/combobox.ce.vue";
 import KimaDialog from "./components/core/dialog.ce.vue";
 import KimaDivider from "./components/core/divider.ce.vue";
-import KimaDrawer from "./components/core/drawer.ce.vue";
 import KimaExtendedFab from "./components/core/extended-fab.ce.vue";
 import KimaFab from "./components/core/fab.ce.vue";
 import KimaFabMenu from "./components/core/fab-menu.ce.vue";
@@ -51,7 +50,6 @@ export const elements = defineKimaElements({
   "combobox": KimaCombobox,
   "dialog": KimaDialog,
   "divider": KimaDivider,
-  "drawer": KimaDrawer,
   "extended-fab": KimaExtendedFab,
   "fab": KimaFab,
   "fab-menu": KimaFabMenu,

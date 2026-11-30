@@ -35,7 +35,6 @@ import {
   KimaPopover,
   KimaDialog,
   KimaDivider,
-  KimaDrawer,
   KimaIcon,
   KimaMenu,
   KimaMorphField,
@@ -137,11 +136,6 @@ function selectNavItem(value) {
 
 // --- 容器 ---
 const dialogOpen = ref(false);
-const drawerBottomOpen = ref(false);
-const drawerRightOpen = ref(false);
-const drawerLeftOpen = ref(false);
-const drawerSnapOpen = ref(false);
-const drawerSnap = ref(0.4);
 const snackbarOpen = ref(false);
 const snackbarActionTaken = ref(false);
 const fabSnackbarOpen = ref(false);
@@ -386,7 +380,7 @@ const progressValue = ref(65);
         </section>
 
         <!-- ============ 容器 Containment ============ -->
-        <section v-show="visible('containment', 'list-item', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
+        <section v-show="visible('containment', 'list-item', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
           <h2 class="kima-gallery__title">容器 Containment</h2>
 
           <article v-show="visible('list-item', '列表项')" class="kima-gallery__demo">
@@ -401,17 +395,6 @@ const progressValue = ref(65);
             </div>
           </article>
 
-          <article v-show="visible('drawer', '抽屉')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Drawer 抽屉（Bottom Sheet 位）</h3><small class="kima-gallery__caption">从底边或侧边滑入，背景变暗模糊。底部抽屉可抓着把手往下拖关闭。</small></header>
-            <div class="kima-gallery__row">
-              <kima-button variant="tonal" @click="drawerBottomOpen = true">底部抽屉</kima-button>
-              <kima-button variant="tonal" @click="drawerRightOpen = true">右侧抽屉</kima-button>
-              <kima-button variant="tonal" @click="drawerLeftOpen = true">左侧抽屉</kima-button>
-              <kima-button variant="outlined" @click="drawerSnapOpen = true">
-                吸附抽屉（四档 · 当前 {{ Math.round(drawerSnap * 100) }}%）
-              </kima-button>
-            </div>
-          </article>
 
           <article v-show="visible('dialog', '对话框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Dialog 对话框</h3><small class="kima-gallery__caption">模态弹层，按 Esc 或点遮罩关闭。</small></header>
@@ -649,43 +632,11 @@ const progressValue = ref(65);
       </template>
     </kima-dialog>
 
-    <kima-drawer v-model:open="drawerBottomOpen" title="底部抽屉" description="抓住顶部的把手往下拖，可以拖动关闭；没拖到一半会弹回原位。">
-      <p>抽屉打开时背景页面缩放退后、圆角浮现——这是 vaul 招牌的「页面退场」观感。</p>
-      <label class="kima-demo-field">名称<kima-text-field label="名称" :model-value="'新建项目'" /></label>
-      <label class="kima-demo-field">负责人<kima-text-field label="负责人" :model-value="'林一'" /></label>
-      <template #footer>
-        <kima-button variant="text" @click="drawerBottomOpen = false">取消</kima-button>
-        <kima-button @click="drawerBottomOpen = false">完成</kima-button>
-      </template>
-    </kima-drawer>
 
-    <kima-drawer v-model:open="drawerRightOpen" placement="right" title="右侧抽屉" description="侧抽屉适合导航和详情，全高、最宽 420px。">
-      <p>按 Esc、点遮罩或点右上角的关闭按钮都能收起它。</p>
-    </kima-drawer>
 
-    <kima-drawer v-model:open="drawerLeftOpen" placement="left" title="左侧抽屉">
-      <p>方向和右侧抽屉镜像，其余行为完全一致。</p>
-      <template #footer>
-        <kima-button variant="text" @click="drawerLeftOpen = false">知道了</kima-button>
-      </template>
-    </kima-drawer>
 
-    <kima-drawer
-      v-model:open="drawerSnapOpen"
-      v-model:active-snap-point="drawerSnap"
-      title="吸附抽屉"
-      :snap-points="[0.4, 0.6, 0.8, 0.95]"
-      description="往上拖长高、往下拖变矮，松手吸到最近的一档；拖过最矮一档的 40% 就关闭。"
-    >
-      <div v-for="index in 6" :key="index" class="kima-drawer-card">第 {{ index }} 张卡片：档位换了但内容位置不变，只是看到的部分多少不同。</div>
-      <template #footer>
-        <kima-button variant="text" @click="drawerSnapOpen = false">关闭</kima-button>
-      </template>
-    </kima-drawer>
     </template>
 <style scoped lang="scss">
-.kima-demo-field { display: grid; gap: var(--kima-space-1); }
-
 /* FAB 菜单向上展开：给宿主留出弹层空间。 */
 .kima-gallery__row--anchored {
   align-items: flex-end;
@@ -703,11 +654,4 @@ const progressValue = ref(65);
   font-size: var(--kima-font-size-label-small);
 }
 
-/* 吸附抽屉里的内容卡：卡组件删除后由演示自己画。仅展示态，无交互。 */
-.kima-drawer-card {
-  padding: var(--kima-space-4);
-  border-radius: var(--kima-radius-m);
-  color: var(--kima-color-on-surface);
-  background: var(--kima-color-layer-2);
-}
 </style>

@@ -15,7 +15,6 @@
 | 7 | [<kima-combobox>](../src/components/core/combobox.ce.vue:1) | [KimaCombobox](../src/components/core/combobox.ce.vue:1) | core | [combobox](../src/components/core/combobox.ce.vue:1) |
 | 8 | [<kima-dialog>](../src/components/core/dialog.ce.vue:1) | [KimaDialog](../src/components/core/dialog.ce.vue:1) | core | [dialog](../src/components/core/dialog.ce.vue:1) |
 | 9 | [<kima-divider>](../src/components/core/divider.ce.vue:1) | [KimaDivider](../src/components/core/divider.ce.vue:1) | core | [divider](../src/components/core/divider.ce.vue:1) |
-| 10 | [<kima-drawer>](../src/components/core/drawer.ce.vue:1) | [KimaDrawer](../src/components/core/drawer.ce.vue:1) | core | [drawer](../src/components/core/drawer.ce.vue:1) |
 | 11 | [<kima-extended-fab>](../src/components/core/extended-fab.ce.vue:1) | [KimaExtendedFab](../src/components/core/extended-fab.ce.vue:1) | core | [extended-fab](../src/components/core/extended-fab.ce.vue:1) |
 | 12 | [<kima-fab>](../src/components/core/fab.ce.vue:1) | [KimaFab](../src/components/core/fab.ce.vue:1) | core | [fab](../src/components/core/fab.ce.vue:1) |
 | 13 | [<kima-fab-menu>](../src/components/core/fab-menu.ce.vue:1) | [KimaFabMenu](../src/components/core/fab-menu.ce.vue:1) | core | [fab-menu](../src/components/core/fab-menu.ce.vue:1) |

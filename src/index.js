@@ -14,7 +14,6 @@ export { default as KimaCollapsible } from "./components/navigation/collapsible.
 export { default as KimaCombobox } from "./components/core/combobox.ce.vue";
 export { default as KimaDialog } from "./components/core/dialog.ce.vue";
 export { default as KimaDivider } from "./components/core/divider.ce.vue";
-export { default as KimaDrawer } from "./components/core/drawer.ce.vue";
 export { default as KimaExtendedFab } from "./components/core/extended-fab.ce.vue";
 export { default as KimaFab } from "./components/core/fab.ce.vue";
 export { default as KimaFabMenu } from "./components/core/fab-menu.ce.vue";
@@ -52,7 +51,6 @@ export const componentNames = [
   "KimaCombobox",
   "KimaDialog",
   "KimaDivider",
-  "KimaDrawer",
   "KimaExtendedFab",
   "KimaFab",
   "KimaFabMenu",

@@ -14,7 +14,6 @@ export const SECTION_ORDER = [
 /* 组内顺序即展示顺序。映射说明：
  * - iconButton：KIMA 并入 button（icon-only 形态），同卡演示。
  * - searchBar → morph-field（改名展示为 Search Bar）。
- * - bottomSheet → drawer（底部抽屉形态），改名展示。
  * - textField → text-field + textarea 同卡；radio → radio-group。
  * - linear/circular progress → progress 组件拆两卡。
  * - KIMA 多出件挂载：shape/morph-field→actions；breadcrumb/link→navigation；
@@ -26,7 +25,7 @@ export const SECTION_ORDER = [
 export const SECTIONS = {
   actions: ['button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
   navigation: ['nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item'],
-  containment: ['list-item', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible'],
+  containment: ['list-item', 'dialog', 'snackbar', 'badge', 'collapsible'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'combobox', 'popover', 'tooltip'],
   content: ['image', 'divider', 'icon', 'skeleton', 'tree', 'table'],
   progress: ['loading-indicator', 'progress'],
