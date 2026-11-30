@@ -377,6 +377,25 @@ defineExpose({ setSeparator });
   cursor: default;
 }
 
+/* current 不是交互件（无 role / tabindex / 伪链接），没有 kima-ripple-host mixin。
+ * ripple.js 只按宿主 position 判定能否落点，而 __base 本身是 relative（伪链接锚点），
+ * 于是按下时 JS 仍会插进一个 .kima-ripple——在非 ripple-host 里退回 static 普通
+ * flex 子项，白吃一份 column-gap 8px：current 项当场宽 66.31→74.31，容器宽
+ * 296.83→304.83、居中后整行左移 4px（实测 2026-11-30，点击 homepage Breadcrumb 卡
+ * 最右项）。这里让任何落进 __base 的亮层永远脱离排版——布局与是否带 mixin 无关。 */
+.kima-breadcrumb-item-button__base :deep(.kima-ripple) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 官方只在可交互项上给按下反馈：current / 禁用项不亮（官方 render 连 touch、状态层
+ * 都不给）。亮层落进没套 ripple-host 的 __base 也裁不到药丸圆角，方形四角会露出来。 */
+.kima-breadcrumb-item-button--current .kima-breadcrumb-item-button__base :deep(.kima-ripple),
+.kima-breadcrumb-item-button[aria-disabled="true"] .kima-breadcrumb-item-button__base :deep(.kima-ripple) {
+  display: none;
+}
+
 /* 禁用：官方 color-mix(on-surface 38%, transparent) + aria-disabled。 */
 .kima-breadcrumb-item-button[aria-disabled="true"]:not(.kima-breadcrumb-item-button--current) .kima-breadcrumb-item-button__base {
   color: color-mix(
@@ -391,8 +410,13 @@ defineExpose({ setSeparator });
 /* 官方 .touch：绝对铺底 48px 命中区，宽 max(48px, 100%)。
  * 选择器前缀复用状态层那组 :not() ——kima-state-layer 的 `> *` 会给 __base 全部
  * 直接子代强设 position:relative + z-2（mixin 结构，官方 state-layer 原语无此规则），
- * 官方 touch 是 absolute 铺底；特异性必须压过 mixin 展开组，源序也在其后。 */
-.kima-breadcrumb-item-button:not(.kima-breadcrumb-item-button--current):not([aria-disabled="true"]) .kima-breadcrumb-item-button__base > .kima-breadcrumb-item-button__touch {
+ * 官方 touch 是 absolute 铺底；特异性必须压过 mixin 展开组，源序也在其后。
+ *
+ * 禁用项同样要 absolute：禁用不带状态层 mixin，touch 会退回 static flex 子项，
+ * 白吃一份 column-gap 8px——item 宽 90.31→98.31、容器 296.83→304.83 整行左移 4px
+ * （实测）。命中区是造型件，任何时候都不该参与排版。 */
+.kima-breadcrumb-item-button:not(.kima-breadcrumb-item-button--current):not([aria-disabled="true"]) .kima-breadcrumb-item-button__base > .kima-breadcrumb-item-button__touch,
+.kima-breadcrumb-item-button[aria-disabled="true"]:not(.kima-breadcrumb-item-button--current) .kima-breadcrumb-item-button__base > .kima-breadcrumb-item-button__touch {
   position: absolute;
   height: 48px;
   width: max(48px, 100%);
