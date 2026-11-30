@@ -1,8 +1,6 @@
-<!-- 多行输入：即时输入与输入法提交，错误/说明、清除、自动高度及原生表单重置。 -->
+<!-- 多行输入：即时输入与输入法提交，错误/说明、自动高度及原生表单重置。 -->
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
-import KimaIcon from "../core/icon.ce.vue";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useContentMotion } from "../../utils/content-motion.js";
 import { collapseTransition, presenceTransition, prefersReducedMotion } from "../../utils/motion.js";
 import { useInputAttrs, useInputState } from "../../utils/input-state.js";
@@ -22,7 +20,6 @@ const props = defineProps({
   showCount: Boolean,
   error: { type: String, default: "" },
   hint: { type: String, default: "" },
-  clearable: Boolean,
   // 默认随内容增高：多行输入里手动拖拽手柄是干扰项，业界（Linear / Vercel / composer）
   // 都把高度交给运行时。需要原生手柄时给 resize="vertical" 即切回手动模式。
   autoResize: { type: Boolean, default: true },
@@ -52,7 +49,6 @@ const resizeMode = computed(() => {
   if (["vertical", "horizontal", "both"].includes(props.resize)) return props.resize;
   return props.autoResize ? "none" : "vertical";
 });
-const canClear = computed(() => props.clearable && !!local.value && !props.readonly);
 const describedBy = computed(() => [props.error ? `${id}-error` : props.hint ? `${id}-hint` : "", controlAttrs.value["aria-describedby"]].filter(Boolean).join(" ") || undefined);
 // 自动增高：先归零拿回 rows 决定的下限，再把高度写成内容高（max-height 封顶、内部滚动）。
 // 读一次 scrollHeight、写一次 height，由 rAF 合并，不轮询。
@@ -133,23 +129,14 @@ function onInput(event) {
   if (!composing && !event.isComposing && event.target.value !== local.value) update(event.target.value, false);
   scheduleResize();
 }
-function clearValue() {
-  if (props.disabled || props.readonly || !local.value) return;
-  update("");
-  nextTick(() => { applyResize(); input.value?.focus(); });
-}
 const messageWrap = ref(null);
 useContentMotion(messageWrap, () => [props.error || props.hint, Boolean(props.error)]);
 defineExpose({ focus: () => input.value?.focus() });
 </script>
 <template>
-  <div :class="['kima-textarea', { 'kima-textarea--error': !!error, 'kima-textarea--clearable': clearable }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
+  <div :class="['kima-textarea', { 'kima-textarea--error': !!error }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
     <div ref="root" class="kima-textarea__surface" :aria-disabled="disabled || undefined">
       <textarea ref="input" class="kima-textarea__input" v-bind="controlAttrs" :value="local" :aria-label="controlAttrs['aria-label'] || label" :aria-invalid="!!error || controlAttrs['aria-invalid']" :aria-describedby="describedBy" :name="name" :disabled="disabled" :readonly="readonly" :required="required" :placeholder="placeholder" :rows="rows" :minlength="minlength" :maxlength="maxlength" :style="{ resize: resizeMode }" @input.stop="onInput" @change.stop="emit('change', local)" @compositionstart="composing = true" @compositionend="composing = false; onInput($event)" />
-      <!-- 清除钮浮在首行右端：不参与文字排版宽度，按钮出现/消失不会让正文重排。 -->
-      <Transition name="kima-fade" v-bind="presenceTransition">
-        <button v-if="canClear" class="kima-textarea__clear" type="button" aria-label="清除内容" :disabled="disabled" @click="clearValue"><KimaIcon :icon="Cancel01Icon" :size="18" aria-hidden="true" /></button>
-      </Transition>
     </div>
     <div class="kima-textarea__footer">
       <Transition :css="false" v-bind="{ ...collapseTransition, ...presenceTransition }">
@@ -226,31 +213,6 @@ defineExpose({ focus: () => input.value?.focus() });
     }
 
     &:disabled { cursor: not-allowed; }
-  }
-
-  &__clear {
-    @include kima-state-layer;
-    @include kima-focus-ring;
-    @include kima-motion-colors;
-    position: absolute;
-    top: var(--kima-space-2);
-    right: var(--kima-space-2);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--kima-radius-full);
-    color: var(--kima-color-on-surface-variant);
-    background: transparent;
-    cursor: pointer;
-  }
-
-  /* 清除钮浮在首行右端，文字提前收边让位；只在 clearable 时有这条，输入过程不变。 */
-  &--clearable &__input {
-    padding-right: calc(var(--kima-field-padding) + 32px);
   }
 
   &__message-wrap { display: grid; min-width: 0; }

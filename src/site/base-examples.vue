@@ -455,7 +455,7 @@ const progressValue = ref(65);
 
           <article v-show="visible('textarea', '多行文本')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Textarea 多行文本</h3><small class="kima-gallery__caption">随内容自动增高，到 176px 封顶后内部滚动。当前 {{ notes.length }} / 200 字。</small></header>
-            <kima-textarea v-model="notes" label="备注" :rows="3" :maxlength="200" show-count clearable placeholder="写下你的想法…" hint="支持多行；换行不会打断输入法。" />
+            <kima-textarea v-model="notes" label="备注" :rows="3" :maxlength="200" show-count placeholder="写下你的想法…" hint="支持多行；换行不会打断输入法。" />
           </article>
 
           <article v-show="visible('select', '选择器')" class="kima-gallery__demo">
