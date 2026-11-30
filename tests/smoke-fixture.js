@@ -6,8 +6,9 @@ import Dialog from "../src/components/core/dialog.ce.vue";
 import RadioGroup from "../src/components/input/radio-group.ce.vue";
 import Select from "../src/components/core/select.ce.vue";
 import Snackbar from "../src/components/containment/snackbar.ce.vue";
+import Progress from "../src/components/core/progress.ce.vue";
 
-for (const [tag, component] of Object.entries({ "kima-button": Button, "kima-dialog": Dialog, "kima-radio-group": RadioGroup, "kima-select": Select, "kima-snackbar": Snackbar })) {
+for (const [tag, component] of Object.entries({ "kima-button": Button, "kima-dialog": Dialog, "kima-radio-group": RadioGroup, "kima-select": Select, "kima-snackbar": Snackbar, "kima-progress": Progress })) {
   if (!customElements.get(tag)) customElements.define(tag, defineCustomElement(component, { shadowRoot: false }));
 }
 

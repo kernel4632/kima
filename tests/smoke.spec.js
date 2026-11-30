@@ -197,4 +197,106 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   expect(fabGap).toBe(88);
   await page.keyboard.press("Escape");
   await expect(bar).toHaveCount(0);
+
+  /* 进度条：M3E 线形合计态几何 + 不定态两段相位 + wavy 波幅形变。
+   * 官方值：thickness 4px、track 满宽、gap 4px、stop 4×4；两段 2.1s 相位差 1.15s；
+   * wavy 振幅 3px / 波长 40px（不定态 24px），100% 时先收平再换完成条（官方 500ms morph）。 */
+  await page.evaluate(() => window.smoke.mount(`
+    <kima-progress id="pg" value="25" aria-label="下载"></kima-progress>
+    <kima-progress id="pgi" mode="indeterminate" aria-label="连接"></kima-progress>
+    <kima-progress id="pgw" variant="wavy" value="50" aria-label="波动"></kima-progress>
+    <kima-progress id="pgwi" variant="wavy" mode="indeterminate" aria-label="波动连接"></kima-progress>
+    <kima-progress id="pgq" mode="query" aria-label="查询"></kima-progress>
+  `));
+  const progress = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect();
+    const d = document.getElementById("pg");
+    const root = d.firstElementChild;
+    const host = box(d);
+    const primary = root.querySelector(".primary");
+    const stop = root.querySelector(".stop");
+    return {
+      hostHeight: Math.round(host.height),
+      trackBg: getComputedStyle(root.querySelector(".secondary")).backgroundColor,
+      primaryWidth: Math.round(box(primary).width),
+      hostWidth: Math.round(host.width),
+      stop: [Math.round(box(stop).width), Math.round(box(stop).height)],
+      /* CE 宿主只带 aria-label，progressbar 语义落在组件根元素上（属性转发）。 */
+      aria: { now: root.getAttribute("aria-valuenow"), max: root.getAttribute("aria-valuemax"), role: root.getAttribute("role") },
+    };
+  });
+  expect(progress.hostHeight).toBe(4);
+  expect(progress.primaryWidth).toBe(Math.round(progress.hostWidth * 0.25));
+  expect(progress.stop).toEqual([4, 4]);
+  expect(progress.aria).toEqual({ now: "25", max: "100", role: "progressbar" });
+
+  const indeterminate = await page.evaluate(() => {
+    const read = (id) => {
+      const el = document.getElementById(id);
+      const root = el.firstElementChild;
+      return {
+        cls: root.className,
+        primary: root.querySelector(".primary"),
+        secondary: root.querySelector(".secondary"),
+        wave: root.querySelector(".wave-path"),
+      };
+    };
+    const flat = read("pgi");
+    const wavy = read("pgwi");
+    const animOf = (el) => {
+      const a = el.getAnimations()[0];
+      return a ? { name: a.animationName, dur: a.effect.getTiming().duration, delay: a.effect.getTiming().delay } : null;
+    };
+    return {
+      flatPrimary: animOf(flat.primary),
+      flatSecondary: animOf(flat.secondary),
+      wavyPrimary: animOf(wavy.primary),
+      wavySecondary: animOf(wavy.secondary),
+      flatMirror: getComputedStyle(flat.primary.closest(".progress")).transform,
+      queryCls: read("pgq").cls,
+      waveSlide: animOf(wavy.wave),
+      wavyHeight: Math.round(document.getElementById("pgwi").getBoundingClientRect().height),
+    };
+  });
+  expect(indeterminate.flatPrimary).toMatchObject({ name: expect.stringContaining("indeterminate-primary"), dur: 2100, delay: 0 });
+  expect(indeterminate.flatSecondary).toMatchObject({ name: expect.stringContaining("indeterminate-secondary"), dur: 2100, delay: 1150 });
+  expect(indeterminate.wavyPrimary).toMatchObject({ name: expect.stringContaining("wavy-indeterminate-primary"), dur: 2100, delay: 0 });
+  expect(indeterminate.wavySecondary).toMatchObject({ name: expect.stringContaining("wavy-indeterminate-secondary"), dur: 2100, delay: 1150 });
+  expect(indeterminate.waveSlide).toMatchObject({ name: expect.stringContaining("wave-slide"), dur: 1000 });
+  /* 高度 = 厚度 4 + 波幅 3×2 = 10px。 */
+  expect(indeterminate.wavyHeight).toBe(10);
+  /* query 是镜像的不定态，不能同时挂着 indeterminate 状态类。 */
+  expect(indeterminate.queryCls).toContain("kima-progress--query");
+  expect(indeterminate.queryCls).not.toContain("kima-progress--indeterminate");
+
+  /* wavy 波形路径：半波长 20px（λ=40），振幅 3px 围绕中线 5。 */
+  const wavePath = await page.evaluate(() => {
+    const path = document.getElementById("pgw").firstElementChild.querySelector(".wave-path").getAttribute("d");
+    const head = path.slice(0, 40);
+    return { head, hasQuadratic: /Q 10,8 20,5/.test(head) };
+  });
+  expect(wavePath.hasQuadratic).toBe(true);
+
+  /* 100% 收平：跳到 max 后振幅在 500ms 内归零，之后才换成完成条。 */
+  const flatten = await page.evaluate(async () => {
+    const el = document.getElementById("pgw");
+    const root = el.firstElementChild;
+    el.value = 100;
+    const amps = [];
+    const complete = [];
+    for (let i = 0; i < 14; i += 1) {
+      await new Promise((r) => setTimeout(r, 60));
+      const path = root.querySelector(".wave-path");
+      const match = path?.getAttribute("d")?.match(/Q [\d.]+,([\d.]+)/);
+      amps.push(match ? Math.abs(parseFloat(match[1]) - 5) : 0);
+      complete.push(Boolean(root.querySelector(".complete")));
+      if (complete.at(-1)) break;
+    }
+    el.value = 50;
+    return { amps, complete };
+  });
+  expect(flatten.amps[0]).toBeGreaterThan(2);
+  expect(flatten.amps.at(-1)).toBeLessThan(0.5);
+  /* morph 完成前不能提前换成完成条。 */
+  expect(flatten.complete.slice(0, -1).every((x) => x === false)).toBe(true);
 });

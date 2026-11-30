@@ -62,6 +62,15 @@ KIMA API 适配（对官方机制的包装，不改行为）：
   线形 indeterminate 逐帧（1240px 宽，176 帧 ×12ms）：
     t=0 primary left=-145.167% w=8% → t=420(20%) w=48% → t=1260(60%) left=56.333% w=78%
     → t=2100 w=8% 循环；secondary delay 1.15s 后同曲线（2.1s 周期实测吻合 keyframes）
+  线形 indeterminate 定格采样（550px，currentTime 直接定位；2026-11-30 复测，两库逐位一致）：
+    primary  left%  -145.16 → -129.25 → -113.33 → -70.91 → -28.50 → 13.91 → 56.33 → 67.25 → 78.16 → 89.08
+             width%   8.00 →   28.00 →   48.00 →  55.50 →  63.00 → 70.50 → 78.00 → 60.50 → 43.00 → 25.50
+    secondary（delay 1.15s，前 57% 时间停在首帧边界值）left% -54.89 → … → -45.75 → -28.30 → -9.52 → 10.48
+             width%   8.00 → … →  18.47 →  38.47 →  51.93 → 59.43
+    wavy 同曲线换成 mask rect 的 translateX，值一致（-145.17 → 100 / -54.89 → 160）
+  线形 wavy indeterminate 尺寸（550px，Edge 实测）：host 10px = thickness 4 + 2×amplitude 3；
+    wave 宽 = host 宽，viewBox `0 0 550 10`；坡长 λ = 24px（半波 12px，Q 控制点跨中线 y=2/8）；
+    活动段 = 两个 mask rect 的并集，交集以外是 track 描边（inverse mask 反转）
   圆环 flat 25%：viewBox 0 0 47.1875 47.1875（d40+padding 2×3.59375），
     active d 与 polarToCartesian(r=20, gap 4px→11.4592°) 逐位一致
   圆环 flat indeterminate：progress 1.5686s/圈 linear；spinner 5.332s ease(0.4,0,0,0.2,1)；
@@ -561,6 +570,11 @@ const wavyAmplitude = new WavyAmplitude();
 let spinnerStart = undefined;
 let rafId = 0;
 
+/* prefers-reduced-motion：rAF 帧机不在 CSS 媒体查询的管辖内，必须自己停。
+ * 静止态保留一个 36% 宽的可见段（CSS 侧同步兜底），波形/波幅不消失。 */
+const prefersReducedMotion = ref(false);
+let motionQuery = null;
+
 /* ============ 圆环 wavy 不定态：AnimationLoopController 逐行等价 ============ */
 const spinnerNodes = { svg: null, active: null, track: null };
 
@@ -635,11 +649,12 @@ function wavyCircleWaveCount() {
   return circularWavyWaveCount(measured.value.diameter, measured.value.strokeWidth, measured.value.wavelength);
 }
 
-/* #updateWavyIndeterminateSpinner 逐行：直接写 SVG 节点，不重渲染。 */
-function applySpinnerFrame(t) {
-  if (spinnerStart === undefined) spinnerStart = t;
+/* #updateWavyIndeterminateSpinner 逐行：直接写 SVG 节点，不重渲染。
+ * 官方 AnimationLoopController 回调的 t 是秒；rAF 时间戳是毫秒——在 tick 里先换算。 */
+function applySpinnerFrame(time) {
+  if (spinnerStart === undefined) spinnerStart = time;
 
-  const motion = circularWavyMotion(t - spinnerStart, wavyCircleWaveCount());
+  const motion = circularWavyMotion(time - spinnerStart, wavyCircleWaveCount());
 
   if (spinnerNodes.svg) spinnerNodes.svg.style.transform = `rotate(${motion.rotation}deg)`;
   if (spinnerNodes.active) {
@@ -655,12 +670,23 @@ function applySpinnerFrame(t) {
   }
 }
 
-/* #updateWavyAnimation 逐行：morph 采样 + spinner 帧驱动，静止即停。 */
+/* #updateWavyAnimation 逐行：morph 采样 + spinner 帧驱动，静止即停。
+ * 单位换算：rAF t 是毫秒，WavyAmplitude / CircularWavyMotion 吃秒。 */
 function tick(t) {
-  if (wavyAmplitude.sample(t)) measured.value = { ...measured.value };
+  if (prefersReducedMotion.value) {
+    rafId = 0;
+    return;
+  }
+
+  const time = t / 1000;
+  if (wavyAmplitude.sample(time)) {
+    /* 官方在每次 updated() 回写宿主波幅预留；tick 里同步做，否则 morph 期间高度不跟。 */
+    reserveWavyHeight();
+    measured.value = { ...measured.value };
+  }
 
   if (isCircular.value && variant.value === "wavy" && indeterminate.value) {
-    applySpinnerFrame(t);
+    applySpinnerFrame(time);
     rafId = requestAnimationFrame(tick);
   } else if (wavyAmplitude.animating) {
     rafId = requestAnimationFrame(tick);
@@ -669,15 +695,68 @@ function tick(t) {
   }
 }
 
+/* 降级时 morph 直接落位（官方 500ms 过渡是动效，不是进度语义）。 */
+function settleAmplitude() {
+  wavyAmplitude.reset();
+  wavyAmplitude.setTarget(targetAmplitude(), performance.now() / 1000);
+}
+
+/* #syncWavyAmplitude 逐行：官方把「配置波幅与采样波幅的较大者」写回宿主，
+ * 免得自定义大波幅在 500ms 收平过程中宿主高度跟着塌。KIMA 宿主是根 div。 */
+function reserveWavyHeight() {
+  const el = root.value;
+  if (!el) return;
+
+  if (variant.value !== "wavy") {
+    el.style.removeProperty("--_linear-wavy-amplitude");
+    return;
+  }
+
+  const configured = measured.value.amplitude;
+  const next = `${Math.max(configured, wavyAmplitude.value ?? configured)}px`;
+
+  /* 只在真变了才写：宿主高度联动 ResizeObserver，重复写会自己叫醒自己。 */
+  if (el.style.getPropertyValue("--_linear-wavy-amplitude") === next) return;
+  el.style.setProperty("--_linear-wavy-amplitude", next);
+}
+
 /* #syncWavyAmplitude / #syncWavyAnimation：setTarget + 按需启动循环。 */
 function ensureLoop() {
   if (variant.value !== "wavy") {
     wavyAmplitude.reset();
+    reserveWavyHeight();
     return;
   }
-  wavyAmplitude.setTarget(targetAmplitude(), performance.now() / 1000);
-  const needsFrames = wavyAmplitude.animating || (isCircular.value && indeterminate.value);
+
+  if (prefersReducedMotion.value) {
+    settleAmplitude();
+  } else {
+    wavyAmplitude.setTarget(targetAmplitude(), performance.now() / 1000);
+  }
+  reserveWavyHeight();
+
+  const needsFrames =
+    !prefersReducedMotion.value &&
+    (wavyAmplitude.animating || (isCircular.value && indeterminate.value));
   if (needsFrames && !rafId) rafId = requestAnimationFrame(tick);
+}
+
+/* 媒体偏好切换：停/续帧机，并把当前帧落到静止态。 */
+function syncMotionPreference() {
+  prefersReducedMotion.value = Boolean(motionQuery?.matches);
+
+  if (prefersReducedMotion.value) {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    spinnerStart = undefined;
+    ensureLoop();
+    /* 环形 wavy 的 track/active 由帧机写节点：静止时先落一帧（elapsed=0）。 */
+    if (isCircular.value && variant.value === "wavy" && indeterminate.value) {
+      applySpinnerFrame(0);
+    }
+  } else {
+    ensureLoop();
+  }
 }
 
 /* ============ 圆环几何（官方 #drawArc / #drawWavyPath / #sizeToDegrees） ============ */
@@ -811,16 +890,19 @@ const waveDuration = computed(() => `${wavyCircleWaveCount()}s`);
 /* ============ 生命周期（connectedCallback / updated 同构） ============ */
 onMounted(() => {
   readProbes();
+  motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  motionQuery.addEventListener("change", syncMotionPreference);
   resizeObserver = new ResizeObserver(() => {
     readProbes();
     ensureLoop();
   });
   if (root.value) resizeObserver.observe(root.value);
   bindSpinnerNodes();
-  ensureLoop();
+  syncMotionPreference();
 });
 
 onBeforeUnmount(() => {
+  motionQuery?.removeEventListener("change", syncMotionPreference);
   resizeObserver?.disconnect();
   if (rafId) cancelAnimationFrame(rafId);
 });
@@ -830,7 +912,7 @@ watch([() => props.mode, () => props.variant, () => props.indeterminate], () => 
   nextTick(() => {
     readProbes();
     bindSpinnerNodes();
-    ensureLoop();
+    syncMotionPreference();
   });
 });
 
@@ -846,8 +928,10 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     :class="[
       isCircular ? 'kima-progress--circular' : 'kima-progress--linear',
       `kima-progress--${variant}`,
-      isCircular ? {} : { [`kima-progress--${linearMode}`]: linearMode !== 'indeterminate' },
-      { 'kima-progress--indeterminate': indeterminate },
+      /* 官方线性四模式 = 四个互斥 state（indeterminate 与 query 不同状态）；
+       * 曾把 indeterminate 布尔叠成额外类，导致 query 同时带 indeterminate 状态，
+       * 官方那条「ltr 的 query 镜像 / rtl 的 indeterminate 镜像」就分不开了。 */
+      isCircular ? { 'kima-progress--indeterminate': indeterminate } : `kima-progress--${linearMode}`,
     ]"
     role="progressbar"
     :aria-valuemin="0"
@@ -1267,8 +1351,9 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   overflow: hidden;
   position: relative;
 }
-/* query = RTL 镜像的 indeterminate（250-253）。 */
-.kima-progress--linear.kima-progress--query:dir(rtl) .progress,
+/* 镜像（250-253）：官方是「LTR 的 query」与「RTL 的 indeterminate」各镜像一次，
+ * 不是两者都在 RTL 镜像——query 的方向本来就是 indeterminate 的反向。 */
+.kima-progress--linear.kima-progress--query:dir(ltr) .progress,
 .kima-progress--linear.kima-progress--indeterminate:dir(rtl) .progress {
   transform: scaleX(-1);
 }
@@ -1560,16 +1645,44 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 
 @media (prefers-reduced-motion: reduce) {
   .kima-progress--linear .wave-path,
+  .kima-progress--linear.kima-progress--wavy .wave-path,
   .kima-progress--linear.kima-progress--buffer .buffer,
   .kima-progress--linear.kima-progress--indeterminate .primary,
   .kima-progress--linear.kima-progress--indeterminate .secondary,
   .kima-progress--linear.kima-progress--query .primary,
   .kima-progress--linear.kima-progress--query .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query .secondary,
   .kima-progress--circular .wave,
   .kima-progress--circular .circle,
   .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .progress,
   .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .spinner {
     animation: none;
+  }
+
+  /* 不定态降级成静止的 36% 段：轨道还在，进度语义没丢。
+   * 平段用 left；wavy 的段是 SVG mask rect，left 无效，百分比 translate 以视口宽为基准。 */
+  .kima-progress--linear.kima-progress--indeterminate .primary,
+  .kima-progress--linear.kima-progress--query .primary {
+    left: 32%;
+    width: 36%;
+    transform: none;
+  }
+  .kima-progress--linear.kima-progress--indeterminate .secondary,
+  .kima-progress--linear.kima-progress--query .secondary {
+    display: none;
+  }
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate mask .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query mask .primary {
+    left: auto;
+    width: 36%;
+    transform: translateX(32%);
+  }
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate mask .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query mask .secondary {
+    width: 0;
   }
 }
 </style>

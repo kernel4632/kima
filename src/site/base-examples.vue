@@ -600,11 +600,12 @@ const progressValue = ref(65);
           </article>
 
           <article v-show="visible('progress', '进度条')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Linear Progress 线性进度条</h3><small class="kima-gallery__caption">进度：{{ progressValue }}%</small></header>
+            <header><h3 class="kima-gallery__name">Linear Progress 线性进度条</h3><small class="kima-gallery__caption">M3E 四模式：determinate / indeterminate / buffer / query。进度：{{ progressValue }}%</small></header>
             <div class="kima-gallery__stack">
               <kima-progress :value="progressValue" label="下载进度" />
               <kima-progress indeterminate label="正在连接" />
               <kima-progress mode="buffer" :value="progressValue" :buffer-value="80" label="缓冲" />
+              <kima-progress mode="query" label="查询中" />
               <div class="kima-gallery__row">
                 <kima-button variant="tonal" @click="progressValue = Math.max(0, progressValue - 10)">减 10</kima-button>
                 <kima-button variant="tonal" @click="progressValue = Math.min(100, progressValue + 10)">加 10</kima-button>
@@ -613,10 +614,21 @@ const progressValue = ref(65);
           </article>
 
           <article v-show="visible('progress', '进度条')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Circular Progress 环形进度</h3><small class="kima-gallery__caption">M3E circularProgress：直径档 24/48/64。</small></header>
+            <header><h3 class="kima-gallery__name">Linear Progress · Wavy 波动</h3><small class="kima-gallery__caption">M3E wavy 变体：3px 波幅，轨道波长 40px（不定态 24px），两段相位差 1.15s 来回延伸。</small></header>
+            <div class="kima-gallery__stack">
+              <kima-progress variant="wavy" :value="progressValue" label="波动下载进度" />
+              <kima-progress variant="wavy" indeterminate label="波动加载" />
+              <kima-progress variant="wavy" mode="buffer" :value="progressValue" :buffer-value="80" label="波动缓冲" />
+              <kima-progress variant="wavy" mode="query" label="波动查询" />
+            </div>
+          </article>
+
+          <article v-show="visible('progress', '进度条')" class="kima-gallery__demo">
+            <header><h3 class="kima-gallery__name">Circular Progress 环形进度</h3><small class="kima-gallery__caption">M3E circularProgress：flat 40px / wavy 48px，wavy 不定态 6s 一圈。</small></header>
             <div class="kima-gallery__row">
               <kima-progress mode="circular" :value="progressValue" label="完成度">{{ progressValue }}</kima-progress>
               <kima-progress mode="circular" indeterminate label="加载中" />
+              <kima-progress mode="circular" variant="wavy" :value="progressValue" label="波动完成度">{{ progressValue }}</kima-progress>
               <kima-progress mode="circular" variant="wavy" indeterminate label="波动加载" />
             </div>
           </article>
