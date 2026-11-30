@@ -375,15 +375,19 @@ function onEscapeKeydown(event) {
   else requestClose("escape");
 }
 function onPointerDownOutside(event) {
+  /* reka 原生 outside 判定在 Dialog 结构下对 backdrop/内容点击的报告不一致
+   * （backdrop 点击不触发、内容误触历史包袱）——统一走 backdrop 自身的
+   * pointerup target 判定（见模板注释），此处仅保留 preventDefault 语义。 */
   if (!props.closeOnBackdrop) event.preventDefault();
-  else requestClose("backdrop");
 }
 
 /* vaul Overlay onMouseUp→onRelease：reka 的 pointer-down-outside 不把
  * overlay 自身当「外部」（它是 Dialog 一部分），点遮罩必须 overlay 自己接——
  * 否则遮罩点击永远不关（用户实测报障）。closeOnBackdrop=false 时不关。 */
-function onBackdropPointerUp() {
-  if (props.closeOnBackdrop) requestClose("backdrop");
+function onBackdropPointerUp(event) {
+  // target 严格判定：只有 pointerup 落在 backdrop 自身（非冒泡）才关——
+  // reka overlay 上不会收到内容点击的冒泡，但双保险防未来结构变化。
+  if (props.closeOnBackdrop && event.target === overlayEl.value) requestClose("backdrop");
 }
 
 onBeforeUnmount(() => {
@@ -408,6 +412,10 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         :data-vaul-snap-points-overlay="isSnap && shouldFadeOverlay(snapPoints, fadeIndex, localSnap) ? 'true' : 'false'"
         @pointerup="onBackdropPointerUp"
       />
+      <!-- 遮罩点击关闭：只有 backdrop 自身是 pointerup 的最终 target 才关。
+           不能用 reka 的 pointerup.outside——它把 DialogContent 壳上冒泡的
+           内容点击（INPUT/按钮）也报为 outside，点内容即误关（实测坑）。
+           backdrop 是独立层、内容点击永远到不了它，target 判定天然精准。 -->
       <DialogContent
         ref="drawerRef"
         class="kima-drawer"
@@ -419,13 +427,15 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         :aria-describedby="[attrs['aria-describedby'], description ? descriptionId : undefined].filter(Boolean).join(' ') || undefined"
         @escape-key-down="onEscapeKeydown"
         @pointer-down-outside="onPointerDownOutside"
-        @pointerdown="onPress"
-        @pointermove="onDrag"
-        @pointerup="onRelease"
-        @pointerup.outside="onBackdropPointerUp"
-        @pointercancel="onRelease"
       >
-        <div class="kima-drawer__panel" v-bind="{ ...attrs, title: undefined, id: undefined }">
+        <div
+          class="kima-drawer__panel"
+          v-bind="{ ...attrs, title: undefined, id: undefined }"
+          @pointerdown="onPress"
+          @pointermove="onDrag"
+          @pointerup="onRelease"
+          @pointercancel="onRelease"
+        >
           <div v-if="placement === 'bottom'" class="kima-drawer__handle" aria-hidden="true"
             @click="onHandleClick" @pointerdown="onHandlePointerDown" @pointercancel="handleCancelInteraction"
           >
@@ -462,6 +472,9 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
 /* ---- 遮罩 ---- vaul style.css [data-vaul-overlay]：进场 fadeIn/退场 fadeOut 0.5s；
  * snap 模式退场透明度交 JS（snapToOffset 写 opacity），transition 常驻。 */
 .kima-drawer__backdrop {
+  /* reka 模态锁 body pointer-events:none（bodyPointerEvents.js）——
+   * backdrop 必须显式 auto 才能收点击（继承 none 会让遮罩点击永远落空）。 */
+  pointer-events: auto;
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -485,6 +498,13 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   display: grid;
   margin: 0;
   padding: 0;
+  /* 第一性原理（去 vaul 历史包袱）：壳只做「定位网格」，自己不拦指针——
+   * pointer-events: none 让裸遮罩区域的事件直达 backdrop（点遮罩关闭）；
+   * 面板重新 auto 恢复交互。此前壳全屏收 pointerup 导致两种误伤：
+   * 点内容被 outside 判定误关 / 点遮罩被壳吞掉关不了。
+   * !important 反压 reka 的 inline pointer-events:auto（bodyPointerEvents.js
+   * 模态锁的自动注入）——唯一合理的 !important 场景。 */
+  pointer-events: none !important;
   border: 0;
   background: transparent;
   color: var(--kima-color-on-surface);
@@ -529,6 +549,8 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
 }
 
 .kima-drawer__panel {
+  /* 壳已 pointer-events: none——面板重新接住交互。 */
+  pointer-events: auto;
   --kima-drawer-max-width: 420px;
 
   box-sizing: border-box;
