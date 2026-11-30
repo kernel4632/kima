@@ -1,25 +1,21 @@
 <!--
-文本框：只管输入本身——输入、清除、密码显示、说明与错误文字。
+文本框：只管输入本身——输入、密码显示、说明与错误文字。
 视觉标签不由组件渲染：「昵称」这种字是一段普通排版文字，使用者写在自己的布局里就行，
 组件也就不必去猜它该待在哪、该怎么对齐。可访问名仍然可以用 label 属性给，
 它会落到内部输入框的 aria-label 上，读屏照样念得出来。
 输入区域是一块有底色的平面，跟卡片一样靠底色认出来，不画描边。
 调用示例：
   <kima-text-field label="邮箱" name="email" required></kima-text-field>
-  <kima-text-field v-model="password" type="password" clearable></kima-text-field>
+  <kima-text-field v-model="password" type="password"></kima-text-field>
   <kima-text-field label="备注" hint="最多 200 字"></kima-text-field>
 -->
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
 import { useContentMotion } from "../../utils/content-motion.js";
 import { collapseTransition, presenceTransition } from "../../utils/motion.js";
 import { useRipple } from "../../utils/ripple.js";
 import KimaIcon from "./icon.ce.vue";
-import {
-  Cancel01Icon,
-  ViewIcon,
-  ViewOffIcon,
-} from "@hugeicons/core-free-icons";
+import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 
 defineOptions({ inheritAttrs: false });
 
@@ -53,7 +49,6 @@ const props = defineProps({
     type: String,
     default: "",
   },
-  clearable: Boolean,
 });
 
 const emit = defineEmits(["update:modelValue", "change"]);
@@ -72,9 +67,6 @@ let ownerDocument;
 const hintId = `kima-text-field-${baseId}-hint`;
 const errorId = `kima-text-field-${baseId}-error`;
 const hasError = computed(() => props.error.length > 0);
-const canClear = computed(
-  () => props.clearable && localValue.value.length > 0 && !props.readonly,
-);
 const actualType = computed(() =>
   props.type === "password" && passwordVisible.value ? "text" : props.type,
 );
@@ -119,14 +111,6 @@ function handleInput(event) {
 
 function handleChange() {
   emit("change", localValue.value);
-}
-
-function clearValue() {
-  if (props.disabled || props.readonly || !localValue.value) return;
-  localValue.value = "";
-  emit("update:modelValue", localValue.value);
-  emit("change", localValue.value);
-  nextTick(() => input.value?.focus());
 }
 
 function focus() {
@@ -208,31 +192,7 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
             color="currentColor"
           />
         </button>
-        <Transition name="kima-fade" v-bind="presenceTransition">
-        <button
-          v-if="canClear"
-          class="kima-text-field__action"
-          type="button"
-          aria-label="清除内容"
-          :disabled="disabled"
-          @click="clearValue"
-        >
-          <KimaIcon :icon="Cancel01Icon" :size="18" color="currentColor" />
-        </button>
-        </Transition>
       </div>
-      <Transition v-else name="kima-fade" v-bind="presenceTransition">
-      <button
-        v-if="canClear"
-        class="kima-text-field__action kima-text-field__action--clear"
-        type="button"
-        aria-label="清除内容"
-        :disabled="disabled"
-        @click="clearValue"
-      >
-        <KimaIcon :icon="Cancel01Icon" :size="18" color="currentColor" />
-      </button>
-      </Transition>
     </div>
 
     <Transition :css="false" v-bind="{ ...collapseTransition, ...presenceTransition }">
@@ -360,11 +320,6 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
   &--error &__action:hover:not(:disabled) {
     color: var(--kima-color-error);
     background: color-mix(in srgb, var(--kima-color-error) 12%, transparent);
-  }
-
-  /* 单独一个清除按钮（非密码型）也是并排的一项，跟按钮组同一档右边距。 */
-  &__action--clear {
-    margin-right: var(--kima-space-1);
   }
 
   &__message-wrap { display: grid; }

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>KIMA text-field 无清除钮核查页</title>
+    <style>
+      body { margin: 24px; font-family: system-ui, sans-serif; background: var(--kima-color-surface); }
+      .cases { display: grid; gap: 20px; max-width: 420px; }
+    </style>
+  </head>
+  <body>
+    <div class="cases">
+      <kima-text-field id="empty" placeholder="请输入昵称"></kima-text-field>
+      <kima-text-field id="filled" value="已填内容"></kima-text-field>
+      <kima-text-field id="password" type="password" value="secret123"></kima-text-field>
+      <kima-text-field id="hinted" value="带说明" hint="最多 200 字"></kima-text-field>
+    </div>
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import "../src/elements.js";
+    </script>
+  </body>
+</html>

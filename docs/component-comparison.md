@@ -139,7 +139,7 @@
 | [tabs](../src/components/core/tabs.ce.vue:1) | 标签页与面板 | 横竖、禁用项、方向键和关联面板；不是路由导航系统 | E Tabs；R Tabs；S Tabs |
 | [tag-group](../src/components/utility/tag-group.ce.vue:1) | 标签集合行为 | 选择/删除、集合焦点和原生表单/reset；不是富文本标签编辑器 | R Tag Group |
 | [tags-input](../src/components/input/tags-input.ce.vue:1) | 标签输入 | 添加/移除、分隔粘贴、去重、上限、输入法；不是提及建议或远程词库 | R Tags Input；E Input Tag；M TagsInput |
-| [text-field](../src/components/core/text-field.ce.vue:1) | 单行输入 | 清除、密码显隐、说明/错误、输入法和表单；不生成多行输入/校验规则 | E Input；N Input；M TextInput / PasswordInput |
+| [text-field](../src/components/core/text-field.ce.vue:1) | 单行输入 | 密码显隐、说明/错误、输入法和表单；不生成多行输入/校验规则 | E Input；N Input；M TextInput / PasswordInput |
 | [textarea](../src/components/input/textarea.ce.vue:1) | 多行文本输入 | 原生多行、输入法、字数与手动缩放；没有自动高度实现，不再把单行输入误记为多行 | U Textarea；M Textarea；S Textarea |
 | [time-display](../src/components/foundation/time-display.ce.vue:1) | 绝对时间格式化 | Intl 日历时间、locale/timeZone 回退；纯日/时不跨时区偏移，不创建计时器 | N Time |
 | [time-field](../src/components/form-completion/time-field.ce.vue:1) | 分段时间输入 | 时分/可选秒、分段键盘与原生有效性；无时区/DST 策略 | R Time Field；U InputTime |

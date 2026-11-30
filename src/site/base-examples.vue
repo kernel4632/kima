@@ -445,10 +445,10 @@ const progressValue = ref(65);
           <article v-show="visible('text-field', '文本框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">TextField 文本框</h3><small class="kima-gallery__caption">组件只画输入区域本身。当前值：{{ textValue || "空" }}</small></header>
             <div class="kima-gallery__grid">
-              <kima-text-field v-model="textValue" placeholder="请输入昵称" clearable />
+              <kima-text-field v-model="textValue" placeholder="请输入昵称" />
               <kima-text-field v-model="email" type="email" placeholder="请输入邮箱" hint="用于接收通知" />
               <kima-text-field :model-value="'错误示例'" error="这个值不符合要求" />
-              <kima-text-field v-model="password" type="password" placeholder="请输入密码" clearable />
+              <kima-text-field v-model="password" type="password" placeholder="请输入密码" />
               <kima-text-field :model-value="'只读'" readonly />
             </div>
           </article>
