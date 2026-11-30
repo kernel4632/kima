@@ -156,8 +156,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   max-width: 1280px;
 }
 
-/* 平铺模式下每个演示要能认出是谁：KimaTypography 自带尺寸/颜色 token，
- * 只负责排版间距。header 在 KimaCard 的 body 插槽里，用后代选择器命中。 */
+/* 平铺模式下每个演示要能认出是谁：站点排版类自带尺寸/颜色 token，
+ * 只负责排版间距。header 在演示卡里，用后代选择器命中。 */
 .kima-lab__body :deep(.kima-gallery__demo header) {
   display: flex;
   flex-direction: column;
@@ -165,14 +165,14 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   align-self: stretch;
 }
 
-/* 平铺模式把分组标题（KimaTypography）显出来，组标题上方让开一档（24px），
+/* 平铺模式把分组标题显出来，组标题上方让开一档（24px），
  * 与上一组的末卡拉开呼吸感；下方靠 section gap 16 承担。 */
-.kima-lab__body :deep(.kima-gallery__section > .kima-typography) {
+.kima-lab__body :deep(.kima-gallery__section > .kima-gallery__title) {
   display: block;
   margin: var(--kima-space-6) 0 0;
 }
 
-.kima-lab__body :deep(.kima-gallery__section:first-child > .kima-typography) {
+.kima-lab__body :deep(.kima-gallery__section:first-child > .kima-gallery__title) {
   margin-top: 0;
 }
 

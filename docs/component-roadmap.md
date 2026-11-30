@@ -36,7 +36,6 @@ HOP：约束见[协作规范](../AGENTS.md)，组件逐项来源唯一维护在[
 | 编号 | 能力 / 状态 | 源码事实与支持边界 | 公开目录来源 | 测试来源 |
 | --- | --- | --- | --- | --- |
 | G00 | 范围滑块 / 已实现 | [range-slider](../src/components/advanced-input/range-slider.ce.vue:1)：双端值、步长、端点碰撞、原生键盘、双名称提交与 reset；固定两手柄 | M RangeSlider；E/R Slider 同族 | AI |
-| G01 | 独立日历 / 已实现 | [calendar](../src/components/advanced-input/calendar.ce.vue:1)：内联月网格、跨月键盘、上下限/禁用日期、单 Tab 入口及原生校验 | E/N/U/R/S Calendar | AI |
 | G02 | 日期范围 / 已实现，有限范围 | [date-range-picker](../src/components/advanced-input/date-range-picker.ce.vue:1)：双月内联、起止输入、未完成值、区间高亮及禁用日校验；不是弹出范围面板，没有独立范围字段入口 | R Date Range Field / Date Range Picker / Range Calendar；S Range Calendar | AI |
 | G03 | 时间范围 / 已实现 | [time-range-picker](../src/components/advanced-input/time-range-picker.ce.vue:1)：起止 HH:mm、分钟步长、端点边界、跨午夜策略；默认相同时刻为 24 小时，关闭 overnight 后为零时长；不含秒范围与跨午夜可用窗口规则 | R Time Range Field；E/N Time Picker 同族 | AI |
 | G04 | 日期时间及范围 / 薄包装已移除 | 原生日期时间输入不再包装为完整选择器；需要时组合 date-field/time-field，并由宿主处理本地模型、上下限、步长和顺序校验，见[迁移](component-pruning.md) | E DateTime Picker；N Date Picker 同族 | 不沿用旧包装验收 |
@@ -86,7 +85,6 @@ HOP：约束见[协作规范](../AGENTS.md)，组件逐项来源唯一维护在[
 | --- | --- | --- | --- | --- |
 | G29 | 布局与分组 / 已实现 | [grid](../src/components/foundation/grid.ce.vue:1)、[flex](../src/components/foundation/flex.ce.vue:1)（纵向堆叠并入 flex）、[field-group](../src/components/foundation/field-group.ce.vue:1)、[input-group](../src/components/foundation/input-group.ce.vue:1)、[masonry](../src/components/shell/masonry.ce.vue:1)：响应式布局/命名区域、语义字段组合、列优先瀑布流；不自动平衡最短列或改变焦点顺序 | E Layout / Space；N Flex / Grid；A Grid / Flex / Masonry；M Flex / Grid / Stack；U FieldGroup；S Input Group | FO / SH |
 | G30 | 页头/横幅/错误恢复 / 已实现 | [page-header](../src/components/foundation/page-header.ce.vue:1)、[banner](../src/components/foundation/banner.ce.vue:1)、[error-state](../src/components/foundation/error-state.ce.vue:1)：行动区、持久提示、异步重试/resetKey；错误组件不是跨 CE app 的 Error Boundary，页面模板由宿主组合 | E/N Page Header；U Banner / Error / PageHeader；N Thing 相邻 | FO |
-| G31 | 排版与标记 / 保留排版，移除标记包装 | [typography](../src/components/foundation/typography.ce.vue:1) 保留；mark 使用原生语义与局部样式，不单列入口 | E/N/A/M/S Typography；M Mark | FO |
 | G33 | 应用配置 / 已实现，有限范围 | [config-provider](../src/components/shell/config-provider.ce.vue:1)：局部主题/种子、locale、方向与减少动效，Vue 注入和 CE 作用域；不宣称全库每个文案自动翻译，无完整语言选择 UI/通用服务注册器 | E/N/A Config Provider；U App / Theme / LocaleSelect | SH |
 | G36 | 动效/焦点/传送 / 基础设施 | [共享动效](../src/utils/motion.js:1)、Reka 行为、原生 modal 与内部插槽/焦点工具已有；不为外部每个底层原语建立可视入口，也不宣称全量工具 API 等价 | M Overlay / FocusTrap / Portal / Transition / Hooks；N Collapse Transition；S 效果工具 | 共享动效及各组源码；本次不改动动效文档 |
 | G37 | 图表/热力图 / 已实现，有限范围 | [chart](../src/components/content/chart.ce.vue:1)：line/bar/area/scatter、负值/缺值、图例/键盘与数据表；[heatmap](../src/components/content/heatmap.ce.vue:1)：二维强度与键盘；没有缩放平移、堆叠、饼图、统计聚合 | U Chart；S Chart / Charts；N Heatmap；A Charts 为独立生态 | CO |

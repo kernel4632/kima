@@ -34,11 +34,40 @@
 }
 
 /* 页面标题与导语已经说明当前组件，演示区里不再重复一层说明块。
- * 只隐藏演示自带的 header：组件根节点可能就是标题组件，不能按标签一刀切。
- * 换装 KIMA 组件后按类名隐藏（lab 的 :deep 再把它显回来）。 */
-.kima-gallery__section > .kima-typography,
+ * 只隐藏演示自带的 header：组件根节点可能就是标题标签，不能按标签一刀切。
+ * 分组标题用站点自己的类（原 typography 组件已移除，排版交给原生标签 + token），
+ * lab 的 :deep 再把这个类显回来。 */
+.kima-gallery__section > .kima-gallery__title,
 .kima-gallery__demo > header {
   display: none;
+}
+
+/* 站点排版：原生标签 + token 尺寸，替代已删除的 typography 组件。
+ * 分组标题（h2）、卡标题（h3）、导语（small）三类都在这里定义一次。 */
+.kima-gallery__title {
+  margin: 0;
+  color: var(--kima-color-on-surface);
+  font-size: var(--kima-font-size-headline-small);
+  font-weight: var(--kima-font-weight-semi-bold);
+  line-height: var(--kima-line-height-tight);
+  text-wrap: balance;
+}
+
+.kima-gallery__name {
+  margin: 0;
+  color: var(--kima-color-on-surface);
+  font-size: var(--kima-font-size-title-medium);
+  font-weight: var(--kima-font-weight-semi-bold);
+  line-height: var(--kima-line-height-tight);
+  text-wrap: balance;
+}
+
+.kima-gallery__caption {
+  display: block;
+  color: var(--kima-color-on-surface-variant);
+  font-size: var(--kima-font-size-label-medium);
+  font-weight: var(--kima-font-weight-semi-bold);
+  line-height: var(--kima-line-height-normal);
 }
 
 .kima-gallery__demo {

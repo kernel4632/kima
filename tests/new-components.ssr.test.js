@@ -9,7 +9,7 @@ const slugs = [
   "fab", "extended-fab", "split-button", "fab-menu",
   "nav-item",
   "list-item", "box", "snackbar",
-  "time-picker", "image", "carousel", "camera", "map",
+  "image",
 ];
 
 test("all new components SSR safely", async () => {
