@@ -140,7 +140,8 @@ function selectItem(item) {
   @extend %split-skin;
 
   flex: none;
-  width: var(--kima-space-6);
+  /* M3E trailing-button 官方实测宽 48（图标钮自身 48 尺寸档）。 */
+  width: var(--kima-touch-target);
   padding: 0 var(--kima-space-2);
   border-radius: var(--kima-radius-xs) 20px 20px var(--kima-radius-xs);
   background: var(--kima-color-primary);
