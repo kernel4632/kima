@@ -324,6 +324,12 @@ defineExpose({ setSeparator });
   border-radius: var(--kima-breadcrumb-item-shape, var(--kima-radius-full));
   /* 圆角归一到条目自身的悬停/点击块；不传 radius 时就是官方全圆。 */
   @include kima-radius;
+  /* 行是路径指示，不是正文：点行（双击或手抖带出几像素位移）不该拖出文字选区。
+   * user-select 会继承，标签与图标跟着行一起禁；标签不单独写，避免与行规则分叉。
+   * 行级三档一起覆盖——可交互项、current（末项，官方 render 的 nothing 分支，
+   * 没有 role / tabindex / 伪链接）、禁用项：都是"点得动但选不出东西"的档位。
+   * 不上宿主 kima-breadcrumb-item：整条面包屑行情里若嵌可复制内容仍能 opt-in。 */
+  user-select: none;
   /* 官方 height: calc(container-height + density.calc(-3))：官网实测默认 40px。 */
   height: var(--kima-breadcrumb-item-container-height, 40px);
   /* 官方 column-gap: var(--m3e-breadcrumb-item-icon-label-space, space100=8px)。 */
@@ -388,7 +394,6 @@ defineExpose({ setSeparator });
   @include kima-focus-ring;
   @include kima-ripple-host;
   cursor: pointer;
-  user-select: none;
   transition: color var(--kima-duration-effects) var(--kima-curve-standard);
 }
 

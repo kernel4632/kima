@@ -705,6 +705,10 @@ onBeforeUnmount(() => {
   border-radius: var(--kima-radius-s);
   color: var(--kima-color-on-surface);
   cursor: pointer;
+  /* 选项行是点选控件，不是正文：双击或拖动时不该把"北京""描述"拖成选区。
+   * 加在行上、不加在弹层上——弹层里若嵌了可复制的详情仍能自己 opt-in 回来。
+   * 空态行（没有匹配选项）不在此列：那是解释性文案，保留可选。 */
+  user-select: none;
   /* 悬停/高亮是"亮起来"，得看得见过程：底色和文字色都过渡，不瞬切。 */
   transition:
     background-color var(--kima-duration-effects) var(--kima-curve-standard),

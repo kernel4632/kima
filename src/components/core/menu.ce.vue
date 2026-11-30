@@ -149,6 +149,10 @@ watch(localOpen, (open) => {
   border-radius: var(--kima-radius-control);
   background: transparent; color: var(--kima-color-on-surface);
   font: inherit; text-align: start; cursor: pointer;
+  /* 选项行是点选控件，不是正文：双击或拖动时不该拖出"新建"/"保存"这种残句。
+   * 加在行上、不加在弹层上——弹层里若嵌了可复制的说明/详情仍能自己 opt-in 回来。
+   * 行会继承给标签、快捷键、嵌套子菜单触发器（同一个类名，子菜单也吃这条）。 */
+  user-select: none;
   /* 触摸外扩：视觉 32，命中补到 44+。::after 是状态层（z1），::before 管命中不画东西。 */
   &::before {
     content: "";
