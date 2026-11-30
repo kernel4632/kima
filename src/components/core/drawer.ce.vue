@@ -101,36 +101,15 @@ function backgroundScale() {
 }
 let bodyRestoreTimer = null;
 function scaleBackground(open) {
-  if (typeof document === "undefined") return;
-  const wrapper = document.querySelector("[drawer-wrapper], [data-vaul-drawer-wrapper]");
-  if (!wrapper) return;
-  if (open) {
-    if (bodyRestoreTimer) { clearTimeout(bodyRestoreTimer); bodyRestoreTimer = null; }
-    bodyPrevCss.background = document.body.style.background || null;
-    document.body.style.background = "black";
-    Object.assign(wrapper.style, {
-      transformOrigin: "top",
-      /* 大页面 wrapper 逐帧光栅是拖拽卡顿主因——will-change 提前提升合成层（纯提示，无视觉差异）。 */
-      willChange: "transform",
-      transitionProperty: "transform, border-radius",
-      transitionDuration: VAUL_TRANSITION.split(" ")[0],
-      transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
-      borderRadius: `${VAUL_BORDER_RADIUS}px`,
-      overflow: "hidden",
-      // 位移取消（用户裁决 2026-11-30）：translate 方向多次争议（vaul 恒正值
-      // 在非 bottom 方向语义不明），砍掉——背景只做 scale 缩放让位 + 圆角。
-      transform: `scale(${backgroundScale()})`,
-    });
-  } else {
-    // vaul cleanup：等 500ms 退场动画结束再还原 body 背景
-    Object.assign(wrapper.style, { borderRadius: "", overflow: "", transform: "", willChange: "" });
-    if (bodyRestoreTimer) clearTimeout(bodyRestoreTimer);
-    bodyRestoreTimer = setTimeout(() => {
-      bodyRestoreTimer = null;
-      if (bodyPrevCss.background) document.body.style.background = bodyPrevCss.background;
-      else document.body.style.removeProperty("background");
-    }, 500);
-  }
+  /* 背景缩放整体取消（用户裁决 2026-11-30）：origin 顶部的中心缩放带来
+   * 「页面收拢/位移」观感（官方 vaul 同款 origin 同款 13px 收拢，实测一致），
+   * 多方向语义争议多轮未收敛——正常弹抽屉：背景完全静止，遮罩变暗 + 抽屉滑入即可。
+   * 函数保留为清理用 no-op，调用点（watch/unmount）零改动。 */
+  if (open || typeof document === "undefined") return;
+  document.querySelectorAll("[drawer-wrapper], [data-vaul-drawer-wrapper]").forEach((w) => {
+    Object.assign(w.style, { borderRadius: "", overflow: "", transform: "", willChange: "" });
+  });
+  document.body.style.removeProperty("background");
 }
 
 /* ---- 拖拽状态（vaul Root refs）---- */
@@ -227,22 +206,12 @@ function onDrag(event) {
     // vaul 行 458-466：朝关闭直跟
     writeTransform(dismissTranslate(absDragged, multiplier));
   }
-  syncScaledBackground(absDragged / drawerSize);
+  // vaul onDrag：背景同步已随缩放整体取消（同 scaleBackground 注释），留空。
 }
 
-/* vaul onDrag 行 438-456：拖动时背景同步从缩放态往 1 插值。 */
-function syncScaledBackground(percentageDragged) {
-  const wrapper = document.querySelector("[drawer-wrapper], [data-vaul-drawer-wrapper]");
-  if (!wrapper) return;
-  const scale = Math.min(backgroundScale() + percentageDragged * (1 - backgroundScale()), 1);
-  const radius = VAUL_BORDER_RADIUS - percentageDragged * VAUL_BORDER_RADIUS;
-  // 拖拽跟手：只做 scale 回归（位移已取消，同 scaleBackground 注释）。
-  Object.assign(wrapper.style, {
-    borderRadius: `${radius}px`,
-    transform: `scale(${scale})`,
-    transition: "none",
-  });
-}
+/* vaul onDrag 的背景跟手随缩放整体取消（同 scaleBackground 注释）——保留空函数
+ * 供未来重启时挂回，调用点已摘除。 */
+function syncScaledBackground() {}
 
 /* vaul onRelease 行 600-663：先速度后位置；snap 模式交 resolveSnapRelease。 */
 function onRelease(event) {
