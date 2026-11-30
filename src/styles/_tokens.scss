@@ -708,8 +708,10 @@ kima-slider {
     opacity var(--kima-duration-medium) var(--kima-curve-emphasized),
     scale var(--kima-duration-medium) var(--kima-curve-emphasized);
 }
-/* 小浮层的 bounce-open 在文件后段统一声明：一组选择器共享同一套
-   进场/退场/常驻 opacity；popover 的类挂在 Reka 定位包装层上，单独一段。 */
+/* 行动组结束：下面这条只作用于大浮层（dialog 等）。
+ * 小浮层的类在文件末尾单独一段，靠 :is() 提高优先级覆盖这里——
+ * 但起始相位不能靠覆盖（Vue 会多留两帧 enter-from），所以小浮层
+ * 那一段显式把 enter-from 归位，见末尾「中和」注释。 */
 
 .kima-popup-leave-active {
   transition:
@@ -817,99 +819,224 @@ kima-slider {
   background-clip: padding-box;
 }
 
-/* ---- 小浮层 bounce-open（M3E MenuElement.ts 306-320）----
- * 菜单 / 选择 / 拆分按钮菜单 / 组合框下拉共用同一套（锚定气泡的出场类挂在
- * Reka 定位包装层上，见本段末尾单独处理）：
- * 进场 scaleY 0→1 跑 spring fast-spatial 的 linear() 采样串（350ms，峰值 1.0948）
- * + opacity 100ms 快进；退场 100ms 缩回 scaleY(0.8)、opacity 后置 50ms。
- * 只维护这一组选择器：新增小浮层把根类名补进 $kima-bounce-popup 即可，
- * 不在各组件里复制 animation 声明。
- *
- * 三条动画长写（name / duration / timing-function）不能合成 animation 简写：
- * linear() 采样串里的逗号会被 SCSS 当成简写分隔符，整条声明被吞。
- * 也不能和通用 .kima-popup-* 规则并组，原因相同；@keyframes 必须在顶层独立声明
- * （scoped @keyframes 会加 data-v 哈希，传送元素的引用会断链）。
- * 通用 .kima-popup 的 scale 通道在这里被 scale: none 关掉，scaleY 只走 transform。 */
+/* ---- 小浮层选择器组（成员清单）----
+ * 菜单 / 选择 / 拆分按钮菜单 / 组合框下拉共用同一组类名；新增小浮层把根类名
+ * 补进 $kima-bounce-popup 即可，不然复制动画声明。
+ * 具体动效实现在本文件末尾的「Walkthroughs 校准区块」——旧的
+ * bounce-open（scaleY 0→1 的 animation）已在那里整段替换成可中断的 transition。 */
 $kima-bounce-popup: ".kima-menu__popup, .kima-select__popup, .kima-split-button__menu, .kima-combobox__popup";
-$kima-bounce-ease: linear(0, 0.0017 0.6%, 0.0079 1.3%, 0.0164 1.9%, 0.0298 2.6%, 0.0665 4%, 0.1178 5.5%, 0.1742 6.9%, 0.2412 8.4%, 0.5471 14.7%, 0.6213 16.3%, 0.6871 17.8%, 0.7523 19.4%, 0.8119 21%, 0.8655 22.6%, 0.9129 24.2%, 0.9564 25.9%, 0.995 27.7%, 1.0264 29.5%, 1.0521 31.4%, 1.071 33.3%, 1.0843 35.3%, 1.0922 37.4%, 1.0948 39.7%, 1.0919 42.3%, 1.0835 45.2%, 1.0299 57.4%, 1.0082 63.9%, 0.9951 71%, 0.991 79.3%, 0.9982 99.9%, 1);
 
-.kima-popup-enter-active:is(#{$kima-bounce-popup}) {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
-  scale: none;
-  animation-name: kima-popup-bounce-open;
-  animation-duration: 350ms;
-  animation-timing-function: $kima-bounce-ease;
-}
-@keyframes kima-popup-bounce-open {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
+/* ---- 常量：小浮层起始相位 ----
+ * 进场首帧统一从这里出发（opacity 0 + 92% 缩放 + 8px 位移）。
+ * menu / select 是 watcher 手动挂类（不经 Vue Transition 的 enter-from），
+ * 它们的首帧靠 @starting-style 给出；combobox / split-button 走 Vue 的
+ * enter-from 类。两条轨道最终落到同一个值，所以同一份 token 管两处。 */
+
+
+/* ====================================================================
+ * Walkthroughs 校准区块（animations.dev 公开 demo 实测，2026-11-30 追加）
+ * --------------------------------------------------------------------
+ * 这一段是独立追加的派生 token 与替换规则，不改上方任何既有 token 的值。
+ * 分区原因：别的代理也在改这个文件，集中一段方便合并时识别。
+ * ==================================================================== */
+
+/* ---- 派生 token：弹簧与进出场时序 ----
+ * 来源与实测（全部来自 animations.dev 公开首页内嵌 demo 的逐帧采样）：
+ *
+ *   spring-fast-spatial（既有，未改）：350ms，峰值 1.0948，即 9.48% 过冲、
+ *     到峰值 174ms、收敛 408ms。
+ *   Dynamic Island demo（Walkthroughs 第二章，主题就是弹簧）：100→297.97px，
+ *     峰值 297.97/285.36 = 1.0442，即 4.4% 过冲、到峰值 319ms、收敛 ~810ms。
+ *     源码确认用 motion 的 { type:"spring", bounce:.35 }（该 demo 的 l 常量），
+ *     bounce .35 ⇔ 阻尼比 ζ = 1 - .35/2 = 0.65，理论过冲 6.8%——
+ *     实测按钮触发的 layout 弹簧被 layout 投影平滑到 4.4%，两者同族。
+ *   toast demo（Module 2）：400ms transition，transform + opacity 同轨；
+ *     进场 translateY(100%)→0，退场同值逆向。
+ *   Feedback popover 弹层（Module 3）：源码 keyframes 0.3s 进场 / 0.15s 退场，
+ *     曲线 cubic-bezier(.165,.84,.44,1)，scale .97→1（不是 0）。
+ *   Vaul（Family drawer 用的就是它）：.5s cubic-bezier(.32,.72,0,1)，
+ *     进出场同一条曲线、同一个时长（对称）。
+ *   Emil《7 Practical Animation Tips》#2：「不要从 scale(0) 开始」，
+ *     0.9+ 起步才自然；#6：UI 动画普遍应 < 300ms。
+ *
+ * 结论：本库小浮层现值是 9.48% 过冲 + 408ms 总时长 + scaleY(0) 起步 +
+ * 用 animation（不可中断）。四条都与参考相反。这一段按参考重做：
+ *   - 过冲→0（小浮层不用弹簧过冲，见下）；
+ *   - 总时长收到 240ms（< 300ms 硬线）；
+ *   - 起步从 scaleY(0) 改为 scale(.96) + 8px 位移；
+ *   - 全部换成 transition（保留可中断/可反向重定向）。
+ *
+ * 关于"小浮层到底该不该过冲"——这里有一条实测得出的关键结论：
+ *   从 scale(.92) 缩到 1，6.8% 的过冲在缩放值上只等于 0.92*0.068 = 0.6%，
+ *   实测峰值 1.0054，眼睛看不见；要看见必须把起步压到 .5 以下，
+ *   而那又违反 Emil #2。这就是为什么把 Dynamic Island 的弹簧照搬到
+ *   小浮层上没用：弹簧是给"尺寸大幅变化"的 morph 用的（100→298px），
+ *   弹层只是从 96% 长到 100%。
+ *   参考里最贴近小浮层的案例是 Feedback popover：scale .97→1、0 过冲。
+ *   所以这里取 0 过冲 + 减速曲线——与参考同源，不是"放弃弹簧"。
+ *   （动态岛那条 6.8% 的采样串仍留在 --kima-spring-popup 里供大尺寸
+ *    morph 使用，见 LAB 试点；小浮层自己走 --kima-popup-enter。） */
+:root {
+/* 小浮层进场：240ms 减速曲线，0 过冲。
+ * 证据：Feedback popover 用 .3s cubic-bezier(.165,.84,.44,1)、scale .97→1；
+ * Vaul 用 cubic-bezier(.32,.72,0,1)（这条曲线尾部平滑，视觉上等价减速）。 */
+--kima-popup-enter: 240ms cubic-bezier(0.16, 1, 0.3, 1);
+/* 退场：140ms accelerate——只要让开，不要观众看完收尾。
+ * Vaul 进出同曲线，这里保留加速性格但压缩长度（Emil #6 的 300ms 线）。 */
+--kima-popup-exit: 140ms cubic-bezier(0.4, 0, 1, 1);
+/* 起步缩放 .96：介于 Feedback 的 .97 与 Emil #2 的 .9+ 下限之间。
+ * 取 .96 而不是 .92：弹层宽 176-364px，8% 缩放会在 x/y 上都产生
+ * 14-29px 的视觉位移，和 8px 位移叠加会显得"弹"；4% 刚好够看出方向。 */
+--kima-popup-scale-in: 0.96;
+--kima-popup-offset-in: 8px;
+
+/* 列表/树增删的位移：参考 Sonner 的堆叠（400ms transform）与 Vaul（500ms），
+ * 但 Emil #6 的 300ms 硬线优先，取 260ms + decelerate。 */
+--kima-list-shift: 260ms cubic-bezier(0.2, 0, 0, 1);
+
+/* 按下回弹：按下 60ms（保留既有：瞬时给出反馈），松开 240ms（原 400ms）。
+ * 依据 Emil #6：按钮是每天点几百次的东西，回弹超过 300ms 就是在拖慢人。
+ * 起步仍用同一条弹簧曲线，只压缩窗口，性格不变。 */
+--kima-press-release: 240ms;
+
+/* Snackbar：进场 240ms（原 150ms，但原实现首帧全透明、且退场只有 4px 位移），
+ * 退场 160ms。Sonner 用 400ms 对称；这里取它的 0.6 倍——库内提示条更窄更矮，
+ * 同样的 400ms 在 48px 高的条上会显得拖。 */
+--kima-snackbar-enter: 240ms;
+--kima-snackbar-exit: 160ms;
 }
 
-/* 全部小浮层统一 bounce 收起：先缩回触发钮（transform 100ms），再淡出。
- * menu 额外晚 100ms 起淡——用户裁决：折叠中途不许熄灭，缩完再一起消失（合计 200ms）。 */
-.kima-popup-leave-active:is(#{$kima-bounce-popup}) {
-  transition:
-    opacity 100ms cubic-bezier(0.2, 0, 0, 1) 50ms,
-    transform 100ms cubic-bezier(0.2, 0, 0, 1);
-}
-.kima-popup-leave-active.kima-menu__popup {
-  transition:
-    opacity 100ms cubic-bezier(0.2, 0, 0, 1) 100ms,
-    transform 100ms cubic-bezier(0.2, 0, 0, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .kima-popup-leave-active.kima-menu__popup {
-    transition-duration: 1ms;
-    transition-delay: 0ms;
-  }
-}
-.kima-popup-leave-to:is(#{$kima-bounce-popup}) {
-  transform: scaleY(0.8);
-  scale: none;
-}
-
-/* opacity 常驻：M3E 官方 opacity 的 transition 不区分进出场，
- * @starting-style 给首帧 0，100ms 快进到位——进退场同一份 transition，
- * 不依赖手动挂类，插入 DOM 那一帧自动播。Vue <Transition> 驱动的浮层
- * 与 watcher 手动挂类的 menu/select 吃同一份轨道，两端时序一致。 */
+/* ---- 小浮层进退场 v2：插入即播（@starting-style + transition）----
+ * 替换上方 bounce-open 的 animation 版。四条改动都有实测依据：
+ *   1) animation 无法反向——进场中途关闭只能硬切到退场起点，
+ *      基线实测 1.0713 → 0.8000，单帧跳 27%。
+ *   2) scaleY(0) 起步违反 Emil #2（不要从 0 开始，0.9+ 才自然）。
+ *   3) 350ms 超过他给 UI 动画定的 300ms 线。
+ *   4) 首帧依赖 watcher 在 nextTick 挂类，插入到挂类之间会闪一帧终态。
+ *
+ * 现在的做法与 Sonner 的 data-mounted 同一原理，但完全不用 JS：
+ *   常驻 transition + @starting-style 给插入首帧的起始值，
+ *   元素一进 DOM 就自己从 0 播到 1。退场由 leave 类反向。
+ * 可中断是 transition 的天然属性：中途反向时浏览器把当前计算值当起点。
+ *
+ * 方向约定（origin-aware，Emil #5）：弹层从锚点长出来，所以起始位移指向锚点。
+ *   向下开（data-side=bottom，面板在锚点下方）→ 起点比终点高 8px（-Y）
+ *   向上开（top）→ 起点比终点低 8px（+Y）
+ *   向右开（right）→ 起点偏左 8px（-X）    向左开（left）→ +X
+ * 用两个自定义属性表达，避免每个方向都复制一遍 transform。 */
 :is(#{$kima-bounce-popup}) {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
+  /* 默认按"向下开"处理：没有 data-side（定位还没落定）时也不会跳向反方向。 */
+  --kima-popup-shift-x: 0px;
+  --kima-popup-shift-y: calc(-1 * var(--kima-popup-offset-in));
+  /* 关掉通用的 scale 通道：它和 transform 里的 scale() 会相乘（0.96×0.96=0.92），
+   * 看起来比设计值更小。小浮层只走 transform 一个通道。 */
+  scale: none;
+  transition:
+    opacity 120ms var(--kima-curve-standard),
+    transform var(--kima-popup-enter);
 }
+
+:is(#{$kima-bounce-popup})[data-side="top"] {
+  --kima-popup-shift-y: var(--kima-popup-offset-in);
+}
+:is(#{$kima-bounce-popup})[data-side="left"] {
+  --kima-popup-shift-x: var(--kima-popup-offset-in);
+  --kima-popup-shift-y: 0px;
+}
+:is(#{$kima-bounce-popup})[data-side="right"] {
+  --kima-popup-shift-x: calc(-1 * var(--kima-popup-offset-in));
+  --kima-popup-shift-y: 0px;
+}
+
+/* 起始相位：值只定义一处，两条路径共用。
+ *   · 手动挂类的路径（menu / select）靠 @starting-style：元素插入当帧就拿到起始值，
+ *     常驻 transition 立刻起跑，没有空窗。
+ *   · Vue <Transition> 的路径（combobox / split-button）靠 enter-from 类：
+ *     Vue 在插入后等两帧才摘它（60Hz ≈ 33ms），所以进场比前者晚约 33ms 起跑。
+ *     这不是 bug，是 Vue 的类时序合同；总时长 240+33=273ms 仍在 300ms 线内。
+ *     两条路径的起始"值"完全一致，所以只写一份，视觉无缝。 */
 @starting-style {
   :is(#{$kima-bounce-popup}) {
     opacity: 0;
+    transform: translate(var(--kima-popup-shift-x), var(--kima-popup-shift-y)) scale(var(--kima-popup-scale-in));
   }
 }
 
-/* Popover 的 <Transition> 根是 Reka 生成的定位包装层
- * （[data-reka-popper-content-wrapper]），进退场类挂在这一层，不在
- * .kima-popover__popup 内层上；包装层靠 transform: translate 定位，动它的
- * transform / scale 都会把定位一起缩放（实测弹层从视口左上角长出来）。
- * 所以透明度留在包装层，scaleY 弹簧放到内层弹层：内层是 static div，
- * transform 只有动画在用。popover 的 Transition 显式给 350ms/150ms 时长
- * （见 popover.ce.vue），包装层类不会被 Vue 在 100ms 时提前摘掉。 */
-.kima-popup-enter-active:has(> .kima-popover__popup) {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
-  scale: none;
+.kima-popup-enter-from:is(#{$kima-bounce-popup}) {
+  opacity: 0;
+  transform: translate(var(--kima-popup-shift-x), var(--kima-popup-shift-y)) scale(var(--kima-popup-scale-in));
 }
-.kima-popup-enter-active:has(> .kima-popover__popup) > .kima-popover__popup {
-  animation-name: kima-popup-bounce-open;
-  animation-duration: 350ms;
-  animation-timing-function: $kima-bounce-ease;
+
+/* 退场：transform 140ms accelerate（先让开），opacity 后置 40ms 收尾。
+ * 非对称是刻意的：进慢出快，退场不挡下一步。 */
+.kima-popup-leave-active:is(#{$kima-bounce-popup}) {
+  transition:
+    opacity 120ms var(--kima-curve-standard) 40ms,
+    transform var(--kima-popup-exit);
+}
+
+/* 退场回到进场起点：视觉上是"收回锚点"，不是"飘向别处"。 */
+.kima-popup-leave-to:is(#{$kima-bounce-popup}) {
+  opacity: 0;
+  transform: translate(var(--kima-popup-shift-x), var(--kima-popup-shift-y)) scale(var(--kima-popup-scale-in));
+}
+
+/* Popover：包装层管透明度，内层管位移+缩放。
+ * 包装层的 transform 是定位（translate 到锚点），动它会把弹层从视口左上角
+ * 拽出来（基线注释里的实测结论）。origin 直接吃 Reka 算好的变量
+ * （--reka-popper-transform-origin，Reka 的 transformOrigin 中间件写出真实锚点角）。 */
+.kima-popover__popup {
+  --kima-popup-shift-x: 0px;
+  --kima-popup-shift-y: calc(-1 * var(--kima-popup-offset-in));
+  transform-origin: var(--reka-popper-transform-origin, center);
+  transition: transform var(--kima-popup-enter);
+}
+.kima-popover__popup:is([data-side="top"]) {
+  --kima-popup-shift-y: var(--kima-popup-offset-in);
+}
+.kima-popover__popup:is([data-side="left"]) {
+  --kima-popup-shift-x: var(--kima-popup-offset-in);
+  --kima-popup-shift-y: 0px;
+}
+.kima-popover__popup:is([data-side="right"]) {
+  --kima-popup-shift-x: calc(-1 * var(--kima-popup-offset-in));
+  --kima-popup-shift-y: 0px;
+}
+@starting-style {
+  .kima-popover__popup {
+    transform: translate(var(--kima-popup-shift-x), var(--kima-popup-shift-y)) scale(var(--kima-popup-scale-in));
+  }
+}
+.kima-popup-enter-active:has(> .kima-popover__popup) {
+  transition: opacity 120ms var(--kima-curve-standard);
+  scale: none;
 }
 .kima-popup-leave-active:has(> .kima-popover__popup) {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1) 50ms;
+  transition: opacity 120ms var(--kima-curve-standard) 40ms;
   scale: none;
 }
-.kima-popup-leave-active:has(> .kima-popover__popup) > .kima-popover__popup {
-  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1);
+.kima-popup-enter-from:has(> .kima-popover__popup),
+.kima-popup-leave-to:has(> .kima-popover__popup) {
+  opacity: 0;
+  scale: none;
 }
-.kima-popup-leave-to:has(> .kima-popover__popup) > .kima-popover__popup {
-  transform: scaleY(0.8);
+.kima-popup-leave-active > .kima-popover__popup {
+  transition: transform var(--kima-popup-exit);
 }
-/* scaleY 的钉子边 = 翻转后的锚点侧（data-side 在内层弹层上）。 */
-.kima-popover__popup[data-side="bottom"] { transform-origin: top; }
-.kima-popover__popup[data-side="top"] { transform-origin: bottom; }
-.kima-popover__popup[data-side="right"] { transform-origin: left center; }
-.kima-popover__popup[data-side="left"] { transform-origin: right center; }
+.kima-popup-leave-to > .kima-popover__popup {
+  transform: translate(var(--kima-popup-shift-x), var(--kima-popup-shift-y)) scale(var(--kima-popup-scale-in));
+}
+
+/* 减速动效兜底：所有新通道压缩到 1ms，不留半帧。 */
+@media (prefers-reduced-motion: reduce) {
+  :is(#{$kima-bounce-popup}),
+  .kima-popover__popup,
+  .kima-popup-leave-active:is(#{$kima-bounce-popup}),
+  .kima-popup-enter-active:has(> .kima-popover__popup),
+  .kima-popup-leave-active:has(> .kima-popover__popup),
+  .kima-popup-leave-active > .kima-popover__popup {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
 

@@ -161,8 +161,14 @@
 @mixin kima-press($scale: var(--kima-press-scale)) {
   --kima-press-here: #{$scale};
 
+  /* 按下与回弹非对称（animations.dev 的 Interactive 按钮 + Emil #1/#6）：
+   *   按下 60ms accelerate：必须在一个感知瞬间内给出"按到了"，
+   *   慢一档就成了"按下去还在动"，反馈变成迟滞。
+   *   回弹 --kima-press-release（240ms）：原值 400ms 超出 Emil #6 给的
+   *   300ms 上限——按钮一天点几百次，尾巴拖长会显得系统迟钝。
+   *   曲线仍用 ease-spring（尾部平滑收），只压缩窗口，性格不变。 */
   transition:
-    transform var(--kima-duration-spring) var(--kima-ease-spring),
+    transform var(--kima-press-release, 240ms) var(--kima-ease-spring),
     background-color var(--kima-duration-effects) var(--kima-curve-standard),
     color var(--kima-duration-effects) var(--kima-curve-standard);
 

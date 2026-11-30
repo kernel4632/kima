@@ -14,6 +14,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAtt
 import { PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
+import { playPopupLeave } from "../../utils/popup-motion.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
@@ -266,65 +267,32 @@ watch(localOpen, async (open, wasOpen) => {
   }
 }, { immediate: true });
 
-/* M3E 弹层进出（bounce-open，与 menu.ce.vue 同一套机制）：
- * 官方 MenuElement.ts 306-320 = CSS animation scaleY 0→1 跑 spring-fast-spatial
- * 的 linear() 采样串；opacity 100ms 快进由 _tokens.scss 的 @starting-style 常驻
- * transition 接管，CSS 自己播，不需要挂类。这里只挂进退场的 keyframes 类：
- * Vue <Transition> 在 Reka Portal + force-mount 组合下 enter-active 不出现
- * （实测），watcher 手动挂/移除。leaving 必须同步置位——放 nextTick 里的话
- * v-if 同一帧已把弹层卸掉，退场永远播不出来。 */
+/* 小浮层进出（实现见 utils/popup-motion.js）：
+ * 与 menu.ce.vue 同一套机制。进场由 _tokens.scss 的 @starting-style +
+ * 常驻 transition 自播（插入当帧起跑），这里只管退场类与卸载时机。
+ * 基线是 animation，进场中途关闭会单帧跳变；transition 天然可中断。
+ * leaving 必须同步置位——放 nextTick 里的话 v-if 同一帧已把弹层卸掉。 */
 const leaving = ref(false);
+let leaveSeq = 0;
 watch(localOpen, (open) => {
   if (open) {
+    leaveSeq += 1;
     leaving.value = false;
-    nextTick(() => {
-      /* 弹层经 PopoverPortal 传送到 body：popup 模板 ref 在传送目标渲染前
-       * 还是 null（实测 watcher 触发时 popup.value=false），nextTick 也追不上。
-       * 弹层类名全库唯一，直接按类查文档，和 menu watcher 同一套做法。 */
-      const node = document.querySelector(".kima-select__popup");
-      if (!node || !localOpen.value) return;
-      node.classList.remove("kima-popup-leave-active", "kima-popup-leave-to");
-      const attach = () => {
-        if (!localOpen.value || node.classList.contains("kima-popup-enter-active")) return;
-        node.classList.add("kima-popup-enter-active");
-        const clear = (event) => {
-          if (event.target !== node) return; // 子元素（涟漪/选项行）的动画会冒泡
-          node.classList.remove("kima-popup-enter-active");
-          node.removeEventListener("animationend", clear);
-        };
-        node.addEventListener("animationend", clear);
-      };
-      /* Reka PopperContent 在定位完成前给弹层内联 animation:none（源码
-       * PopperContent.js 275 行），内联样式压过类选择器——挂类必须等定位，
-       * 定位完成以 data-side 属性出现为准（placed 事件同一帧写出）。 */
-      if (node.hasAttribute("data-side")) attach();
-      else {
-        const observer = new MutationObserver(() => { if (node.hasAttribute("data-side")) { observer.disconnect(); attach(); } });
-        observer.observe(node, { attributes: true, attributeFilter: ["data-side"] });
-        setTimeout(() => { observer.disconnect(); attach(); }, 300); // 兜底：极端时定位失败也要进场
-      }
-    });
-  } else {
-    /* popup 模板 ref 经 Portal 传送后不解析（进场实测 popup.value=null），
-     * 退场判定也按文档查：弹层在场才需要保层播退场。 */
-    const node = document.querySelector(".kima-select__popup");
-    if (!node) return;
-    leaving.value = true; // 同步置位：渲染前保住弹层，退场播完再卸
-    nextTick(() => {
-      const el = document.querySelector(".kima-select__popup");
-      if (!el || localOpen.value) return;
-      el.classList.remove("kima-popup-enter-active");
-      el.classList.add("kima-popup-leave-active", "kima-popup-leave-to");
-      const done = (event) => {
-        if (event && event.target !== el) return;
-        leaving.value = false;
-        el.classList.remove("kima-popup-leave-active", "kima-popup-leave-to");
-        el.removeEventListener("transitionend", done);
-      };
-      el.addEventListener("transitionend", done);
-      setTimeout(done, 140); // 官方退场 100ms，+40ms 兜底（transitionend 丢失时）
-    });
+    return;
   }
+  /* popup 模板 ref 经 Portal 传送后不解析（进场实测 popup.value=null），
+   * 退场判定按文档查：弹层在场才需要保层播退场。 */
+  if (!document.querySelector(".kima-select__popup")) return;
+  leaving.value = true; // 同步置位：渲染前保住弹层，退场播完再卸
+  nextTick(() => {
+    const el = document.querySelector(".kima-select__popup");
+    if (!el || localOpen.value) return;
+    const seq = ++leaveSeq;
+    playPopupLeave(el, () => {
+      if (seq !== leaveSeq) return;
+      leaving.value = false;
+    });
+  });
 });
 
 watch(visibleItems, () => {

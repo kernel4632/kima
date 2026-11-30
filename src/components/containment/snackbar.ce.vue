@@ -201,8 +201,10 @@ onBeforeUnmount(() => {
   /* 组件专属参数：底部定距（桌面 24 / 窄屏 16，同 Sonner VIEWPORT_OFFSET），
    * FAB 场景 88（FAB medium 56 + 底距 16 + 间隙 16）。 */
   --kima-snackbar-offset: 24px;
-  /* 退场比 fast 档再快 20ms：提示条要赶在下一步操作前面让开。 */
-  --kima-snackbar-exit: 100ms;
+  /* 进出场时长走 _tokens.scss 的 Walkthroughs 校准区块
+   * （--kima-snackbar-enter / --kima-snackbar-exit），组件里只留位移量：
+   * 12px 在 48px 高的条上是 1/4 高度，方向可读而不夸张。 */
+  --kima-snackbar-lift: 12px;
 
   position: fixed;
   left: 50%;
@@ -281,25 +283,32 @@ onBeforeUnmount(() => {
   color: var(--kima-color-on-surface-variant);
 }
 
-/* 进场用 animation 而不是 transition：Vue 的 Transition 要等两帧才摘 enter-from，
- * 60Hz 下就是 33ms「已挂载但全透明」。animation 在插入当帧起跑，首帧即见。
- * 150ms 快出闸（decelerate 起步即快，前 1/3 已走完约 70% 行程），位移只留 8px——
- * 16px 的滑程会让整条"飘"到位，抬得少反而更早读清。
- * 退场 100ms + 4px：尾巴收快，不挡下一步操作。 */
+/* 进出场用 transition 而不是 animation（Sonner 的做法，作者原话：
+ * keyframes 不可中断，toast 快速连发时后面那些会「跳」到新位置；
+ * transition 可以在第一条动画还没跑完时被重新定向）。
+ * 基线用 animation 还有第二个问题：Vue 在 65ms 关闭时，animation 被瞬间取消，
+ * 实测 opacity 从 0.82 单帧跳到 1.0（先补满再退场）——这就是"闪一下"。
+ *
+ * 通道与参考对齐：
+ *   进场 240ms：Sonner 用 400ms 对称，但提示条只有 48px 高、位移 12px，
+ *     同样的时长在这么小的行程上会显得拖（Emil #6 的 < 300ms）。
+ *   退场 160ms：更快让开，不挡下一步。
+ *   位移 12px：原实现只有 8px 进 / 4px 出，太浅，用户看不出「从下面升上来」；
+ *     12px 在 48px 高的条上是 1/4 高度，方向可读而不夸张。
+ *
+ * 常驻的 translate 由 .kima-snackbar 的 `translate: -50% 0` 提供（水平居中），
+ * 下面只覆盖 y 分量。注意不要用 transform 做这件事——transform 会连 x 一起动，
+ * 居中就跟着漂。 */
 .kima-snackbar-enter-active {
-  animation: kima-snackbar-rise var(--kima-duration-effects) var(--kima-curve-decelerate) both;
+  transition:
+    opacity var(--kima-snackbar-enter) var(--kima-curve-decelerate),
+    translate var(--kima-snackbar-enter) var(--kima-curve-decelerate);
 }
 
-@keyframes kima-snackbar-rise {
-  from {
-    opacity: 0;
-    translate: -50% var(--kima-space-2);
-  }
-
-  to {
-    opacity: 1;
-    translate: -50% 0;
-  }
+/* 首帧只改 y，水平居中由基类钉住；这样进场全程 x 都是 -50%，不会横向漂。 */
+.kima-snackbar-enter-from {
+  opacity: 0;
+  translate: -50% var(--kima-snackbar-lift);
 }
 
 .kima-snackbar-leave-active {
@@ -309,14 +318,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.kima-snackbar-enter-from {
-  opacity: 0;
-  translate: -50% var(--kima-space-2);
-}
-
+/* 退场往回收而不是继续上抬：收 1/4 行程（3px）即可。
+ * 基线是反方向 +4px（往页面上方飘），看起来像"飘走了"而不是"收起来"。 */
 .kima-snackbar-leave-to {
   opacity: 0;
-  translate: -50% var(--kima-space-1);
+  translate: -50% calc(var(--kima-snackbar-lift) / 4);
 }
 
 @media (max-width: 600px) {
@@ -332,7 +338,6 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .kima-snackbar-enter-active,
   .kima-snackbar-leave-active {
-    animation-duration: 1ms;
     transition-duration: 1ms;
   }
 }

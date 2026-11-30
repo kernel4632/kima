@@ -12,6 +12,7 @@ import { useShellModel, useMenuChecks } from '../../utils/shell.js';
 import { useNormalizedRadius } from '../../utils/radius.js';
 import { useRipple } from '../../utils/ripple.js';
 import { register, unregister } from '../../utils/popup-manager.js';
+import { playPopupLeave } from '../../utils/popup-motion.js';
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ open: Boolean, modelValue: { type: [String, Number, Boolean, Object, Array], default: null }, items: { type: Array, default: () => [] }, label: { type: String, default: '选择项目' }, disabled: Boolean, placement: { type: String, default: 'bottom-start' }, searchable: Boolean, checked: { type: Object, default: () => ({}) }, variant: { type: String, default: 'default' }, iconOnly: Boolean, icon: { type: Object, default: undefined }, size: { type: String, default: 'default' }, radius: { type: [String, Number], default: null } });
 const emit = defineEmits(['update:open', 'update:modelValue', 'change', 'select', 'update:checked', 'check']);
@@ -59,68 +60,33 @@ watch(localOpen, syncPopup);
 onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
 onBeforeUnmount(() => { popupMounted = false; unregister(menuId); });
 
-/* M3E 弹层进出（bounce-open）：Vue <Transition> 的类挂载在 Reka Portal
- * + force-mount 组合下不生效（实测 enter-active 从未出现，CSS 链路本身正常）。
- * 改用官方同构思路——纯 CSS 驱动：打开时挂 kima-popup-enter-active（bounce
- * keyframes + opacity 快进），动画结束自己移除；关闭时挂 leave-active，
- * 退场播完再卸载（leaving 控制卸载延迟，保 AnimatePresence 的等价语义）。
- * leaving 必须同步置位：放 nextTick 里的话 v-if 同一帧已把弹层卸掉，
- * 退场永远播不出来。事件回调必须过滤 target——涟漪/选项行的动画会冒泡
- * 误触清理。 */
+/* 小浮层进出（实现见 utils/popup-motion.js）：
+ * 弹层由 Reka Portal + force-mount 渲染，Vue <Transition> 的类不出现（实测），
+ * 所以退场类由 watcher 手动挂；进场由 _tokens.scss 的 @starting-style +
+ * 常驻 transition 自播，插入 DOM 当帧起跑，不需要 watcher 参与。
+ * 基线是 animation：进场中途关闭会单帧从 1.0713 跳到 0.8000（跳 27%）。
+ * 换成 transition 后浏览器把当前值当起点反向，中断从当前帧接上。
+ * leaving 必须同步置位：放 nextTick 里的话 v-if 同一帧已把弹层卸掉。 */
 const leaving = ref(false);
-/* 退场代次：快速「关→开→关」时，上一轮的 240ms 兜底会打到新一轮的退场上，
- * 把还在淡出的弹层提前卸掉。每次开/关都递增，回调只认自己那一代。 */
+/* 退场代次：快速「关→开→关」时，上一轮的回调不能打到新一轮上。 */
 let leaveSeq = 0;
 watch(localOpen, (open) => {
-  const el = root.value?.querySelector('.kima-menu__popup');
   if (open) {
     leaveSeq += 1;
     leaving.value = false;
-    nextTick(() => {
-      const node = root.value?.querySelector('.kima-menu__popup');
-      if (!node || !localOpen.value) return;
-      node.classList.remove('kima-popup-leave-active', 'kima-popup-leave-to');
-      const attach = () => {
-        if (!localOpen.value || node.classList.contains('kima-popup-enter-active')) return;
-        node.classList.add('kima-popup-enter-active');
-        const clear = (event) => {
-          if (event.target !== node) return;
-          node.classList.remove('kima-popup-enter-active');
-          node.removeEventListener('animationend', clear);
-        };
-        node.addEventListener('animationend', clear);
-      };
-      /* Reka PopperContent 定位完成前给弹层内联 animation:none，压过类选择器；
-       * 挂类等 data-side 出现（定位完成同帧写出）。 */
-      if (node.hasAttribute('data-side')) attach();
-      else {
-        const observer = new MutationObserver(() => { if (node.hasAttribute('data-side')) { observer.disconnect(); attach(); } });
-        observer.observe(node, { attributes: true, attributeFilter: ['data-side'] });
-        setTimeout(() => { observer.disconnect(); attach(); }, 300);
-      }
-    });
-  } else {
-    if (!el) return;
-    leaving.value = true; // 同步置位：渲染前保住弹层，退场播完再卸
-    nextTick(() => {
-      const node = root.value?.querySelector('.kima-menu__popup');
-      if (!node || localOpen.value) return;
-      node.classList.remove('kima-popup-enter-active');
-      node.classList.add('kima-popup-leave-active', 'kima-popup-leave-to');
-      /* 只认 opacity 的 transitionend：transform 的 100ms 先到，
-       * 认它会提前卸载、等不到 opacity 在缩完后淡出（基线就是 100ms 拆台）。 */
-      const seq = ++leaveSeq;
-      const done = (event) => {
-        if (event && (event.target !== node || event.propertyName !== 'opacity')) return;
-        if (seq !== leaveSeq) { node.removeEventListener('transitionend', done); return; }
-        leaving.value = false;
-        node.classList.remove('kima-popup-leave-active', 'kima-popup-leave-to');
-        node.removeEventListener('transitionend', done);
-      };
-      node.addEventListener('transitionend', done);
-      setTimeout(done, 240); // transform 100ms + opacity 100ms 后置 100ms，+40ms 兜底
-    });
+    return;
   }
+  if (!root.value?.querySelector('.kima-menu__popup')) return;
+  leaving.value = true; // 同步置位：渲染前保住弹层，退场播完再卸
+  nextTick(() => {
+    const node = root.value?.querySelector('.kima-menu__popup');
+    if (!node || localOpen.value) return;
+    const seq = ++leaveSeq;
+    playPopupLeave(node, () => {
+      if (seq !== leaveSeq) return;
+      leaving.value = false;
+    });
+  });
 });
 </script>
 <template>
