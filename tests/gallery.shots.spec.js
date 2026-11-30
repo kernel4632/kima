@@ -1,24 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-for (const size of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
-  test(`独立组合预览一屏展示 ${size.width}×${size.height}`, async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await page.setViewportSize(size);
-    await page.goto('/#/gallery');
-    await expect(page.getByTestId('playground')).toBeVisible();
-    await expect(page.locator('[data-scene]')).toHaveCount(4);
-    await expect(page.locator('.kima-docs')).toHaveCount(0);
-    await expect(page.locator('vite-error-overlay')).toHaveCount(0);
-    await page.evaluate(() => document.fonts.ready);
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(size.height);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
-    for (const scene of await page.locator('[data-scene]').all()) {
-      const box = await scene.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
-    }
-    await page.screenshot({ path: `shots/playground-${size.width}.png` });
-    expect(errors).toEqual([]);
-  });
-}
+/* 首页（原 LAB）六分类结构：分类锚点齐全、每分类下有演示卡。 */
+test('首页六分类锚点与演示卡', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.kima-lab')).toBeVisible();
+  // 六个分类锚点按 m3e-canvas 顺序存在。
+  for (const id of ['actions', 'navigation', 'containment', 'inputs', 'content', 'progress']) {
+    await expect(page.locator(`#section-${id}`)).toHaveCount(1);
+  }
+  // 顺序断言：DOM 里六个 section 的先后序号严格递增。
+  const order = await page.evaluate(() =>
+    [...document.querySelectorAll('[id^="section-"]')].map((el) => el.id));
+  expect(order).toEqual(['section-actions', 'section-navigation', 'section-containment', 'section-inputs', 'section-content', 'section-progress']);
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: 'shots/home-sections.png', fullPage: false });
+});
