@@ -768,12 +768,17 @@ const viewItems = [
 .kima-morph__icon {
   display: grid;
   width: 20px;
+  /* flex 纪律：morph 通道内的固定件必须退出空间分配——不写 none 会被 flex:1 的
+   * field 卷入拉宽（实测淡出中 20→28 膨胀抖动，input 起点漂移）。 */
+  flex: none;
   place-items: center;
-  /* 关闭方向：glyph 0.3-0.46 回归（delay 300ms + 160ms）；
-   * rotate 是演示润色，与 glyph 同窗回归（200ms = duration-morph 档）。 */
+  /* 打开态：宽度 160ms 让位归零（FlClash slotCollapse 同语义——图标淡出后
+   * 立即腾位，让位由 flex 流接管，不用偏移）。关闭方向缺省：立即回 20px。 */
   transition:
     opacity var(--kima-morph-duration-glyph-return) linear var(--kima-morph-delay-glyph-return),
-    rotate var(--kima-duration-morph) var(--kima-curve-standard) var(--kima-morph-delay-glyph-return);
+    rotate var(--kima-duration-morph) var(--kima-curve-standard) var(--kima-morph-delay-glyph-return),
+    width 160ms var(--kima-curve-standard) 0s,
+    margin 160ms var(--kima-curve-standard) 0s;
 }
 
 .kima-morph__field {
@@ -813,9 +818,14 @@ const viewItems = [
   .kima-morph__icon {
     opacity: 0;
     rotate: 90deg;
-    /* 打开方向：glyph 0-30ms 立即淡出，rotate 200ms。 */
+    /* 让位：宽度归零 + 消除 gap 占位，flex 流自动把 field 拉到起点。 */
+    width: 0;
+    margin-inline: calc(-1 * var(--kima-space-2));
+    /* 打开方向：glyph 0-30ms 立即淡出，宽度同步让位，rotate 200ms。 */
     transition:
       opacity var(--kima-morph-duration-glyph) linear 0s,
+      width 160ms var(--kima-curve-standard) 0s,
+      margin 160ms var(--kima-curve-standard) 0s,
       rotate var(--kima-duration-morph) var(--kima-curve-standard) 0s;
   }
 
