@@ -516,14 +516,14 @@ const progressValue = ref(65);
 
 
           <article v-show="visible('image', '图片')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Image 图片</h3><small class="kima-gallery__caption">占位与图片同一个盒子：加载中、失败都不塌高；图标按盒子短边等比。比例不同时用 --kima-image-aspect 声明。</small></header>
+            <header><h3 class="kima-gallery__name">Image 图片</h3><small class="kima-gallery__caption">占位与图片同一个盒子：加载中、失败都不塌高；图标按盒子短边等比，失败态换成带斜线的破损图标。</small></header>
             <div class="kima-gallery__row">
               <kima-image src="/th.jpg" alt="示例图片" />
               <kima-image size="96" alt="小图占位" />
             </div>
             <div class="kima-gallery__row">
-              <kima-image style="width: 320px" src="/kima-missing-image.jpg" alt="加载失败的横图" />
-              <kima-image style="width: 200px; --kima-image-aspect: 1" src="/kima-missing-square.jpg" alt="加载失败的方图" />
+              <kima-image style="width: 320px; --kima-image-aspect: 16 / 9" src="/kima-missing-image-does-not-exist.jpg" alt="加载失败的横图" />
+              <kima-image style="width: 200px; --kima-image-aspect: 1" src="/kima-missing-square-does-not-exist.jpg" alt="加载失败的方图" />
             </div>
           </article>
 
