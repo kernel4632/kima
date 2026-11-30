@@ -738,18 +738,40 @@ const viewItems = [
  * flclash scaffold_search.dart 时间窗（prism-vue search.js:73-93 opens / 106-155 closes）：
  *   opens : growth k390 弹簧 + 50ms delay；glyph 淡出 0-30ms；content 淡入 150ms@70ms；flank 120ms@80ms
  *   closes: growth k600 关闭弹簧 + 40ms delay；content 淡出 40ms@0ms；glyph 回归 160ms@300ms；flank 淡出 90ms@110ms
- * width 基态必须显式定长：auto ↔ 320px 不可插值（用户报「瞬间变化」的根因）。 */
+ * 宽度定档（用户裁决回退两端定长）：44px ↔ 320px。曾试 interpolate-size: allow-keywords
+ * 的 auto 基态方案，实测三路皆有障碍，如实记录（Edge 158 实测，2026-11-30）：
+ *   1) auto 基态 + px 目标：class 翻转瞬间子件让位（icon 归零、field 对冲收回、
+ *      input 0→100%）同时重排，auto 起点被内容污染——首帧即 44→196 瞬跳后弹簧
+ *      才从 196 接管，「先弹再长」。根因：width:auto 的语义是跟内容走，与
+ *      「内容同步重排」物理互斥。
+ *   2) 目标包 min(100%, 320px)：transition 引擎对 auto↔min() 无法配对插值，
+ *      anims=0 直接瞬跳（隔离实验实锤；allow-keywords 只救裸关键字）。
+ *   3) 打开态 auto + field 定 basis：field 需 flex-basis 252px 才能撑出 320
+ *      ——把 320 死宽换了个名目写死，没有兑现「零死宽」。
+ * interpolate-size: allow-keywords 的价值在全库（_tokens.scss 全局规则已铺）：
+ * auto↔px 双向逐帧插值已隔离实验验证，适用内容宽度主导的组件（collapse、抽屉）；
+ * morph 的 field 是 flex:1 分配宽（盒宽切分，非内容自然宽），与 auto 基态不兼容
+ * 是结构性的，如实保留 px 端点没有哲学亏损——morph 的「自动布局」体现在
+ * 子件的让位纪律（margin 对冲、flex grow 切换），不在两端端点。 */
 .kima-morph {
+  /* 两端定长：静息 44×44 正圆（icon 20 + padding 24 自然同值，显式钉住两端
+   * 保证 transition 起点不被内容重排污染）；height 显式引用同值（auto 高度
+   * 由 input 行高撑出只有 20px，不是视觉圆）。 */
   --morph-rest: 44px;
   --morph-open: 320px;
 
   display: inline-flex;
   align-items: center;
+  /* 未激活态 44px 里内容合计 40px，剩 4px 自由空间——flex 默认堆右侧
+   * 会造成图标偏左 2px（实测）；居中对分归心。激活态由 field flex:1 吃满，不受影响。 */
+  justify-content: center;
   gap: var(--kima-space-2);
   box-sizing: border-box;
   width: var(--morph-rest);
+  /* 高度跟宽度同源（--morph-rest 44px = button-height-m 档）：视觉 44×44 正圆。
+     * 触摸命中 48 由伪元素外扩（AGENTS.md：视觉行 32-40、命中外扩），不在盒高里做。 */
   height: var(--morph-rest);
-  padding: 0 var(--kima-space-2-5);
+  padding: 0 var(--kima-space-3);
   overflow: hidden;
   border: 0;
   border-radius: var(--kima-radius-full);
@@ -771,6 +793,7 @@ const viewItems = [
   /* flex 纪律：morph 通道内的固定件必须退出空间分配——不写 none 会被 flex:1 的
    * field 卷入拉宽（实测淡出中 20→28 膨胀抖动，input 起点漂移）。 */
   flex: none;
+  overflow: hidden;
   place-items: center;
   /* 打开态：宽度 160ms 让位归零（FlClash slotCollapse 同语义——图标淡出后
    * 立即腾位，让位由 flex 流接管，不用偏移）。关闭方向缺省：立即回 20px。 */
@@ -782,19 +805,34 @@ const viewItems = [
 }
 
 .kima-morph__field {
-  flex: 1;
+  /* 基态 grow 0：4px 剩余空间不给 field（给了它会回弹成 12px 让图标偏心）。激活态才放开。 */
+  flex-grow: 0;
+  flex-basis: 0;
   min-width: 0;
   opacity: 0;
-  /* 关闭方向：content 0-0.04 淡出（40ms，无 delay）。 */
-  transition: opacity var(--kima-morph-duration-content-exit) linear 0s;
+  /* 未激活态：宽度由 flex 压到 0，但 gap 不消失——margin 负值对冲两道 gap
+   *（与 icon、cancel 之间各一道），布局彻底归零。 */
+  margin-inline: calc(-1 * var(--kima-space-2));
+  /* 关闭方向：content 0-0.04 淡出（40ms，无 delay），对冲同步收回。 */
+  transition:
+    opacity var(--kima-morph-duration-content-exit) linear 0s,
+    margin 160ms var(--kima-curve-standard) 0s;
 
   input {
-    width: 100%;
+    /* 未激活态随 field 一起归零：width 100% 在 flex 压缩下仍保内容最小宽（placeholder 撑 24px）。
+     * 双归零纪律：视觉（opacity 0）+ 布局（width 0）同时消失。 */
+    width: 0;
+    padding: 0;
+    transition: width 160ms var(--kima-curve-standard) 0s;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     outline: none;
+
+    .kima-morph-demo--active & {
+      width: 100%;
+    }
   }
 }
 
@@ -803,8 +841,17 @@ const viewItems = [
   color: var(--kima-color-fg-accent);
   font-size: var(--kima-font-size-chrome);
   opacity: 0;
-  /* 关闭方向：flank 0.11-0.2 淡出（delay 110ms + 90ms）。 */
-  transition: opacity var(--kima-morph-duration-flank-exit) var(--kima-curve-standard) var(--kima-morph-delay-flank-exit);
+  /* 未激活态：布局双归零（width 0 + 负 margin 对冲 gap）——透明≠不存在，
+   * 不缩干净会占 28px 让按钮内容整体偏心（实测未点击态 svg 偏心 -2px 的根因）。
+   * 关闭方向：淡出 0.11-0.2s，随后宽度和让位对冲同步收回。 */
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    opacity var(--kima-morph-duration-flank-exit) var(--kima-curve-standard) var(--kima-morph-delay-flank-exit),
+    width 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank-exit),
+    margin 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank-exit);
 }
 
 .kima-morph-demo--active {
@@ -818,9 +865,9 @@ const viewItems = [
   .kima-morph__icon {
     opacity: 0;
     rotate: 90deg;
-    /* 让位：宽度归零 + 消除 gap 占位，flex 流自动把 field 拉到起点。 */
+    /* 让位：宽度归零 + margin 同步归零（残留 -8px 会把 field 拽到 x=2 贴边）。 */
     width: 0;
-    margin-inline: calc(-1 * var(--kima-space-2));
+    margin-inline: 0;
     /* 打开方向：glyph 0-30ms 立即淡出，宽度同步让位，rotate 200ms。 */
     transition:
       opacity var(--kima-morph-duration-glyph) linear 0s,
@@ -831,14 +878,29 @@ const viewItems = [
 
   .kima-morph__field {
     opacity: 1;
+    flex-grow: 1;
+    /* 激活态：对冲归零，gap 恢复收费。 */
+    margin-inline: 0;
+
+    input {
+      width: 100%;
+    }
     /* 打开方向：content 0.07-0.22 淡入（delay 70ms + 150ms）。 */
-    transition: opacity var(--kima-morph-duration-content) linear var(--kima-morph-delay-content);
+    transition:
+      opacity var(--kima-morph-duration-content) linear var(--kima-morph-delay-content),
+      margin 160ms var(--kima-curve-standard) 0s;
   }
 
   .kima-morph__cancel {
     opacity: 1;
-    /* 打开方向：flank 0.08-0.2（delay 80ms + 120ms）。 */
-    transition: opacity var(--kima-morph-duration-flank) var(--kima-curve-standard) var(--kima-morph-delay-flank);
+    /* 激活态：展开为内容宽 + 让位对冲归零。 */
+    width: auto;
+    margin-inline-start: 0;
+    /* 打开方向：flank 0.08-0.2（delay 80ms + 120ms），宽度让位同窗。 */
+    transition:
+      opacity var(--kima-morph-duration-flank) var(--kima-curve-standard) var(--kima-morph-delay-flank),
+      width 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank),
+      margin 160ms var(--kima-curve-standard) var(--kima-morph-delay-flank);
   }
 }
 </style>

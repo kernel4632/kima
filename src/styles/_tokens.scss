@@ -288,10 +288,15 @@
 /* 全库角形状一次铺：corner-shape 非继承属性（initial = superellipse(1) 即 round），
  * 逐组件声明会留遗漏面（宿主改类名、内部新元素都会脱保）；属性选择器按 kima- 前缀
  * 一次命中所有宿主与内部元素——任何 kima 元素天生走当前形状决策，新组件零配置自动生效。
- * 不支持的浏览器忽略整条（border-radius 语义不变），无兜底（用户裁决：回落圆角即可）。 */
+ * 不支持的浏览器忽略整条（border-radius 语义不变），无兜底（用户裁决：回落圆角即可）。
+ * interpolate-size 同块铺开（用户裁决第四方案）：允许 auto/min-content/max-content
+ * 等布局关键字参与插值——全库任何 kima 组件的 auto ↔ px 过渡可用（展开/收起、
+ * 抽屉、morph），零 JS 零测量。支持面 Chrome 129+/Edge 129+（实测 Edge 158）；
+ * 老浏览器整条忽略，过渡退化为瞬变，布局语义不变、不坏。 */
 [class^="kima-"],
 [class*=" kima-"] {
   corner-shape: var(--kima-shape-mode);
+  interpolate-size: allow-keywords;
 }
 
   /* ---- 描边与焦点 ----
