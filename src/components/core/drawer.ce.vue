@@ -35,13 +35,14 @@ import {
   VAUL_DRAG_CLASS, VAUL_CLOSE_THRESHOLD, VAUL_DOUBLE_TAP_TIMEOUT, VAUL_LONG_HANDLE_PRESS_TIMEOUT,
 } from "../../utils/drawer-constants.js";
 import {
-  isVerticalDirection, directionMultiplier, dampenValue, dragVelocity,
+  isVerticalDirection, directionMultiplier, dampenValue,
   isVelocityClose, isDistanceClose, overDragTranslate, dismissTranslate,
   snapPointsToOffsets, getTranslate,
 } from "../../utils/drawer-physics.js";
 import {
   activeSnapIndex, shouldFadeOverlay, dragWithinSnap, resolveSnapRelease, snapDragPercentage,
 } from "../../utils/drawer-snap.js";
+import { evaluateDragGuards, beginDrawerDrag } from "../../utils/drawer-gesture.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -112,141 +113,104 @@ function scaleBackground(open) {
   document.body.style.removeProperty("background");
 }
 
-/* ---- 拖拽状态（vaul Root refs）---- */
-const isDragging = ref(false);
-let pointerStart = 0;
-let dragStartTime = 0;
-let drawerSize = 0;           // 按下时面板可视尺寸（vaul drawerHeightRef/WidthRef）
-let lastTimeDragPrevented = 0;
-let openTime = 0;             // 打开/满档时间戳，500ms 内禁拖（vaul openTime）
-let isAllowedToDrag = false;  // shouldDrag 放行一次后整程放行（vaul isAllowedToDrag）
+/* ---- 拖拽：会话状态机（2026-11-30 第一性原理重设计）----
+ * 旧实现的状态（isDragging/pointerStart/isAllowedToDrag…）是组件级长寿变量，
+ * reka Portal 每次开关销毁重建 DOM 后泄漏（实测：第一次能拖、第二次
+ * onPress 的 contains 判定读到旧壳 DOM 直接 early-return）。
+ * 新模型：状态生于 pointerdown 闭包、死于 pointerup；监听挂 document；
+ * 守卫按下瞬间评估一次。全部逻辑在 utils/drawer-gesture.js。
+ * openTime 是唯一长寿量（打开动画窗口，vaul openTime 语义）。 */
+let openTime = 0;
+let activeGesture = null;
 
-/* vaul shouldDrag 行 281-355：滚动仲裁——内容滚过就别拖、SELECT/选中文字/禁区不放行。 */
-function shouldDrag(target, isDraggingInDirection) {
-  let element = target;
-  if (element.tagName === "SELECT") return false;
-  if (element.closest?.("[data-kima-no-drag]")) return false;
-  if (Date.now() - openTime < 500) return false;
-  const swipeAmount = getTranslate(drawerEl.value, placement.value);
-  if (swipeAmount !== null && placement.value === "bottom" && swipeAmount > 0) return true;
-  const highlighted = window.getSelection()?.toString();
-  if (highlighted && highlighted.length > 0) return false;
-  if (Date.now() - lastTimeDragPrevented < VAUL_SCROLL_LOCK_TIMEOUT && swipeAmount === 0) {
-    lastTimeDragPrevented = Date.now();
-    return false;
-  }
-  if (isDraggingInDirection) {
-    lastTimeDragPrevented = Date.now();
-    return false;
-  }
-  while (element) {
-    if (element.scrollHeight > element.clientHeight) {
-      if (element.scrollTop !== 0) {
-        lastTimeDragPrevented = Date.now();
-        return false;
-      }
-      if (element.getAttribute("role") === "dialog") return true;
+function onPanelPointerDown(event) {
+  if (activeGesture || !drawerEl.value) return;
+  // 选择域预检：selection 完全落在抽屉外（宿主页面残留的划选）不拦拖拽，
+  // 顺手清掉——抽屉内的选择才保留（vaul「已选中不拖」只保护抽屉内容的选择）。
+  const selection = window.getSelection();
+  if (selection && selection.rangeCount > 0 && drawerEl.value) {
+    const range = selection.getRangeAt(0);
+    const holder = drawerEl.value;
+    if (!holder.contains(range.commonAncestorContainer)) {
+      try { selection.removeAllRanges(); } catch { /* noop */ }
     }
-    element = element.parentNode;
   }
-  return true;
-}
+  const panel = event.currentTarget;
+  // 会话实时壳：长寿 drawerEl ref 在 reka Portal 重挂载间隙指向旧壳（实测第 2 轮
+  // elOK=false，transform 写进孤儿 DOM）——会话内一律用按下时刻捕获的实时壳。
+  const shell = panel.closest?.(".kima-drawer") || drawerEl.value;
+  const shellEl = { get value() { return shell?.isConnected ? shell : null; } };
+  const guard = evaluateDragGuards(event.target, {
+    openTime,
+    placement: placement.value,
+    getSwipeAmount: () => getTranslate(drawerEl.value, placement.value),
+    guardsHitPoint: { x: event.clientX, y: event.clientY },
+  });
+  if (!guard.allowed) return;
 
-/* vaul onPress 行 262-279。 */
-function onPress(event) {
-  if (!drawerEl.value || !drawerEl.value.contains(event.target)) return;
-  drawerSize = isVerticalDirection(placement.value)
+  const vertical = isVerticalDirection(placement.value);
+  const multiplier = directionMultiplier(placement.value);
+  const drawerSizeNow = vertical
     ? drawerEl.value.getBoundingClientRect().height
     : drawerEl.value.getBoundingClientRect().width;
-  isDragging.value = true;
-  dragStartTime = Date.now();
-  // vaul：维持指针捕获，拖出抽屉也不断流。合成事件无活动指针，捕获失败不阻断按压。
-  try { event.target.setPointerCapture?.(event.pointerId); } catch { /* noop */ }
-  pointerStart = isVerticalDirection(placement.value) ? event.pageY : event.pageX;
-}
+  const visibleSize = () => Math.min(drawerSizeNow, vertical ? window.innerHeight : window.innerWidth);
 
-/* vaul onDrag 行 357-468：跟手位移。draggedDistance > 0 = 朝展开（vaul isDraggingInDirection）。
- * snap 模式 dragWithinSnap 出值；无 snap：朝展开 dampenValue 阻尼，朝关闭直跟。 */
-function onDrag(event) {
-  if (!isDragging.value || !drawerEl.value) return;
-  const multiplier = directionMultiplier(placement.value);
-  const draggedDistance = (pointerStart - (isVerticalDirection(placement.value) ? event.pageY : event.pageX)) * multiplier;
-  const towardOpen = draggedDistance > 0;
-  if (!isAllowedToDrag && !shouldDrag(event.target, towardOpen)) return;
-  isAllowedToDrag = true;
   drawerEl.value.classList.add(VAUL_DRAG_CLASS);
   drawerEl.value.style.transition = "none";
   if (overlayEl.value) overlayEl.value.style.transition = "none";
 
-  const absDragged = Math.abs(draggedDistance);
-  const writeTransform = (value) => {
-    drawerEl.value.style.transform = isVerticalDirection(placement.value)
-      ? `translate3d(0, ${value}px, 0)` : `translate3d(${value}px, 0, 0)`;
-  };
-
-  if (isSnap.value) {
-    const activeOffset = offsets.value[snapIndex.value] ?? 0;
-    const next = dragWithinSnap(activeOffset, draggedDistance, offsets.value, "bottom");
-    if (next !== null) writeTransform(next);
-    // vaul 行 383+423+425：snapDragPercentage 出「遮罩可见度」，写 opacity 直接用；
-    // 仅 fade 路径上（shouldFade 或 overlay 前一档）才写。
-    const percentage = snapDragPercentage({
-      offsets: offsets.value, activeIndex: snapIndex.value, fadeFromIndex: fadeIndex.value,
-      absDraggedDistance: absDragged, towardOpen,
-    });
-    const onFadePath = shouldFadeOverlay(props.snapPoints, fadeIndex.value, localSnap.value)
-      || snapIndex.value === fadeIndex.value - 1;
-    if (percentage !== null && onFadePath && overlayEl.value) {
-      overlayEl.value.style.opacity = String(percentage);
-    }
-  } else if (towardOpen) {
-    // vaul 行 411-421：朝展开过冲 → 阻尼平移（dampenValue）
-    writeTransform(overDragTranslate(dampenValue(draggedDistance), multiplier));
-  } else {
-    // vaul 行 458-466：朝关闭直跟
-    writeTransform(dismissTranslate(absDragged, multiplier));
-  }
-  // vaul onDrag：背景同步已随缩放整体取消（同 scaleBackground 注释），留空。
-}
-
-/* vaul onDrag 的背景跟手随缩放整体取消（同 scaleBackground 注释）——保留空函数
- * 供未来重启时挂回，调用点已摘除。 */
-function syncScaledBackground() {}
-
-/* vaul onRelease 行 600-663：先速度后位置；snap 模式交 resolveSnapRelease。 */
-function onRelease(event) {
-  if (!isDragging.value || !drawerEl.value) return;
-  isDragging.value = false;
-  isAllowedToDrag = false;
-  drawerEl.value.classList.remove(VAUL_DRAG_CLASS);
-  const swipeAmount = getTranslate(drawerEl.value, placement.value);
-  if (!event || swipeAmount === null || Number.isNaN(swipeAmount)) return;
-
-  const timeTaken = Date.now() - dragStartTime;
-  const multiplier = directionMultiplier(placement.value);
-  // vaul 行 614：distMoved 未乘方向系数，snap 判定前再乘（vaul 行 627-629 同式）
-  const distMoved = (pointerStart - (isVerticalDirection(placement.value) ? event.pageY : event.pageX));
-  const velocity = dragVelocity(distMoved, timeTaken);
-
-  if (isSnap.value) {
-    const decision = resolveSnapRelease({
-      snapPoints: props.snapPoints, offsets: offsets.value, activeIndex: snapIndex.value,
-      draggedDistance: distMoved * multiplier, velocity, dismissible: props.closeOnBackdrop, dim: window.innerHeight,
-    });
-    if (decision.close) { requestClose("swipe"); return; }
-    snapToOffset(decision.offset, decision.index);
-    return;
-  }
-
-  const towardOpen = distMoved * multiplier > 0;
-  // vaul 行 639：朝展开松手 → 直接复位
-  if (towardOpen) { resetDrawer(); return; }
-  // vaul 行 645：快甩关闭
-  if (isVelocityClose(velocity)) { requestClose("swipe"); return; }
-  // vaul 行 651-659：慢拖过 25%
-  const visibleSize = Math.min(drawerSize, isVerticalDirection(placement.value) ? window.innerHeight : window.innerWidth);
-  if (isDistanceClose(swipeAmount, visibleSize, VAUL_CLOSE_THRESHOLD)) { requestClose("swipe"); return; }
-  resetDrawer();
+  activeGesture = beginDrawerDrag(event, {
+    orientation: vertical ? "vertical" : "horizontal",
+    sign: multiplier,
+    captureTarget: panel,
+    onMove(delta) {
+      // delta 已乘方向符号：>0 朝展开、<0 朝关闭（同旧 draggedDistance 语义）。
+      const towardOpen = delta > 0;
+      const abs = Math.abs(delta);
+      const write = (value) => {
+        shellEl.value.style.transform = vertical
+          ? `translate3d(0, ${value}px, 0)` : `translate3d(${value}px, 0, 0)`;
+      };
+      if (isSnap.value) {
+        const activeOffset = offsets.value[snapIndex.value] ?? 0;
+        const next = dragWithinSnap(activeOffset, delta, offsets.value, "bottom");
+        if (next !== null) write(next);
+        const percentage = snapDragPercentage({
+          offsets: offsets.value, activeIndex: snapIndex.value, fadeFromIndex: fadeIndex.value,
+          absDraggedDistance: abs, towardOpen,
+        });
+        const onFadePath = shouldFadeOverlay(props.snapPoints, fadeIndex.value, localSnap.value)
+          || snapIndex.value === fadeIndex.value - 1;
+        if (percentage !== null && onFadePath && overlayEl.value) overlayEl.value.style.opacity = String(percentage);
+      } else if (towardOpen) {
+        write(overDragTranslate(dampenValue(delta), multiplier));
+      } else {
+        write(dismissTranslate(abs, multiplier));
+      }
+    },
+    onEnd({ dragged, velocity, cancelled }) {
+        shellEl.value?.classList.remove(VAUL_DRAG_CLASS);
+      activeGesture = null;
+      lastGestureEndAt = Date.now();
+      if (cancelled || !shellEl.value) return;
+      const swipeAmount = getTranslate(shellEl.value, placement.value);
+      if (swipeAmount === null || Number.isNaN(swipeAmount)) return;
+      if (isSnap.value) {
+        const decision = resolveSnapRelease({
+          snapPoints: props.snapPoints, offsets: offsets.value, activeIndex: snapIndex.value,
+          draggedDistance: dragged, velocity, dismissible: props.closeOnBackdrop, dim: window.innerHeight,
+        });
+        if (decision.close) { requestClose("swipe"); return; }
+        snapToOffset(decision.offset, decision.index);
+        return;
+      }
+      const towardOpen = dragged > 0;
+      if (towardOpen) { resetDrawer(); return; }
+      if (isVelocityClose(velocity)) { requestClose("swipe"); return; }
+      if (isDistanceClose(swipeAmount, visibleSize(), VAUL_CLOSE_THRESHOLD)) { requestClose("swipe"); return; }
+      resetDrawer();
+    },
+  });
 }
 
 /* vaul resetDrawer 行 551-589：弹回原位（0.5s 曲线）。 */
@@ -321,7 +285,10 @@ function handleCycleSnapPoints() {
   snapToOffset(offsets.value[next], next);
 }
 
+let lastGestureEndAt = 0;
 function onHandleClick() {
+  // 会话模型：拖拽刚结束（250ms 内）的 pointerup 不算点击——循环换档只响应纯点击。
+  if (Date.now() - lastGestureEndAt < 250) return;
   // vaul handleStartCycle：双击的第二次点击取消挂起的第一次循环
   if (shouldCancelHandleInteraction) {
     handleCancelInteraction();
@@ -343,6 +310,13 @@ function onHandlePointerDown() {
   handleLongPressTimer = setTimeout(() => {
     shouldCancelHandleInteraction = true;
   }, VAUL_LONG_HANDLE_PRESS_TIMEOUT);
+  // 拖动 ≥5px 时本次手势不是点击——取消挂起的单击循环（会话模型提供 moved）。
+  setTimeout(() => {
+    if (activeGesture?.moved && handleTapTimer) {
+      clearTimeout(handleTapTimer);
+      handleTapTimer = null;
+    }
+  }, VAUL_DOUBLE_TAP_TIMEOUT + 20);
 }
 
 /* ---- 开合编排 ---- */
@@ -350,6 +324,8 @@ const localOpen = ref(props.open);
 watch(() => props.open, (v) => { localOpen.value = v; });
 
 function requestClose(reason) {
+  activeGesture?.end?.();
+  activeGesture = null;
   localOpen.value = false;
   emit("update:open", false);
   emit("close", reason);
@@ -366,7 +342,18 @@ function onOpenChange(open) {
 
 watch(localOpen, (open) => {
   scaleBackground(open);
-  if (open) openTime = Date.now();
+  if (open) {
+    openTime = Date.now();
+    /* reka openAutoFocus 聚焦壳体时 Chromium 会展开一个覆盖描述文字的 selection，
+     * 它会被拖拽守卫（vaul「已选中不拖」）误判成用户选字——真实点击无此选区，
+     * 焦点落位后清一次。 */
+    nextTick(() => { try { window.getSelection()?.removeAllRanges?.(); } catch {} });
+  }
+  else {
+    /* vaul 语义：关闭后档位复位回首档——重开不残留上次的高档
+     *（末档残留时用户「往下拉想收一点」直接触发了关闭，误以为手柄失灵）。 */
+    if (props.snapPoints?.length) localSnap.value = props.snapPoints[0];
+  }
 });
 
 /* reka Dialog 的 Esc / 遮罩点击在这里还原 KIMA close 原因。 */
@@ -431,10 +418,7 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         <div
           class="kima-drawer__panel"
           v-bind="{ ...attrs, title: undefined, id: undefined }"
-          @pointerdown="onPress"
-          @pointermove="onDrag"
-          @pointerup="onRelease"
-          @pointercancel="onRelease"
+          @pointerdown="onPanelPointerDown"
         >
           <div v-if="placement === 'bottom'" class="kima-drawer__handle" aria-hidden="true"
             @click="onHandleClick" @pointerdown="onHandlePointerDown" @pointercancel="handleCancelInteraction"

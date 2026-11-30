@@ -77,7 +77,9 @@ export function closestSnapOffset(snapPointsOffset, currentPosition) {
 export function getTranslate(element, direction) {
   if (!element) return null;
   const style = window.getComputedStyle(element);
-  const transform = style.transform || style.webkitTransform || style.mozTransform;
+  // 兜底 "none"：Edge/Chromium 下 webkitTransform 在无 transform 时返 undefined，
+  // vaul 原式在 React 下不走这条路径——undefined 直穿 .match() 是移植环境差异。
+  const transform = style.transform || style.webkitTransform || style.mozTransform || "none";
   let mat = transform.match(/^matrix3d\((.+)\)$/);
   if (mat) {
     // https://developer.mozilla.org/en-US/docs/Web/CSS/transform-function/matrix3d
