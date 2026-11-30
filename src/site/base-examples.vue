@@ -147,10 +147,14 @@ const drawerSnapOpen = ref(false);
 const drawerSnap = ref(0.4);
 const snackbarOpen = ref(false);
 const snackbarActionTaken = ref(false);
+const fabSnackbarOpen = ref(false);
 const snackbarTimer = ref(null);
 function showSnackbar() {
   snackbarOpen.value = true;
   snackbarActionTaken.value = false;
+}
+function showFabSnackbar() {
+  fabSnackbarOpen.value = true;
 }
 function handleSnackbarAction() {
   snackbarActionTaken.value = true;
@@ -448,11 +452,13 @@ const progressValue = ref(65);
           </kima-card>
 
           <kima-card v-show="visible('snackbar', '提示条')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Snackbar 底部提示条</h3><small class="kima-gallery__caption">M3E：344px 最小宽、inverse 底、3s 自动关、动作与关闭钮可选。{{ snackbarActionTaken ? '已点动作。' : '' }}</small></header>
+            <header><h3 class="kima-gallery__name">Snackbar 底部提示条</h3><small class="kima-gallery__caption">弹层实色底（与对话框/菜单同族）、底部居中定距 24、4s 自动关、悬停暂停、Esc 关闭。{{ snackbarActionTaken ? '已点动作。' : '' }}</small></header>
             <div class="kima-gallery__row">
               <kima-button @click="showSnackbar">显示提示条</kima-button>
+              <kima-button variant="outlined" @click="showFabSnackbar">FAB 场景（上抬避让）</kima-button>
             </div>
-            <kima-snackbar v-model:open="snackbarOpen" action="撤销" dismissible :duration="3000" @action="handleSnackbarAction">文件已保存</kima-snackbar>
+            <kima-snackbar v-model:open="snackbarOpen" action="撤销" dismissible :duration="4000" @action="handleSnackbarAction">文件已保存</kima-snackbar>
+            <kima-snackbar v-model:open="fabSnackbarOpen" fab :duration="4000">已归档到「资料」</kima-snackbar>
           </kima-card>
 
           <kima-card v-show="visible('badge', '徽章')" class="kima-gallery__demo">

@@ -97,4 +97,92 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   await page.evaluate(() => document.querySelector('#r input[tabindex="0"]').focus());
   await page.keyboard.press("ArrowDown");
   expect(await page.evaluate(() => [...new FormData(document.getElementById("rf"))])).toEqual([["size", "l"]]);
+
+  /* 提示条：弹层实色底同族、底部定距、Esc 关闭、悬停暂停、FAB 避让。 */
+  await page.evaluate(() => {
+    window.smoke.mount('<kima-snackbar id="sn" action="Undo" dismissible>Saved</kima-snackbar>');
+    const el = document.getElementById("sn");
+    el.duration = 900;
+    el.open = true;
+  });
+  const bar = page.locator(".kima-snackbar");
+  await expect(bar).toHaveCount(1);
+  /* 进场是 translateY 16 → 0，等动画落定再量几何。 */
+  await page.waitForTimeout(320);
+  const look = await page.evaluate(() => {
+    const el = document.querySelector(".kima-snackbar");
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return {
+      bg: style.backgroundColor,
+      radius: style.borderRadius,
+      position: style.position,
+      zIndex: style.zIndex,
+      bottomGap: Math.round(innerHeight - box.bottom),
+      centerOffset: Math.round(box.left + box.width / 2 - innerWidth / 2),
+      minHeight: Math.round(box.height),
+      popup: getComputedStyle(document.documentElement).getPropertyValue("--kima-color-popup").trim(),
+      transition: style.transitionProperty,
+    };
+  });
+  expect(look.position).toBe("fixed");
+  expect(look.zIndex).toBe("70");
+  expect(look.radius).toBe("14px");
+  expect(look.bottomGap).toBe(24);
+  expect(look.centerOffset).toBe(0);
+  expect(look.minHeight).toBe(48);
+  /* 底色 = 弹层实色 token（与 dialog / menu 同族），不再是 inverseSurface。 */
+  const popupBg = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.background = getComputedStyle(document.documentElement).getPropertyValue("--kima-color-popup");
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  expect(look.bg).toBe(popupBg);
+
+  /* 进场是 translateY 浮起，不是 M3 的 scaleY 压扁：中间帧 scale 保持 none。 */
+  await page.evaluate(() => { document.getElementById("sn").open = false; });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { document.getElementById("sn").open = true; });
+  await page.waitForTimeout(40);
+  const entry = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector(".kima-snackbar"));
+    return { scale: style.scale, translate: style.translate };
+  });
+  expect(entry.scale).toBe("none");
+  expect(entry.translate).toContain("-50%");
+  await page.waitForTimeout(300);
+
+  /* 悬停暂停：duration 900ms，悬停 1200ms 后仍在。 */
+  await bar.hover();
+  await page.waitForTimeout(1200);
+  await expect(bar).toHaveCount(1);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1200);
+  await expect(bar).toHaveCount(0);
+
+  /* Esc 关闭 + FAB 场景偏移。
+   * 自动关闭后宿主 open 属性仍是 true（自定义元素没有 v-model 回写，与 dialog 同模式），
+   * 重开要先复位再置真，才会触发受控同步。 */
+  await page.evaluate(() => { document.getElementById("sn").open = false; });
+  await page.waitForTimeout(50);
+  await page.evaluate(() => { document.getElementById("sn").open = true; });
+  await expect(bar).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const el = document.getElementById("sn");
+    el.fab = true;
+    el.open = false;
+  });
+  await page.waitForTimeout(60);
+  await page.evaluate(() => { document.getElementById("sn").open = true; });
+  await page.waitForTimeout(320);
+  const fabGap = await page.evaluate(() => Math.round(innerHeight - document.querySelector(".kima-snackbar").getBoundingClientRect().bottom));
+  expect(fabGap).toBe(88);
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
 });

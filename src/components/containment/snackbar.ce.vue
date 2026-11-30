@@ -1,19 +1,28 @@
-<!-- Snackbar 底部提示条：M3E 官方复刻。
-     官方几何（SnackbarElement）：
-     min-width 344 / max-width min(672px, 100% - 48px)；底色 inverseSurface、字 inverseOnSurface；
-     圆角 extraSmall(4)；padding 左右 16；动作钮 inversePrimary；
-     duration 默认 3000ms；popover 定位底部 + scaleY(0.8)→1 进出场。
-     调用示例：<kima-snackbar v-model:open="open" action="撤销" dismissible>文件已保存</kima-snackbar> -->
+<!-- Snackbar 底部提示条：KIMA 弹层系，不是 M3 的反色条。
+     底色改走 kima-popup（与 dialog / menu / popover 同一实色面 + menu 阴影）——
+     inverseSurface 是 M3 独有的反色翻面，在 Grok 复刻里是风格孤儿，已弃用。
+     证据（docs/grok-component-reference.md 五）：官方 Toast 用 Sonner，`data-sonner-toast`
+     + radius-alert；KIMA 取 radius-alert(14) + 弹层实色 + 底部居中。
+     几何：min 344 / max min(672px, 100vw - 32px)；单行高 48 上下；底部定距 24（窄屏 16），
+     FAB 场景给 fab 属性让到 88；进出场 translateY + fade；悬停/聚焦暂停倒计时；Esc 关闭。
+     调用示例：<kima-snackbar v-model:open="open" action="撤销" dismissible>文件已保存</kima-snackbar>
+               <kima-snackbar v-model:open="open" fab>已归档</kima-snackbar> -->
 <script setup>
-import { onBeforeUnmount, watch } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "../core/icon.ce.vue";
 
 const props = defineProps({
+  // 受控开关。原生元素里直接 el.open = true 也能工作；有 v-model 时由父层回写。
+  open: {
+    type: Boolean,
+    default: false,
+  },
   // 自动关闭毫秒数；0 = 不自动关。
+  // 4000 对齐 Grok 官方 Toast（Sonner 默认 duration 4000）与 M3「4–10 秒」窗口。
   duration: {
     type: Number,
-    default: 3000,
+    default: 4000,
   },
   // 动作钮文案（空 = 无动作钮）。
   action: {
@@ -27,41 +36,155 @@ const props = defineProps({
     type: String,
     default: "关闭",
   },
+  // 底部有 FAB 时抬到 88px（FAB medium 56 + 底距 16 + 间隙 16）避让。
+  fab: Boolean,
+  // 自定义底部定距（任意 CSS 长度），优先于默认值。
+  offset: {
+    type: String,
+    default: "",
+  },
 });
 
-const emit = defineEmits(["action", "close"]);
-const open = defineModel("open", { type: Boolean, default: false });
+const emit = defineEmits(["update:open", "action", "close"]);
+/* 内部开关 + 受控同步（dialog 同款）：自定义元素没有 v-model 监听时，
+ * 自动关闭只改 localOpen，不会被父层未变的 open prop 拉回来。 */
+const localOpen = ref(props.open);
+const root = ref(null);
 let timer = null;
+let deadline = 0;
+let remaining = 0;
+// 暂停原因按来源分开记：指针悬停与键盘聚焦同时成立时，只有全部退出才恢复倒计时。
+const pausedBy = new Set();
 
-watch(open, (value) => {
+function setOpen(value) {
+  if (localOpen.value === value) return;
+  localOpen.value = value;
+  emit("update:open", value);
+}
+
+function clearTimer() {
   if (timer) {
     clearTimeout(timer);
     timer = null;
   }
-  if (value && props.duration > 0) {
-    timer = setTimeout(() => {
-      open.value = false;
-      emit("close");
-    }, props.duration);
-  }
-}, { immediate: true });
+}
 
-onBeforeUnmount(() => clearTimeout(timer.value));
+function closeSelf() {
+  setOpen(false);
+  emit("close");
+}
+
+function schedule(ms) {
+  clearTimer();
+  if (ms <= 0) return;
+  deadline = Date.now() + ms;
+  timer = setTimeout(fireTimer, ms);
+}
+
+/* 截止时先复核指针/焦点：命中就把这次到期改记成暂停，等真正的离开事件恢复。
+ * 这是"光标已经压在将来的位置"那条漏网的兜底；离开后按完整时长再走一轮，
+ * 指针一直压着的时候用户读得到全文。 */
+function fireTimer() {
+  timer = null;
+  const el = root.value;
+  const focused = Boolean(el && document.activeElement && el.contains(document.activeElement) && document.activeElement !== document.body);
+  const hovered = Boolean(el && el.matches(":hover"));
+  if (hovered || focused) {
+    pause(hovered ? "hover" : "focus");
+    remaining = props.duration;
+    return;
+  }
+  closeSelf();
+}
+
+function pause(reason) {
+  if (pausedBy.has(reason) || !localOpen.value || props.duration <= 0) return;
+  pausedBy.add(reason);
+  if (pausedBy.size === 1) {
+    remaining = Math.max(0, deadline - Date.now());
+    clearTimer();
+  }
+}
+
+function resume(reason) {
+  if (!pausedBy.delete(reason)) return;
+  if (pausedBy.size || !localOpen.value || props.duration <= 0) return;
+  schedule(remaining > 0 ? remaining : props.duration);
+}
+
+function handleFocusOut(event) {
+  // 焦点在条内换位置时不算离开。
+  if (!event.currentTarget.contains(event.relatedTarget)) resume("focus");
+}
+
+/* 任务消息常从指针所在的位置弹出：光标本来就压在提示条将来出现的区域，
+ * 浏览器不会再补一次 pointerenter，倒计时就永远不会暂停。
+ * 挂载后先探一次；真到截止时刻再用 CSS 命中状态复核一次，
+ * 因为 :hover 在刚插入的那一帧还没刷新，一次探测不够。 */
+function syncHoverPause() {
+  const el = root.value;
+  if (!el) return;
+  if (el.matches(":hover")) pause("hover");
+  else if (el.contains(document.activeElement)) pause("focus");
+}
+
+function handleKeydown(event) {
+  if (event.key !== "Escape" || !localOpen.value) return;
+  // 上面压着模态（原生 dialog 打开时）先让模态吃 Esc，不越层关闭。
+  const modal = document.querySelector("dialog[open]");
+  if (modal) return;
+  event.stopPropagation();
+  dismiss();
+}
 
 function takeAction() {
   emit("action");
-  open.value = false;
+  setOpen(false);
 }
 
 function dismiss() {
-  open.value = false;
+  setOpen(false);
   emit("close");
 }
+
+watch(() => props.open, (value) => { localOpen.value = value; });
+
+watch(localOpen, (value) => {
+  clearTimer();
+  pausedBy.clear();
+  remaining = 0;
+  // SSR 无 window：只在浏览器端挂全局 Esc 监听。
+  if (typeof window !== "undefined") {
+    if (value) window.addEventListener("keydown", handleKeydown);
+    else window.removeEventListener("keydown", handleKeydown);
+  }
+  if (!value) return;
+  if (props.duration > 0) schedule(props.duration);
+  // 挂载后先探一次指针是否已压在将来的位置上；命中就先暂停，等真正的离开事件恢复。
+  nextTick(syncHoverPause);
+}, { immediate: true });
+
+onBeforeUnmount(() => {
+  clearTimer();
+  if (typeof window !== "undefined") window.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <template>
   <Transition name="kima-snackbar">
-    <div v-if="open" class="kima-snackbar" role="status" aria-live="polite">
+    <div
+      v-if="localOpen"
+      ref="root"
+      class="kima-snackbar"
+      :class="{ 'kima-snackbar--fab': fab }"
+      :style="offset ? { '--kima-snackbar-offset': offset } : undefined"
+      role="status"
+      aria-live="polite"
+      @pointerenter="pause('hover')"
+      @pointerleave="resume('hover')"
+      @focusin="pause('focus')"
+      @focusout="handleFocusOut"
+    >
       <span class="kima-snackbar__text"><slot /></span>
       <button v-if="action" class="kima-snackbar__action" type="button" @click="takeAction">{{ action }}</button>
       <button v-if="dismissible" class="kima-snackbar__close" type="button" :aria-label="closeLabel" @click="dismiss">
@@ -75,69 +198,122 @@ function dismiss() {
 @use "../../styles/mixins" as *;
 
 .kima-snackbar {
+  /* 组件专属参数：底部定距（桌面 24 / 窄屏 16，同 Sonner VIEWPORT_OFFSET），
+   * FAB 场景 88（FAB medium 56 + 底距 16 + 间隙 16）。 */
+  --kima-snackbar-offset: 24px;
+
   position: fixed;
   left: 50%;
-  bottom: var(--kima-space-4);
+  bottom: var(--kima-snackbar-offset);
   z-index: 70;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--kima-space-2);
   box-sizing: border-box;
-  min-width: 344px;
-  max-width: min(672px, calc(100vw - 48px));
-  margin: 0 auto;
-  padding: 0 var(--kima-space-4);
-  border-radius: var(--kima-radius-xs);
-  /* 官方 inverse 配对：inverseSurface 底 + inverseOnSurface 字（token 唯一来源）。 */
-  background: var(--kima-color-inverse-surface);
-  color: var(--kima-color-inverse-on-surface);
-  transform: translateX(-50%);
-  transform-origin: bottom;
-  box-shadow: var(--kima-elevation-3);
+  /* 单行高 48（40 动作钮 + 上下 4）；纯文字条也保持同一高度，不塌成 29 的薄片。
+   * 两行文字自然长到 50。 */
+  min-height: calc(var(--kima-control-height-xl) + 2 * var(--kima-space-1));
+  /* 344 是 M3 的最小宽度档；窄屏用 100vw − 32 收住，避免 360 视口被撑出屏幕。 */
+  min-width: min(344px, calc(100vw - 32px));
+  max-width: min(672px, calc(100vw - 32px));
+  /* 单行 48（40 动作钮 + 上下 4）/ 两行 50：M3 的 48/64 节奏里取紧凑档，
+   * 和 Sonner 的 toast 观感一致，不做 64 的厚条。 */
+  padding: var(--kima-space-1) var(--kima-space-4);
+  /* 弹层实色 + menu 阴影：与 dialog / menu / popover 同族，不再是反色条。 */
+  @include kima-popup;
+  border-radius: var(--kima-radius-alert);
+  color: var(--kima-color-on-surface);
+  font-family: var(--kima-font-family);
+  /* 居中用 translate 的 x 分量，进场只改 y（transform 会连 x 一起动，退出重排）。 */
+  translate: -50% 0;
+
+  &--fab {
+    --kima-snackbar-offset: 88px;
+  }
 }
 
 .kima-snackbar__text {
   flex: 1 1 auto;
+  min-width: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-clamp: 2;
-  margin-block: var(--kima-space-3);
-  font-size: var(--kima-font-size-label-large);
-  line-height: 1.45;
+  font-size: var(--kima-font-size-chrome);
+  line-height: var(--kima-line-height-normal);
 }
 
 .kima-snackbar__action,
 .kima-snackbar__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  min-height: 40px;
-  padding: 0 var(--kima-space-2);
-  border: 0;
-  border-radius: var(--kima-radius-md);
-  background: transparent;
-  color: var(--kima-color-accent);
-  cursor: pointer;
-  font-size: var(--kima-font-size-label-large);
-  font-weight: var(--kima-font-weight-medium);
   @include kima-state-layer;
   @include kima-focus-ring;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--kima-control-height-xl);
+  min-height: var(--kima-control-height-xl);
+  padding: 0 var(--kima-space-3);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--kima-font-size-chrome);
+  font-weight: var(--kima-font-weight-medium);
+  line-height: 1.4;
 }
 
-/* 官方进出场：scaleY 0.8→1 + 透明度。 */
-.kima-snackbar-enter-active,
+/* 动作钮右贴、accent 文字（官方 fg-accent 双主题值），与正文 base 色分开。 */
+.kima-snackbar__action {
+  margin-inline-start: var(--kima-space-2);
+  border-radius: var(--kima-radius-control);
+  color: var(--kima-color-fg-accent);
+}
+
+/* 关闭钮与 dialog 关闭入口同款：圆形 + 次级色图标。 */
+.kima-snackbar__close {
+  width: var(--kima-control-height-xl);
+  padding: 0;
+  border-radius: var(--kima-radius-full);
+  color: var(--kima-color-on-surface-variant);
+}
+
+/* 进场：从下方 16px 浮起 + 淡入（替掉 M3 的 scaleY 0.8 压扁）。
+ * 退场快一档，别挡下一步操作。 */
+.kima-snackbar-enter-active {
+  transition:
+    opacity var(--kima-duration-base) var(--kima-curve-standard),
+    translate var(--kima-duration-base) var(--kima-curve-decelerate);
+}
+
 .kima-snackbar-leave-active {
   transition:
-    transform var(--kima-duration-base) var(--kima-curve-standard),
-    opacity var(--kima-duration-fast) var(--kima-curve-standard);
+    opacity var(--kima-duration-fast) var(--kima-curve-standard),
+    translate var(--kima-duration-fast) var(--kima-curve-accelerate);
+  pointer-events: none;
 }
 
 .kima-snackbar-enter-from,
 .kima-snackbar-leave-to {
   opacity: 0;
-  transform: translateX(-50%) scaleY(0.8);
+  translate: -50% var(--kima-space-4);
+}
+
+@media (max-width: 600px) {
+  .kima-snackbar {
+    --kima-snackbar-offset: 16px;
+  }
+
+  .kima-snackbar--fab {
+    --kima-snackbar-offset: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kima-snackbar-enter-active,
+  .kima-snackbar-leave-active {
+    transition-duration: 1ms;
+  }
 }
 </style>
