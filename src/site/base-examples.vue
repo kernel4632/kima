@@ -578,7 +578,7 @@ const progressValue = ref(65);
           <kima-card v-show="visible('image', '图片')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Image 图片</h3><small class="kima-gallery__caption">M3E：默认 200px 方图、圆角 20；加载失败给占位底。</small></header>
             <div class="kima-gallery__row">
-              <kima-image src="https://picsum.photos/seed/kima/400/400" alt="示例图片" />
+              <kima-image src="/th.jpg" alt="示例图片" />
               <kima-image size="96" alt="小图占位" />
             </div>
           </kima-card>
