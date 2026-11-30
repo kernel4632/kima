@@ -491,9 +491,10 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
 }
 
 .kima-drawer--bottom .kima-drawer__panel {
-  justify-self: center;
+  /* Vaul 官方形态：底部抽屉全宽贴边（官方 demo 实测 l=0 w=vw 满宽，
+   * 圆角只在上沿）——居中限宽卡片是 M3 bottom sheet 的样式，非 vaul。 */
+  justify-self: stretch;
   align-self: end;
-  width: min(640px, 100%);
   max-height: 92vh;
   border-radius: var(--kima-radius-island) var(--kima-radius-island) 0 0;
 }
