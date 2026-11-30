@@ -110,16 +110,22 @@ function scaleBackground(open) {
     document.body.style.background = "black";
     Object.assign(wrapper.style, {
       transformOrigin: "top",
+      /* 大页面 wrapper 逐帧光栅是拖拽卡顿主因——will-change 提前提升合成层（纯提示，无视觉差异）。 */
+      willChange: "transform",
       transitionProperty: "transform, border-radius",
       transitionDuration: VAUL_TRANSITION.split(" ")[0],
       transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
       borderRadius: `${VAUL_BORDER_RADIUS}px`,
       overflow: "hidden",
-      transform: `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`,
+      // vaul use-scale-background 方向分支：竖向（bottom）位移走 Y、
+      // 横向（left/right）走 X——不分方向全写 Y 是侧抽屉背景上移的根因。
+      transform: isVerticalDirection(placement.value)
+        ? `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`
+        : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
     });
   } else {
     // vaul cleanup：等 500ms 退场动画结束再还原 body 背景
-    Object.assign(wrapper.style, { borderRadius: "", overflow: "", transform: "", });
+    Object.assign(wrapper.style, { borderRadius: "", overflow: "", transform: "", willChange: "" });
     if (bodyRestoreTimer) clearTimeout(bodyRestoreTimer);
     bodyRestoreTimer = setTimeout(() => {
       bodyRestoreTimer = null;
@@ -233,9 +239,13 @@ function syncScaledBackground(percentageDragged) {
   const scale = Math.min(backgroundScale() + percentageDragged * (1 - backgroundScale()), 1);
   const radius = VAUL_BORDER_RADIUS - percentageDragged * VAUL_BORDER_RADIUS;
   const translate = Math.max(0, 14 - percentageDragged * 14);
+  // vaul 575/579：拖拽跟手的背景位移同样分方向（竖向 Y / 横向 X）。
+  const vertical = isVerticalDirection(placement.value);
   Object.assign(wrapper.style, {
     borderRadius: `${radius}px`,
-    transform: `scale(${scale}) translate3d(0, ${translate}px, 0)`,
+    transform: vertical
+      ? `scale(${scale}) translate3d(0, ${translate}px, 0)`
+      : `scale(${scale}) translate3d(${translate}px, 0, 0)`,
     transition: "none",
   });
 }
@@ -306,7 +316,9 @@ function restoreScaledBackground() {
   if (!wrapper) return;
   Object.assign(wrapper.style, {
     borderRadius: `${VAUL_BORDER_RADIUS}px`,
-    transform: `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`,
+    transform: isVerticalDirection(placement.value)
+      ? `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`
+      : `scale(${backgroundScale()}) translate3d(calc(env(safe-area-inset-top) + 14px), 0, 0)`,
     transitionProperty: "transform, border-radius",
     transitionDuration: VAUL_TRANSITION.split(" ")[0],
     transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
