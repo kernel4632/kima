@@ -556,6 +556,12 @@ onBeforeUnmount(() => {
   box-shadow: var(--kima-elevation-3);
 }
 
+/* bounce-open 的钉子边 = 翻转后的锚点侧（同 menu/select 的 data-side 规则）。 */
+.kima-combobox__popup[data-side="bottom"] { transform-origin: top; }
+.kima-combobox__popup[data-side="top"] { transform-origin: bottom; }
+.kima-combobox__popup[data-side="right"] { transform-origin: left center; }
+.kima-combobox__popup[data-side="left"] { transform-origin: right center; }
+
 .kima-combobox__options {
   display: grid;
   gap: var(--kima-space-1);

@@ -23,7 +23,7 @@ function escape(event) { dismissInteraction(event, () => setOpen(false)); }
     <PopoverRoot :open="localOpen && !disabled" :modal="false" @update:open="setOpen">
       <PopoverTrigger as-child><KimaButton :disabled="disabled" :variant="variant"><slot name="trigger">{{ label }}</slot></KimaButton></PopoverTrigger>
       <!-- 显式内容名优先于 Reka 默认关联的触发器名。 -->
-      <Transition name="kima-popup" v-bind="presenceTransition"><PopoverContent v-if="localOpen && !disabled" as-child force-mount v-bind="position" class="kima-popover__popup" @escape-key-down="escape"><div :aria-label="contentLabel" aria-labelledby=""><slot :close="() => setOpen(false)" /></div></PopoverContent></Transition>
+      <Transition name="kima-popup" :duration="{ enter: 350, leave: 150 }" v-bind="presenceTransition"><PopoverContent v-if="localOpen && !disabled" as-child force-mount v-bind="position" class="kima-popover__popup" @escape-key-down="escape"><div :aria-label="contentLabel" aria-labelledby=""><slot :close="() => setOpen(false)" /></div></PopoverContent></Transition>
     </PopoverRoot>
   </div>
 </template>

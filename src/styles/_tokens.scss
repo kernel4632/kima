@@ -651,9 +651,10 @@ kima-slider {
 }
 
 /* ---- 弹层进出场（全库共用一套）----
- * 所有弹层（下拉、菜单、对话框、通知、提示）共用同一套进出场：淡入淡出 + 轻微缩放。
- * 类名由 Vue 的 <Transition name="kima-popup"> 自动挂上，组件模板不用写动画，
- * 加新弹层时套同一个 name 就自动生效。
+ * 对话框、抽屉、通知等大浮层共用这套：淡入淡出 + 轻微缩放。
+ * 小浮层（菜单 / 选择 / 拆分按钮菜单 / 组合框下拉 / 锚定气泡）在文件后段
+ * 用 bounce-open 覆盖本组规则（scaleY 弹簧 + 100ms opacity），类名同样由
+ * Vue 的 <Transition name="kima-popup"> 自动挂上，组件模板不用写动画。
  *
  * 为什么写在这个文件：每个 .vue 的 <style scoped> 都会给自己的选择器加 data-v 标记，
  * 动画写在各组件里就无法共用；这个文件是唯一全库原样输出的样式，规则放这里才真的只有一份。
@@ -665,12 +666,8 @@ kima-slider {
     opacity var(--kima-duration-medium) var(--kima-curve-emphasized),
     scale var(--kima-duration-medium) var(--kima-curve-emphasized);
 }
-/* 菜单弹层（M3E bounce-open）：scaleY 由 keyframes 弹簧接管，通用 scale 过渡
-   关掉防打架；opacity 对齐官方 short2 = 100ms 快进。 */
-.kima-popup-enter-active.kima-menu__popup {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
-  scale: none;
-}
+/* 小浮层的 bounce-open 在文件后段统一声明：一组选择器共享同一套
+   进场/退场/常驻 opacity；popover 的类挂在 Reka 定位包装层上，单独一段。 */
 
 .kima-popup-leave-active {
   transition:
@@ -778,70 +775,93 @@ kima-slider {
   background-clip: padding-box;
 }
 
-/* M3E bounce-open（MenuElement.ts 311-320）——菜单弹层进场 scaleY 弹簧过冲。
- * 官方就是 CSS keyframes + spring fast-spatial 的 linear() 采样串（motion-v 的
- * JS 插值器不支持 >1 过冲，官方同款方案是唯一保真路径）。必须在顶层独立声明：
- * 混进 .kima-popup-* 选择器组会被编译器并组，且 scoped @keyframes 会加 data-v
- * 哈希导致传送元素的引用断链。 */
-/* 菜单弹层进场 scaleY 弹簧（M3E bounce-open）——只在进场期间（enter-active）跑，
-   退场走 .kima-popup-leave-*（缩回 + 淡出）。常驻 animation 会让 leave 期间冲突。 */
-.kima-popup-enter-active.kima-menu__popup {
-  animation-name: kima-menu-bounce-open;
-  animation-duration: 350ms;
-  animation-timing-function: linear(0, 0.0017 0.6%, 0.0079 1.3%, 0.0164 1.9%, 0.0298 2.6%, 0.0665 4%, 0.1178 5.5%, 0.1742 6.9%, 0.2412 8.4%, 0.5471 14.7%, 0.6213 16.3%, 0.6871 17.8%, 0.7523 19.4%, 0.8119 21%, 0.8655 22.6%, 0.9129 24.2%, 0.9564 25.9%, 0.995 27.7%, 1.0264 29.5%, 1.0521 31.4%, 1.071 33.3%, 1.0843 35.3%, 1.0922 37.4%, 1.0948 39.7%, 1.0919 42.3%, 1.0835 45.2%, 1.0299 57.4%, 1.0082 63.9%, 0.9951 71%, 0.991 79.3%, 0.9982 99.9%, 1);
-}
-@keyframes kima-menu-bounce-open {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
+/* ---- 小浮层 bounce-open（M3E MenuElement.ts 306-320）----
+ * 菜单 / 选择 / 拆分按钮菜单 / 组合框下拉共用同一套（锚定气泡的出场类挂在
+ * Reka 定位包装层上，见本段末尾单独处理）：
+ * 进场 scaleY 0→1 跑 spring fast-spatial 的 linear() 采样串（350ms，峰值 1.0948）
+ * + opacity 100ms 快进；退场 100ms 缩回 scaleY(0.8)、opacity 后置 50ms。
+ * 只维护这一组选择器：新增小浮层把根类名补进 $kima-bounce-popup 即可，
+ * 不在各组件里复制 animation 声明。
+ *
+ * 三条动画长写（name / duration / timing-function）不能合成 animation 简写：
+ * linear() 采样串里的逗号会被 SCSS 当成简写分隔符，整条声明被吞。
+ * 也不能和通用 .kima-popup-* 规则并组，原因相同；@keyframes 必须在顶层独立声明
+ * （scoped @keyframes 会加 data-v 哈希，传送元素的引用会断链）。
+ * 通用 .kima-popup 的 scale 通道在这里被 scale: none 关掉，scaleY 只走 transform。 */
+$kima-bounce-popup: ".kima-menu__popup, .kima-select__popup, .kima-split-button__menu, .kima-combobox__popup";
+$kima-bounce-ease: linear(0, 0.0017 0.6%, 0.0079 1.3%, 0.0164 1.9%, 0.0298 2.6%, 0.0665 4%, 0.1178 5.5%, 0.1742 6.9%, 0.2412 8.4%, 0.5471 14.7%, 0.6213 16.3%, 0.6871 17.8%, 0.7523 19.4%, 0.8119 21%, 0.8655 22.6%, 0.9129 24.2%, 0.9564 25.9%, 0.995 27.7%, 1.0264 29.5%, 1.0521 31.4%, 1.071 33.3%, 1.0843 35.3%, 1.0922 37.4%, 1.0948 39.7%, 1.0919 42.3%, 1.0835 45.2%, 1.0299 57.4%, 1.0082 63.9%, 0.9951 71%, 0.991 79.3%, 0.9982 99.9%, 1);
 
-/* select 弹层进场 scaleY 弹簧（M3E MenuElement.ts 306-320 同一套 bounce-open；
- * menu 与 select 的弹层动画在官方是同一份实现，这里 keyframes 按组件独立命名、
- * 规则独立成组——并组会被 SCSS 编译器并写，linear() 的逗号会干扰简写解析）。 */
-.kima-popup-enter-active.kima-select__popup {
-  /* transition 覆盖必须与常驻 @starting-style 规则同值：挂类那一帧不改轨道，
-   * opacity 快进全程保持官方 short2 = 100ms + standard。 */
+.kima-popup-enter-active:is(#{$kima-bounce-popup}) {
   transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
   scale: none;
-  animation-name: kima-select-bounce-open;
+  animation-name: kima-popup-bounce-open;
   animation-duration: 350ms;
-  animation-timing-function: linear(0, 0.0017 0.6%, 0.0079 1.3%, 0.0164 1.9%, 0.0298 2.6%, 0.0665 4%, 0.1178 5.5%, 0.1742 6.9%, 0.2412 8.4%, 0.5471 14.7%, 0.6213 16.3%, 0.6871 17.8%, 0.7523 19.4%, 0.8119 21%, 0.8655 22.6%, 0.9129 24.2%, 0.9564 25.9%, 0.995 27.7%, 1.0264 29.5%, 1.0521 31.4%, 1.071 33.3%, 1.0843 35.3%, 1.0922 37.4%, 1.0948 39.7%, 1.0919 42.3%, 1.0835 45.2%, 1.0299 57.4%, 1.0082 63.9%, 0.9951 71%, 0.991 79.3%, 0.9982 99.9%, 1);
+  animation-timing-function: $kima-bounce-ease;
 }
-@keyframes kima-select-bounce-open {
+@keyframes kima-popup-bounce-open {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
 }
 
-/* select / menu 弹层退场（M3E 官方 transition short2 = 100ms standard 同值）：
+/* 退场（M3E 官方 transition short2 = 100ms standard 同值）：
  * 官方退场回落 :host(:not(:popover-open)) 的 scaleY(0.8) + opacity 0，
  * 100ms 缩回 + 淡出。覆盖通用 leave 组的 scale 0.96（scale: none 关掉
  * 独立缩放通道，改走 transform scaleY，与 bounce-open 同一条通道不打架）。
  * opacity 后置 50ms（推导）：与 scaleY 同长 100ms，但塌缩先走半程菜单再淡——
  * official 曲线在 opacity 通道前端加载，实测 40ms 就糊到 0.27，
- * 视觉上「折叠到一半被熄灭」。后置后顺序为「先缩回、再一起淡掉」，
- * transitionend 兜底同步放宽到 190ms。 */
-.kima-popup-leave-active.kima-select__popup,
-.kima-popup-leave-active.kima-menu__popup {
+ * 视觉上「折叠到一半被熄灭」。后置后顺序为「先缩回、再一起淡掉」。 */
+.kima-popup-leave-active:is(#{$kima-bounce-popup}) {
   transition:
     opacity 100ms cubic-bezier(0.2, 0, 0, 1) 50ms,
     transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
-.kima-popup-leave-to.kima-select__popup,
-.kima-popup-leave-to.kima-menu__popup {
+.kima-popup-leave-to:is(#{$kima-bounce-popup}) {
   transform: scaleY(0.8);
   scale: none;
 }
 
-/* select / menu 弹层 opacity 快进（M3E 官方 opacity 走 transition 短通道，
+/* opacity 快进常驻（M3E 官方 opacity 走 transition 短通道，
  * @starting-style 给首帧 0，100ms 快进到位——进退场同一份 transition，
- * 不依赖手动挂类，插入 DOM 那一帧自动播）。 */
-.kima-select__popup,
-.kima-menu__popup {
+ * 不依赖手动挂类，插入 DOM 那一帧自动播）。Vue <Transition> 驱动的浮层
+ * 与 watcher 手动挂类的 menu/select 吃同一份轨道，两端时序一致。 */
+:is(#{$kima-bounce-popup}) {
   transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 @starting-style {
-  .kima-select__popup,
-  .kima-menu__popup {
+  :is(#{$kima-bounce-popup}) {
     opacity: 0;
   }
 }
+
+/* Popover 的 <Transition> 根是 Reka 生成的定位包装层
+ * （[data-reka-popper-content-wrapper]），进退场类挂在这一层，不在
+ * .kima-popover__popup 内层上；包装层靠 transform: translate 定位，动它的
+ * transform / scale 都会把定位一起缩放（实测弹层从视口左上角长出来）。
+ * 所以透明度留在包装层，scaleY 弹簧放到内层弹层：内层是 static div，
+ * transform 只有动画在用。popover 的 Transition 显式给 350ms/150ms 时长
+ * （见 popover.ce.vue），包装层类不会被 Vue 在 100ms 时提前摘掉。 */
+.kima-popup-enter-active:has(> .kima-popover__popup) {
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
+  scale: none;
+}
+.kima-popup-enter-active:has(> .kima-popover__popup) > .kima-popover__popup {
+  animation-name: kima-popup-bounce-open;
+  animation-duration: 350ms;
+  animation-timing-function: $kima-bounce-ease;
+}
+.kima-popup-leave-active:has(> .kima-popover__popup) {
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1) 50ms;
+  scale: none;
+}
+.kima-popup-leave-active:has(> .kima-popover__popup) > .kima-popover__popup {
+  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+.kima-popup-leave-to:has(> .kima-popover__popup) > .kima-popover__popup {
+  transform: scaleY(0.8);
+}
+/* scaleY 的钉子边 = 翻转后的锚点侧（data-side 在内层弹层上）。 */
+.kima-popover__popup[data-side="bottom"] { transform-origin: top; }
+.kima-popover__popup[data-side="top"] { transform-origin: bottom; }
+.kima-popover__popup[data-side="right"] { transform-origin: left center; }
+.kima-popover__popup[data-side="left"] { transform-origin: right center; }
+

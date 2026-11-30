@@ -193,6 +193,8 @@ function selectItem(item) {
   display: flex;
   flex-direction: column;
   padding: var(--kima-space-2);
+  /* bounce-open 从锚点向下生长：顶边钉住，scaleY 只往下弹。 */
+  transform-origin: top;
   @include kima-popup;
   border-radius: var(--kima-radius-lg);
 }
