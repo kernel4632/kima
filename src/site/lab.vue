@@ -6,13 +6,20 @@ import BaseExamples from './base-examples.vue';
 import { KimaBadge, KimaButton, KimaIcon } from '../index.js';
 import { Moon02Icon, Sun03Icon, ComputerIcon } from '@hugeicons/core-free-icons';
 import { SECTION_ORDER } from './groups.js';
+import { applyThemeMode, switchTheme, THEME_CYCLE } from './theme-transition.js';
 
 /* 主题切换：写 documentElement 的 color-scheme（light-dark() 全库自动跟随）。
- * 三态循环：跟随系统（默认）→ 浅 → 深 → 跟随系统。 */
+ * 三态循环：跟随系统（默认）→ 浅 → 深 → 跟随系统。
+ * 切换动作交给 switchTheme：View Transition 从按钮中心圆形揭示新主题，
+ * 不支持时退回颜色渐变；减少动效时直接切。 */
 const themeMode = ref('auto'); // auto | light | dark
-function cycleTheme() {
-  themeMode.value = { auto: 'light', light: 'dark', dark: 'auto' }[themeMode.value];
-  document.documentElement.style.colorScheme = themeMode.value === 'auto' ? '' : themeMode.value;
+function cycleTheme(event) {
+  const next = THEME_CYCLE[themeMode.value] ?? 'auto';
+  switchTheme(async () => {
+    themeMode.value = next;
+    applyThemeMode(next);
+    await nextTick();
+  }, event.currentTarget);
 }
 const themeMeta = {
   auto: { label: '跟随系统', icon: ComputerIcon },

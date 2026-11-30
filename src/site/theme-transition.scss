@@ -1,0 +1,64 @@
+/* 站点外壳的亮暗切换过渡：只随文档站发布，不进组件库产物。
+ *
+ * B（主）：View Transition 圆形揭示。旧主题保持不动，新主题从切换按钮中心
+ * 以 clip-path circle() 扩散到整屏。快照由浏览器合成，Shadow DOM 内容也在其中。
+ * A（降级）：浏览器不支持 startViewTransition 时，由 .kima-theme-fade 给站点 DOM
+ * 的颜色属性挂一次 260ms 过渡。类只在这 320ms 内存在，不影响平时的滚动与交互。
+ */
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0px at var(--kima-theme-reveal-x, 50%) var(--kima-theme-reveal-y, 50%));
+  animation: kima-theme-reveal var(--kima-duration-plate) var(--kima-curve-decelerate) forwards;
+}
+
+@keyframes kima-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--kima-theme-reveal-x, 50%) var(--kima-theme-reveal-y, 50%));
+  }
+  to {
+    clip-path: circle(
+      var(--kima-theme-reveal-r, 100vmax) at var(--kima-theme-reveal-x, 50%)
+        var(--kima-theme-reveal-y, 50%)
+    );
+  }
+}
+
+html.kima-theme-fade,
+html.kima-theme-fade *,
+html.kima-theme-fade *::before,
+html.kima-theme-fade *::after {
+  transition-property: background-color, color, border-color, outline-color, fill, stroke !important;
+  transition-duration: var(--kima-duration-plate) !important;
+  transition-timing-function: var(--kima-curve-standard) !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+    clip-path: none !important;
+  }
+
+  html.kima-theme-fade,
+  html.kima-theme-fade *,
+  html.kima-theme-fade *::before,
+  html.kima-theme-fade *::after {
+    transition: none !important;
+  }
+}
