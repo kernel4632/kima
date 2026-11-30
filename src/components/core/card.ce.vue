@@ -107,6 +107,8 @@ function handleKeyup(event) {
   padding: var(--kima-space-4);
   border: 0;
   border-radius: var(--kima-radius-card);
+  /* 形状切换语义层：token 改一位全局换形状（不支持 corner-shape 的浏览器自动回落圆角）。 */
+  corner-shape: var(--kima-shape-mode);
   color: var(--kima-color-on-surface);
   background: var(--kima-color-layer-2);
   font-family: var(--kima-font-family);

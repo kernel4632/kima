@@ -10,6 +10,7 @@ import {
   Home01Icon,
   Menu01Icon,
   MoreHorizontalIcon,
+  Search01Icon,
   Settings01Icon,
   Settings02Icon,
   SparklesIcon,
@@ -100,6 +101,14 @@ const tag = ref(null);
 
 // --- 反馈与提示 ---
 const dialogOpen = ref(false);
+// squircle 试点：三个形状档并排对比 + 纯 CSS morph 演示。
+const shapeModeDemo = ref("superellipse(1)");
+const shapeModes = [
+  { value: "round", label: "round（现状）" },
+  { value: "superellipse(1)", label: "superellipse(1)（token 现值）" },
+  { value: "superellipse(2)", label: "superellipse(2)（squircle 预览）" },
+];
+const morphActive = ref(false);
 // 抽屉的三个方向各一个开关：并排展示，方便对比滑入方向。
 const drawerBottomOpen = ref(false);
 const drawerRightOpen = ref(false);
@@ -445,6 +454,32 @@ const viewItems = [
             </div>
           </kima-card>
 
+          <kima-card v-show="visible('squircle', '超椭圆')" class="kima-gallery__demo">
+            <header><kima-typography type="heading" :level="3" size="title-medium">Squircle 试点（corner-shape）</kima-typography><kima-typography type="caption">圆角刻度不动，只换角的曲线。token 一位切换，dialog / drawer / card 已接入；不支持的浏览器自动回落圆角。</kima-typography></header>
+            <div class="kima-gallery__stack">
+              <div class="kima-gallery__row">
+                <label v-for="mode in shapeModes" :key="mode.value" class="kima-squircle-option">
+                  <input v-model="shapeModeDemo" type="radio" :value="mode.value" name="shape-mode-demo" />
+                  <span>{{ mode.label }}</span>
+                </label>
+              </div>
+              <div class="kima-gallery__row" :style="{ '--kima-shape-mode': shapeModeDemo }">
+                <div class="kima-squircle-sample kima-squircle-sample--card">card 18px</div>
+                <div class="kima-squircle-sample kima-squircle-sample--panel">panel 16px</div>
+                <div class="kima-squircle-sample kima-squircle-sample--island">island 22px</div>
+              </div>
+              <kima-typography type="caption">左边三个块实时切换 corner-shape；下面按钮按 token 现值渲染。当前 token 位：--kima-shape-mode: {{ shapeModeDemo }}。</kima-typography>
+              <div class="kima-morph-demo" :class="{ 'kima-morph-demo--active': morphActive }">
+                <button type="button" class="kima-morph" :aria-expanded="morphActive ? 'true' : 'false'" @click="morphActive = !morphActive">
+                  <span class="kima-morph__icon" aria-hidden="true"><kima-icon :icon="Search01Icon" :size="20" /></span>
+                  <span class="kima-morph__field"><input type="text" placeholder="搜索…" :tabindex="morphActive ? 0 : -1" aria-label="搜索" /></span>
+                  <span class="kima-morph__cancel" aria-hidden="true">取消</span>
+                </button>
+                <kima-typography type="caption">morph：k390 弹簧生长 + 错峰 delay（flclash 时序），纯 CSS 零 JS 帧机。</kima-typography>
+              </div>
+            </div>
+          </kima-card>
+
           <kima-card v-show="visible('shape', '形状')" class="kima-gallery__demo">
             <header><kima-typography type="heading" :level="3" size="title-medium">Shape 形状容器</kima-typography><kima-typography type="caption">图标外壳 + 35 形状墙 + morph 轮播（慢弹簧）。</kima-typography></header>
             <div class="kima-gallery__stack">
@@ -670,6 +705,111 @@ const viewItems = [
       </template>
     </kima-drawer>
     </template>
-    <style scoped lang="scss">
-    .kima-demo-field { display: grid; gap: var(--kima-space-1); }
-    </style>
+<style scoped lang="scss">
+.kima-demo-field { display: grid; gap: var(--kima-space-1); }
+
+/* ---- squircle 试点演示 ---- */
+.kima-squircle-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kima-space-1);
+  cursor: pointer;
+}
+
+.kima-squircle-sample {
+  display: grid;
+  width: 120px;
+  height: 80px;
+  place-items: center;
+  color: var(--kima-color-on-surface-variant);
+  font-size: var(--kima-font-size-hint);
+  background: var(--kima-color-layer-2);
+  corner-shape: var(--kima-shape-mode);
+
+  &--card { border-radius: var(--kima-radius-card); }
+  &--panel { border-radius: var(--kima-radius-panel); }
+  &--island { border-radius: var(--kima-radius-island); }
+}
+
+/* ---- 纯 CSS morph：图标按钮 → 搜索框 ----
+ * 通道编排全部引用 token（弹簧串 + 错峰 delay），组件内零魔法数：
+ *   宽度生长 = k390 弹簧（--kima-spring-spatial-m3），delay growth 50ms
+ *   图标淡出 30ms / 字段淡入 50ms（delay growth） / 取消键 delay flank 80ms + 120ms
+ * flclash scaffold_search.dart 时间窗，prism-vue search.js:73-93。 */
+.kima-morph {
+  --morph-rest: 44px;
+  --morph-open: 320px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kima-space-2);
+  box-sizing: border-box;
+  height: var(--morph-rest);
+  padding: 0 var(--kima-space-2-5);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--kima-radius-full);
+  color: var(--kima-color-on-surface);
+  background: var(--kima-color-layer-2);
+  font-family: var(--kima-font-family);
+  cursor: pointer;
+  transition: width var(--kima-spring-spatial-m3);
+
+  &:active { scale: var(--kima-press-scale-sm); }
+}
+
+.kima-morph__icon {
+  display: grid;
+  width: 20px;
+  place-items: center;
+  transition: opacity var(--kima-morph-duration-glyph) linear, rotate 200ms var(--kima-curve-standard);
+}
+
+.kima-morph__field {
+  flex: 1;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity var(--kima-morph-duration-field) var(--kima-curve-standard);
+
+  input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+}
+
+.kima-morph__cancel {
+  flex: none;
+  color: var(--kima-color-fg-accent);
+  font-size: var(--kima-font-size-chrome);
+  opacity: 0;
+  transition: opacity var(--kima-morph-duration-flank) var(--kima-curve-standard);
+}
+
+.kima-morph-demo--active {
+  .kima-morph {
+    width: var(--morph-open);
+    transition-delay: var(--kima-morph-delay-growth);
+    cursor: default;
+  }
+
+  .kima-morph__icon {
+    opacity: 0;
+    rotate: 90deg;
+    transition-delay: 0s;
+  }
+
+  .kima-morph__field {
+    opacity: 1;
+    transition-delay: var(--kima-morph-delay-growth);
+  }
+
+  .kima-morph__cancel {
+    opacity: 1;
+    transition-delay: var(--kima-morph-delay-flank);
+  }
+}
+</style>

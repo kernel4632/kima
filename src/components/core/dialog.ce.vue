@@ -217,6 +217,8 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); });
   padding: var(--kima-space-6);
   border: 0;
   border-radius: var(--kima-radius-xl);
+  /* 形状切换语义层：token 改一位全局换形状（不支持 corner-shape 的浏览器自动回落圆角）。 */
+  corner-shape: var(--kima-shape-mode);
   /* 弹层是实色：它是浮在内容之上的一层，必须挡住背后，不能透。 */
   background: var(--kima-color-popup-large);
   box-shadow: var(--kima-elevation-4);

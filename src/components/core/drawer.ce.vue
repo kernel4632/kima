@@ -223,6 +223,8 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   /* 面板是弹层：实色底，必须挡住背后内容。抽屉用 pane（官方 --grok-bg-pane）。 */
   background: var(--kima-color-popup-large);
   box-shadow: var(--kima-elevation-4);
+  /* 形状切换语义层：token 改一位全局换形状（不支持 corner-shape 的浏览器自动回落圆角）。 */
+  corner-shape: var(--kima-shape-mode);
 }
 
 .kima-drawer--bottom .kima-drawer__panel {
