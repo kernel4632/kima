@@ -18,5 +18,9 @@ export const VAUL_WINDOW_TOP_OFFSET = 26;
 export const VAUL_NESTED_DISPLACEMENT = 16;
 // vaul constants.ts SCROLL_LOCK_TIMEOUT：内容滚动后多久内禁拖（ms）
 export const VAUL_SCROLL_LOCK_TIMEOUT = 100;
+// vaul index.tsx DOUBLE_TAP_TIMEOUT：handle 单击到判定为单击的等待窗（ms）
+export const VAUL_DOUBLE_TAP_TIMEOUT = 120;
+// vaul index.tsx LONG_HANDLE_PRESS_TIMEOUT：handle 长按取消单击循环的阈值（ms）
+export const VAUL_LONG_HANDLE_PRESS_TIMEOUT = 250;
 // vaul constants.ts DRAG_CLASS：拖拽中标记类名
 export const VAUL_DRAG_CLASS = "kima-drawer-dragging";

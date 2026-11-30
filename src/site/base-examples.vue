@@ -668,9 +668,13 @@ const viewItems = [
       </template>
     </kima-dialog>
 
-    <kima-drawer v-model:open="drawerBottomOpen" title="底部抽屉" description="抓住顶部的把手往下拖，可以拖动关闭；没拖到一半会弹回原位。">
+    <kima-drawer v-model:open="drawerBottomOpen" title="底部抽屉" description="抓住顶部的把手往下拖，可以拖动关闭；没拖到一半会弹回原位。单击把手循环切换档位（仅吸附抽屉）。">
+      <p>抽屉打开时背景页面缩放退后、圆角浮现——这是 vaul 招牌的「页面退场」观感。背后那层缩放的容器就是页面本身，不是抽屉的一部分。</p>
       <label class="kima-demo-field">名称<kima-text-field label="名称" :model-value="'新建项目'" /></label>
       <label class="kima-demo-field">负责人<kima-text-field label="负责人" :model-value="'林一'" /></label>
+      <label class="kima-demo-field">截止日期<kima-text-field label="截止日期" :model-value="'2026-12-31'" /></label>
+      <p>内容撑多高，抽屉就多高，最高到视口的 96%；超出的部分在抽屉内部滚动。松手时的速度和距离共同决定它是关掉、弹回还是吸附到下一档。</p>
+      <p>Esc、点遮罩、拖把手甩关都是关闭路径；单击把手在吸附抽屉里循环升档，末档再点即关。</p>
       <template #footer>
         <kima-button variant="text" @click="drawerBottomOpen = false">取消</kima-button>
         <kima-button @click="drawerBottomOpen = false">完成</kima-button>
@@ -696,6 +700,7 @@ const viewItems = [
       description="往上拖长高、往下拖变矮，松手吸到最近的一档；拖过最矮一档的 40% 就关闭。"
     >
       <kima-card v-for="index in 6" :key="index">第 {{ index }} 张卡片：档位换了但内容位置不变，只是看到的部分多少不同。</kima-card>
+      <p>单击把手循环升档，点到末档再点一次就关闭；120ms 内连点两次视为双击，不触发循环。</p>
       <template #footer>
         <kima-button variant="text" @click="drawerSnapOpen = false">关闭</kima-button>
       </template>

@@ -25,7 +25,10 @@ const themeMeta = {
 </script>
 
 <template>
-  <div class="kima-lab">
+  <!-- drawer-wrapper：kima-drawer 的背景缩放锚点（同 vaul data-vaul-drawer-wrapper），
+       抽屉打开时这一层缩到 (vw-26)/vw、圆角 8px、body 变黑。抽屉本身经 DialogPortal
+       挂在 body 末尾，不在这层里面，不会被一起缩放。 -->
+  <div class="kima-lab" drawer-wrapper>
     <header class="kima-lab__top">
       <div class="kima-lab__brand">
         <kima-button variant="text" @click="navigate('overview')">← 返回文档</kima-button>

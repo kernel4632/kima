@@ -27,14 +27,12 @@ placement：bottom（默认）| left | right
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from "vue";
 import {
-  DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose,
+  DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription,
 } from "reka-ui";
-import KimaIcon from "./icon.ce.vue";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useNativeSlots } from "../../utils/native-slots.js";
 import {
   VAUL_TRANSITION, VAUL_BORDER_RADIUS, VAUL_WINDOW_TOP_OFFSET, VAUL_SCROLL_LOCK_TIMEOUT,
-  VAUL_DRAG_CLASS, VAUL_CLOSE_THRESHOLD,
+  VAUL_DRAG_CLASS, VAUL_CLOSE_THRESHOLD, VAUL_DOUBLE_TAP_TIMEOUT, VAUL_LONG_HANDLE_PRESS_TIMEOUT,
 } from "../../utils/drawer-constants.js";
 import {
   isVerticalDirection, directionMultiplier, dampenValue, dragVelocity,
@@ -101,11 +99,13 @@ const snapIndex = computed(() => activeSnapIndex(props.snapPoints, localSnap.val
 function backgroundScale() {
   return (window.innerWidth - VAUL_WINDOW_TOP_OFFSET) / window.innerWidth;
 }
+let bodyRestoreTimer = null;
 function scaleBackground(open) {
   if (typeof document === "undefined") return;
   const wrapper = document.querySelector("[drawer-wrapper], [data-vaul-drawer-wrapper]");
   if (!wrapper) return;
   if (open) {
+    if (bodyRestoreTimer) { clearTimeout(bodyRestoreTimer); bodyRestoreTimer = null; }
     bodyPrevCss.background = document.body.style.background || null;
     document.body.style.background = "black";
     Object.assign(wrapper.style, {
@@ -118,10 +118,14 @@ function scaleBackground(open) {
       transform: `scale(${backgroundScale()}) translate3d(0, calc(env(safe-area-inset-top) + 14px), 0)`,
     });
   } else {
-    // vaul：等退场动画结束再还原 body 背景（assignStyle 的 cleanup 即此）
+    // vaul cleanup：等 500ms 退场动画结束再还原 body 背景
     Object.assign(wrapper.style, { borderRadius: "", overflow: "", transform: "", });
-    if (bodyPrevCss.background) document.body.style.background = bodyPrevCss.background;
-    else document.body.style.removeProperty("background");
+    if (bodyRestoreTimer) clearTimeout(bodyRestoreTimer);
+    bodyRestoreTimer = setTimeout(() => {
+      bodyRestoreTimer = null;
+      if (bodyPrevCss.background) document.body.style.background = bodyPrevCss.background;
+      else document.body.style.removeProperty("background");
+    }, 500);
   }
 }
 
@@ -309,6 +313,64 @@ function restoreScaledBackground() {
   });
 }
 
+/* ---- handle 单击循环 snap（vaul index.tsx Handle.handleStartCycle 逐行翻译）----
+ * 单击把手 = 升一档；已在末档再点 = 关闭；120ms 内二次点击 = 取消（双击豁免）；
+ * 长按 250ms = 判定为拖拽前奏，取消本次单击。无 snap 的抽屉单击不动作。 */
+let handleTapTimer = null;
+let handleLongPressTimer = null;
+let shouldCancelHandleInteraction = false;
+
+function handleCancelInteraction() {
+  if (handleLongPressTimer) { clearTimeout(handleLongPressTimer); handleLongPressTimer = null; }
+  shouldCancelHandleInteraction = false;
+}
+
+function handleCycleSnapPoints() {
+  // 拖拽中或长按已取消 = 不响应单击
+  if (isDragging.value || shouldCancelHandleInteraction) {
+    handleCancelInteraction();
+    return;
+  }
+  handleCancelInteraction();
+  if (!isSnap.value) {
+    // vaul 行 1701-1705：无 snap 且不可关（dismissible=false）时点把手才关；默认可关走拖拽/Esc。
+    if (!props.closeOnBackdrop) requestClose("handle");
+    return;
+  }
+  const lastIndex = props.snapPoints.length - 1;
+  // 末档再点 = 关闭（dismissible 时）
+  if (snapIndex.value === lastIndex) {
+    if (props.closeOnBackdrop) requestClose("handle");
+    return;
+  }
+  const next = snapIndex.value + 1;
+  snapToOffset(offsets.value[next], next);
+}
+
+function onHandleClick() {
+  // vaul handleStartCycle：双击的第二次点击取消挂起的第一次循环
+  if (shouldCancelHandleInteraction) {
+    handleCancelInteraction();
+    return;
+  }
+  if (handleTapTimer) {
+    clearTimeout(handleTapTimer);
+    handleTapTimer = null;
+    handleCancelInteraction();
+    return;
+  }
+  handleTapTimer = setTimeout(() => {
+    handleTapTimer = null;
+    handleCycleSnapPoints();
+  }, VAUL_DOUBLE_TAP_TIMEOUT);
+}
+
+function onHandlePointerDown() {
+  handleLongPressTimer = setTimeout(() => {
+    shouldCancelHandleInteraction = true;
+  }, VAUL_LONG_HANDLE_PRESS_TIMEOUT);
+}
+
 /* ---- 开合编排 ---- */
 const localOpen = ref(props.open);
 watch(() => props.open, (v) => { localOpen.value = v; });
@@ -317,6 +379,8 @@ function requestClose(reason) {
   localOpen.value = false;
   emit("update:open", false);
   emit("close", reason);
+  // vaul closeDrawer 行 508-513：退场动画结束后活动档复位到首档
+  if (isSnap.value) setTimeout(() => emitSnap(props.snapPoints[0]), 500);
   nextTick(() => { if (props.open) resetDrawer(); }); // 受控拒绝时弹回
 }
 
@@ -343,6 +407,9 @@ function onPointerDownOutside(event) {
 
 onBeforeUnmount(() => {
   if (localOpen.value) scaleBackground(false);
+  if (handleTapTimer) clearTimeout(handleTapTimer);
+  if (handleLongPressTimer) clearTimeout(handleLongPressTimer);
+  if (bodyRestoreTimer) clearTimeout(bodyRestoreTimer);
 });
 
 const dialogId = useId();
@@ -376,7 +443,9 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         @pointercancel="onRelease"
       >
         <div class="kima-drawer__panel" v-bind="{ ...attrs, title: undefined, id: undefined }">
-          <div v-if="placement === 'bottom'" class="kima-drawer__handle" aria-hidden="true">
+          <div v-if="placement === 'bottom'" class="kima-drawer__handle" aria-hidden="true"
+            @click="onHandleClick" @pointerdown="onHandlePointerDown" @pointercancel="handleCancelInteraction"
+          >
             <span class="kima-drawer__handle-bar"></span>
           </div>
           <header
@@ -389,9 +458,6 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
                 <slot name="header" />
               </div>
             </div>
-            <DialogClose class="kima-drawer__close" aria-label="关闭" @click="emit('close', 'button')">
-              <KimaIcon :icon="Cancel01Icon" :size="20" color="currentColor" />
-            </DialogClose>
           </header>
 
           <div v-if="description || $slots.default || hasNativeSlot('default')" class="kima-drawer__body">
@@ -492,10 +558,11 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
 
 .kima-drawer--bottom .kima-drawer__panel {
   /* Vaul 官方形态：底部抽屉全宽贴边（官方 demo 实测 l=0 w=vw 满宽，
-   * 圆角只在上沿）——居中限宽卡片是 M3 bottom sheet 的样式，非 vaul。 */
+   * 圆角只在上沿）——居中限宽卡片是 M3 bottom sheet 的样式，非 vaul。
+   * 官方 max-h-[96%]（实测 595/620），高度由内容自然撑。 */
   justify-self: stretch;
   align-self: end;
-  max-height: 92vh;
+  max-height: 96vh;
   border-radius: var(--kima-radius-island) var(--kima-radius-island) 0 0;
 }
 
@@ -513,25 +580,38 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   border-radius: 0 var(--kima-radius-island) var(--kima-radius-island) 0;
 }
 
-/* 拖拽把手：vaul [data-vaul-handle]（32×5 圆棒）+ 44px 命中区（hitarea）。 */
+/* 拖拽把手：官方 demo 实测 48×6 圆棒（w-12 h-1.5）+ 下缘 32px；
+ * 命中区外扩 44×44（vaul data-vaul-handle-hitarea）。
+ * 官方 vaul Handle 是独立元素，单击循环 snap；这里容器即把手，点击行为在模板上。 */
 .kima-drawer__handle {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--kima-space-2) 0 var(--kima-space-1);
+  padding: 12px 0 4px;
   cursor: grab;
   touch-action: none;
 
   &::before {
     content: "";
-    width: 36px;
-    height: 4px;
+    width: 48px;
+    height: 6px;
     border-radius: var(--kima-radius-full);
     /* 细圆棒把手豁免 squircle（shape-mode-full）。 */
     corner-shape: var(--kima-shape-mode-full);
     background: var(--kima-color-outline);
   }
+
+  /* vaul hitarea：视觉件外扩到 44×44 触摸命中（官方 data-vaul-handle-hitarea）。 */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+  }
 }
+
+.kima-drawer__handle-bar { display: none; }
 
 .kima-drawer__header {
   display: flex;
@@ -553,26 +633,6 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   margin: 0;
   font-size: var(--kima-font-size-title-medium);
   line-height: var(--kima-line-height-tight);
-}
-
-.kima-drawer__close {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--kima-radius-full);
-  /* 圆形关闭钮豁免 squircle（shape-mode-full）。 */
-  corner-shape: var(--kima-shape-mode-full);
-  color: var(--kima-color-on-surface-variant);
-  background: transparent;
-  cursor: pointer;
-
-  &:hover { background: var(--kima-color-wash-hover); }
-  &:focus-visible { outline: var(--kima-focus-ring-width) solid var(--kima-color-focus-ring); outline-offset: var(--kima-focus-ring-offset); }
 }
 
 .kima-drawer__body {
