@@ -604,6 +604,7 @@ const progressValue = ref(65);
                 <kima-button variant="tonal" @click="progressValue = Math.max(0, progressValue - 10)">减 10</kima-button>
                 <kima-button variant="tonal" @click="progressValue = Math.min(100, progressValue + 10)">加 10</kima-button>
               </div>
+              <small class="kima-gallery__caption">数值变化 260ms 平滑推进；组件自带，宿主只改 value，初值不播。</small>
             </div>
           </article>
 

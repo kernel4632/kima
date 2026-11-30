@@ -299,4 +299,58 @@ test("core smoke: entries, real click, dialog escape, select value", async ({ pa
   expect(flatten.amps.at(-1)).toBeLessThan(0.5);
   /* morph 完成前不能提前换成完成条。 */
   expect(flatten.complete.slice(0, -1).every((x) => x === false)).toBe(true);
+
+  /* 值过渡（KIMA 适配）：起止都在，量测窗口压到 300ms 内看中间帧。
+   * 初值 25% 已有宽度，改到 75% 后 120ms 必须停在两值之间——一帧到位就不是这个结果。 */
+  const valueTransition = await page.evaluate(async () => {
+    const el = document.getElementById("pg");
+    const root = el.firstElementChild;
+    const primary = () => root.querySelector(".primary");
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    el.value = 25;
+    await wait(320);
+    const hostWidth = el.getBoundingClientRect().width;
+    const start = primary().getBoundingClientRect().width;
+
+    el.value = 75;
+    await wait(120);
+    const mid = primary().getBoundingClientRect().width;
+    await wait(320);
+    const end = primary().getBoundingClientRect().width;
+
+    /* 0 → 20：节点不能重建（重建就没有插值起点），中间帧同样要在两端之间。 */
+    el.value = 0;
+    await wait(320);
+    el.value = 20;
+    await wait(110);
+    const fromZeroMid = primary()?.getBoundingClientRect().width ?? null;
+    await wait(320);
+    const fromZeroEnd = primary()?.getBoundingClientRect().width ?? null;
+
+    return { hostWidth, start, mid, end, fromZeroMid, fromZeroEnd };
+  });
+  expect(Math.round(valueTransition.start)).toBe(Math.round(valueTransition.hostWidth * 0.25));
+  expect(Math.round(valueTransition.end)).toBe(Math.round(valueTransition.hostWidth * 0.75));
+  /* 中间帧严格落在两端之间（不是 25% 也不是 75%）。 */
+  expect(valueTransition.mid).toBeGreaterThan(valueTransition.start + 1);
+  expect(valueTransition.mid).toBeLessThan(valueTransition.end - 1);
+  /* 从 0 长出来也有过渡，且终点仍是 20%。 */
+  expect(valueTransition.fromZeroMid).toBeGreaterThan(0.5);
+  expect(valueTransition.fromZeroMid).toBeLessThan(valueTransition.fromZeroEnd - 1);
+  expect(Math.round(valueTransition.fromZeroEnd)).toBe(Math.round(valueTransition.hostWidth * 0.2));
+
+  /* 初值不播：重新挂一个 value=60 的进度条，挂载后两帧内应已是 60%（不从 0 爬升）。 */
+  const mountSettled = await page.evaluate(async () => {
+    window.smoke.mount('<kima-progress id="pgm" value="60" aria-label="挂载"></kima-progress>');
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const el = document.getElementById("pgm");
+    const width = el.firstElementChild.querySelector(".primary").getBoundingClientRect().width;
+    const transitions = [...el.firstElementChild.querySelectorAll("*")]
+      .flatMap((n) => n.getAnimations())
+      .filter((a) => a.constructor.name === "CSSTransition");
+    return { width, hostWidth: el.getBoundingClientRect().width, transitions: transitions.length };
+  });
+  expect(Math.round(mountSettled.width)).toBe(Math.round(mountSettled.hostWidth * 0.6));
+  expect(mountSettled.transitions).toBe(0);
 });

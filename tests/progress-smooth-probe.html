@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- 值过渡逐帧探针台：宿主只改 value，不补任何样式。
+     用法：http://localhost:5215/tests/progress-smooth-probe.html
+     暴露 window.__probe：逐帧采样活段宽度/波形 d，验证连续性与初值不播。 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Progress 值过渡探针</title>
+    <style>
+      body { margin: 0; padding: 24px; width: 600px; font: 14px system-ui; background: #fff; }
+      kima-progress { margin-bottom: 28px; }
+    </style>
+  </head>
+  <body>
+    <kima-progress id="d" value="40" aria-label="determinate"></kima-progress>
+    <kima-progress id="b" mode="buffer" value="40" buffer-value="70" aria-label="buffer"></kima-progress>
+    <kima-progress id="w" variant="wavy" value="40" aria-label="wavy"></kima-progress>
+    <kima-progress id="i" mode="indeterminate" aria-label="indeterminate"></kima-progress>
+    <kima-progress id="q" mode="query" aria-label="query"></kima-progress>
+    <kima-progress id="r" value="40" aria-label="reduced"></kima-progress>
+    <script type="module">
+      import "/src/styles/_tokens.scss";
+      import "/src/elements.js";
+
+      const el = (id) => document.getElementById(id);
+      const root = (id) => el(id).firstElementChild;
+      /* 活段尺寸：宽高取 border box（flat/wavy 都适用）。 */
+      const box = (node) => {
+        if (!node) return null;
+        const r = node.getBoundingClientRect();
+        return { w: +r.width.toFixed(2), h: +r.height.toFixed(2), l: +r.left.toFixed(2) };
+      };
+
+      /* 每帧一条采样：rAF 时间戳 + 该帧的活段几何。 */
+      function rafSeries(cb, ms) {
+        return new Promise((resolve) => {
+          const frames = [];
+          const start = performance.now();
+          const step = () => {
+            const t = performance.now() - start;
+            frames.push(cb(t));
+            if (t >= ms) resolve(frames);
+            else requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      window.__probe = {
+        ids: ["d", "b", "w", "i", "q", "r"],
+        /* 初值不播：挂载完成后各组件身上不该有进行中的 transition。 */
+        mountAnimations: () =>
+          Object.fromEntries(
+            ["d", "b", "w", "i", "q", "r"].map((id) => {
+              const r = root(id);
+              const tracked = [...r.querySelectorAll("*"), r];
+              const anims = tracked.flatMap((n) => n.getAnimations());
+              return [id, { count: anims.length, names: anims.map((a) => a.transitionProperty || a.animationName) }];
+            }),
+          ),
+
+        primary: (id) => box(root(id).querySelector(".primary")),
+        secondary: (id) => box(root(id).querySelector(".secondary")),
+        waveD: (id) => root(id).querySelector(".wave-path")?.getAttribute("d") ?? null,
+
+        /* 单次/连续改值并逐帧采样指定组件。 */
+        async drive(id, values, gap, ms) {
+          const target = el(id);
+          const node = () => root(id).querySelector(".primary");
+          const frames = [];
+          const start = performance.now();
+          let next = 0;
+          await new Promise((resolve) => {
+            const step = () => {
+              const t = performance.now() - start;
+              /* 连点：按 gap 逐个落值，模拟宿主快速 set。 */
+              while (next < values.length && t >= next * gap) {
+                target.value = values[next];
+                next += 1;
+              }
+              frames.push({ t: +t.toFixed(1), ...box(node()), value: target.value });
+              if (t >= ms) resolve();
+              else requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          });
+          return frames;
+        },
+
+        /* 波形 d 的逐帧采样（wavy）。 */
+        async driveWave(id, values, gap, ms) {
+          const target = el(id);
+          const frames = [];
+          const start = performance.now();
+          let next = 0;
+          await new Promise((resolve) => {
+            const step = () => {
+              const t = performance.now() - start;
+              while (next < values.length && t >= next * gap) {
+                target.value = values[next];
+                next += 1;
+              }
+              const d = root(id).querySelector(".wave-path")?.getAttribute("d") ?? "";
+              frames.push({
+                t: +t.toFixed(1),
+                w: +box(root(id).querySelector(".primary")).w,
+                head: d.slice(0, 46),
+                len: d.length,
+              });
+              if (t >= ms) resolve();
+              else requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          });
+          return frames;
+        },
+
+        rafSeries,
+        box,
+        root,
+      };
+
+      /* 等一帧量测探针读完（ResizeObserver → readProbes）。 */
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.documentElement.setAttribute("data-ready", "true");
+      }));
+    </script>
+  </body>
+</html>

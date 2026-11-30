@@ -55,6 +55,11 @@ KIMA API 适配（对官方机制的包装，不改行为）：
   indeterminate：circular 官方布尔（linear 用 mode 表达，两者保持一致）
   label → aria-label（组件不画可见标签，同文本框约定）
   circular 默认插槽（官方：圆心放数值文本）照抄
+  值过渡：官方 updated() 把 --_value/% 一帧写完，KIMA 给 determinate 的活段与
+    buffer 的两段加 inline-size 过渡（260ms curve-standard），宿主只改 value 即平滑。
+    初值不播（无旧值可插值）；连点从当前帧接上（补间不重启动画）；
+    reduced-motion 由组件内的媒体查询压成 0s；indeterminate/query 类名互斥，碰不到。
+    不走 scaleX：会把 4px 圆角和 wavy 的圆帽/波形一起拉扁。
 
 实测记录（官网 matraic.github.io/m3e，Edge 139，2026-11-27）：
   线形 determinate 25%：host 4px 高；primary = 25% 宽 4px 圆角（radius=厚度/2），
@@ -810,15 +815,19 @@ const progressVars = computed(() => ({
   "--_buffer-value": `${(safeBufferValue.value / safeMax.value) * 100}%`,
 }));
 
-/* render() 逐行：waveWidth 三态（indeterminate/query 全宽；determinate 活段+3λ）。 */
+/* render() 变体：官方 waveWidth 三态（indeterminate/query 全宽；determinate 活段+3λ）。
+ * KIMA 适配（值过渡）：determinate 也按「满宽 + 3λ」生成波形，只随容器宽变化，不随 value 变。
+ * 值减小时 primary 宽度还在从旧值收到新值，路径若立刻缩到「新活段+3λ」，右缘会先跳回去。
+ * 波形只由 x 决定（λ/波幅/相位都不随总宽变），可见范围由 primary 的宽度裁切；
+ * 多出的 λ 余量照旧保证活段右端一直有波形（svg 左移 λ 后局部覆盖到 宽+2λ）。
+ * 代价是 determinate 的路径多画几段 Q（550px ≈ 28 段），一帧一次，可忽略。 */
 function linearWave() {
   if (variant.value !== "wavy" || measured.value.strokeWidth <= 0 || measured.value.wavelength <= 0) return null;
 
-  const activeWidth = (clampedValue.value / safeMax.value) * measured.value.width;
   const waveWidth =
     linearMode.value === "indeterminate" || linearMode.value === "query"
       ? measured.value.width
-      : activeWidth + measured.value.wavelength * 3;
+      : measured.value.width + measured.value.wavelength * 3;
   const amplitude = wavyAmplitude.value ?? targetAmplitude();
 
   return linearWavyPath({
@@ -948,7 +957,10 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     <!-- ============ 线形（官方 LinearProgressIndicatorElement render 同构）============ -->
     <div v-if="!isCircular" class="progress" aria-hidden="true" :style="progressVars">
       <div v-if="!linearWave()" class="track"></div>
-      <template v-if="showPrimary">
+      <!-- determinate/buffer 的活段常驻：gap 与 stop 仍按官方「value>0 才出现」，
+       * 但活段本身不能被 v-if 摘掉——0 → 20 时节点重建就没有插值起点，会瞬跳。
+       * indeterminate/query 沿用官方 v-if 语义（那里是 keyframes 接管，不参与过渡）。 -->
+      <template v-if="isDeterminateLike || showPrimary">
         <div class="primary">
           <!-- 官方：跳到 100% 要等 morph 完成（amplitude 归零）才换完成条。 -->
           <template v-if="linearWave() && isDeterminateLike">
@@ -972,7 +984,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
           </template>
           <div v-if="linearWave() && isDeterminateLike && safeMax > 0 && clampedValue >= safeMax && wavyAmplitude.value === 0" class="complete"></div>
         </div>
-        <div v-if="isDeterminateLike" class="gap"></div>
+        <div v-if="isDeterminateLike && clampedValue > 0" class="gap"></div>
       </template>
       <div v-if="showSecondary" class="secondary"></div>
       <div v-if="linearMode === 'buffer' && safeBufferValue > 0" class="gap"></div>
@@ -1280,8 +1292,35 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 }
 .kima-progress--linear.kima-progress--determinate .primary,
 .kima-progress--linear.kima-progress--buffer .primary {
-  width: var(--_value, 0px);
+  inline-size: var(--_value, 0px);
   flex: none;
+}
+
+/* ---- 值过渡（KIMA 适配，官方无此规则）----
+ * 官方 updated() 直接把 --_value 写成新百分比，条宽一帧到位。KIMA 让宿主只改 value
+ * 就得到平滑推进：过渡挂在活段自己的尺寸上，不靠宿主补样式。
+ *
+ * 为什么是尺寸过渡不是 transform: scaleX——条上两样东西不能被一起拉扁：
+ * 圆角（radius 4px，scaleX 0.2 会把 4px 角压成 0.8px 的椭圆）和 wavy 的波形与
+ * 端点圆帽（stroke-linecap round 随 scaleX 变椭圆，波峰谷被横向压缩，相位错位）。
+ * 尺寸过渡走 layout，但活段这一行只有 primary/gap/secondary/stop 三四个 flex 项，
+ * 一次只有一个数值变，代价可接受；换来造型零失真。
+ *
+ * 时长/曲线：260ms + curve-standard(0.2,0,0,1)。步进式数值（下载字节、连点 ±10）
+ * 落在减速尾段更久，读数追上时条还没完全立住，观感是「滑过去」而不是「弹到位」；
+ * 180ms 在 100→20 的大跨度上偏急，320ms 让小步进发黏。
+ * 补间而非重启动画：连续改 value 时浏览器从当前计算宽接着走，天然「从当前帧接上、
+ * 不排队」。
+ *
+ * 初值不播：--_value 首帧就是目标值，CSS transition 只认「值变化」，挂载时没有旧值
+ * 可插值，不会出现全场进度条从 0 爬升。
+ * reduced-motion 由 _tokens.scss 的全局规则压成 0s（.kima- 前缀命中）。
+ * indeterminate / query 不接这条：它们的主段是绝对定位 + keyframes，类名互斥，
+ * 这里的过渡碰不到它们。 */
+.kima-progress--linear.kima-progress--determinate .primary,
+.kima-progress--linear.kima-progress--buffer .primary,
+.kima-progress--linear.kima-progress--buffer .secondary {
+  transition: inline-size var(--kima-duration-plate, 260ms) var(--kima-curve-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 .kima-progress--linear.kima-progress--determinate .gap,
 .kima-progress--linear.kima-progress--buffer .gap {
@@ -1328,7 +1367,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   }
 }
 .kima-progress--linear.kima-progress--buffer .secondary {
-  width: var(--_buffer-value, 0px);
+  inline-size: var(--_buffer-value, 0px);
   flex: none;
 }
 
@@ -1696,6 +1735,13 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate mask .secondary,
   .kima-progress--linear.kima-progress--wavy.kima-progress--query mask .secondary {
     width: 0;
+  }
+
+  /* 值过渡直接到位（全局 [class^="kima-"] 规则管不到 M3E 原生内层类名）。 */
+  .kima-progress--linear.kima-progress--determinate .primary,
+  .kima-progress--linear.kima-progress--buffer .primary,
+  .kima-progress--linear.kima-progress--buffer .secondary {
+    transition-duration: 0s;
   }
 }
 </style>
