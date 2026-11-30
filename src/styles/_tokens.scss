@@ -276,6 +276,15 @@
    * 全库铺开等试点验收后再说。 */
   --kima-shape-mode: superellipse(2);
 
+/* 全库角形状一次铺：corner-shape 非继承属性（initial = superellipse(1) 即 round），
+ * 逐组件声明会留遗漏面（宿主改类名、内部新元素都会脱保）；属性选择器按 kima- 前缀
+ * 一次命中所有宿主与内部元素——任何 kima 元素天生走当前形状决策，新组件零配置自动生效。
+ * 不支持的浏览器忽略整条（border-radius 语义不变），无兜底（用户裁决：回落圆角即可）。 */
+[class^="kima-"],
+[class*=" kima-"] {
+  corner-shape: var(--kima-shape-mode);
+}
+
   /* ---- 描边与焦点 ----
    * 官方焦点环：宽 2px、offset 2px（--grok-focus-ring-width / -offset）。 */
   --kima-outline-width: 1px;
