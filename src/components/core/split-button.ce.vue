@@ -121,25 +121,26 @@ function selectItem(item) {
   @include kima-disabled;
 }
 
-/* 主段：外端全圆，内端官方 extraSmall(4)；hover 展到 medium(12)。 */
+/* 主段：外端胶囊（用户裁决；M3E 官方 lead 20px 在 40px 高上即饱和圆角，full 视觉等价），
+   内端官方 extraSmall(4) 发丝缝。 */
 .kima-split-button__main {
   @extend %split-skin;
 
   padding: 0 var(--kima-space-4);
-  border-radius: var(--kima-radius-lg) var(--kima-radius-xs) var(--kima-radius-xs) var(--kima-radius-lg);
+  border-radius: var(--kima-radius-full) var(--kima-radius-xs) var(--kima-radius-xs) var(--kima-radius-full);
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
 }
 
-/* 尾段：正方图标钮，内端 4 外端全圆；hover 内角同展。 */
+/* 尾段：正方图标钮，内端 4，外端胶囊同主段。 */
 .kima-split-button__trail {
   @extend %split-skin;
 
   flex: none;
   width: var(--kima-space-6);
   padding: 0 var(--kima-space-2);
-  border-radius: var(--kima-radius-xs) var(--kima-radius-lg) var(--kima-radius-lg) var(--kima-radius-xs);
+  border-radius: var(--kima-radius-xs) var(--kima-radius-full) var(--kima-radius-full) var(--kima-radius-xs);
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
