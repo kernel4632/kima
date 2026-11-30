@@ -4,9 +4,7 @@
  */
 import { defineKimaElements } from "./utils/register-elements.js";
 
-import KimaAvatar from "./components/display/avatar.ce.vue";
 import KimaBadge from "./components/core/badge.ce.vue";
-import KimaBottomNav from "./components/navigation/bottom-nav.ce.vue";
 import KimaBox from "./components/containment/box.ce.vue";
 import KimaBreadcrumb from "./components/navigation/breadcrumb.ce.vue";
 import KimaBreadcrumbItem from "./components/navigation/breadcrumb-item.ce.vue";
@@ -32,7 +30,7 @@ import KimaLoadingIndicator from "./components/core/loading-indicator.ce.vue";
 import KimaMap from "./components/display/map.ce.vue";
 import KimaMenu from "./components/core/menu.ce.vue";
 import KimaMorphField from "./components/core/morph-field.ce.vue";
-import KimaNavRail from "./components/navigation/nav-rail.ce.vue";
+import KimaNavItem from "./components/navigation/nav-item.ce.vue";
 import KimaPopover from "./components/interaction/popover.ce.vue";
 import KimaProgress from "./components/core/progress.ce.vue";
 import KimaRadioGroup from "./components/input/radio-group.ce.vue";
@@ -41,7 +39,6 @@ import KimaShape from "./components/core/shape.ce.vue";
 import KimaSkeleton from "./components/display/skeleton.ce.vue";
 import KimaSlider from "./components/core/slider.ce.vue";
 import KimaSnackbar from "./components/containment/snackbar.ce.vue";
-import KimaSpinner from "./components/display/spinner.ce.vue";
 import KimaSplitButton from "./components/core/split-button.ce.vue";
 import KimaSwitch from "./components/core/switch.ce.vue";
 import KimaTable from "./components/data/table.ce.vue";
@@ -49,15 +46,12 @@ import KimaTabs from "./components/core/tabs.ce.vue";
 import KimaTextField from "./components/core/text-field.ce.vue";
 import KimaTextarea from "./components/input/textarea.ce.vue";
 import KimaTimePicker from "./components/advanced-input/time-picker.ce.vue";
-import KimaToolbar from "./components/navigation/toolbar.ce.vue";
 import KimaTooltip from "./components/core/tooltip.ce.vue";
 import KimaTree from "./components/core/tree.ce.vue";
 import KimaTypography from "./components/foundation/typography.ce.vue";
 
 export const elements = defineKimaElements({
-  "avatar": KimaAvatar,
   "badge": KimaBadge,
-  "bottom-nav": KimaBottomNav,
   "box": KimaBox,
   "breadcrumb": KimaBreadcrumb,
   "breadcrumb-item": KimaBreadcrumbItem,
@@ -83,7 +77,7 @@ export const elements = defineKimaElements({
   "map": KimaMap,
   "menu": KimaMenu,
   "morph-field": KimaMorphField,
-  "nav-rail": KimaNavRail,
+  "nav-item": KimaNavItem,
   "popover": KimaPopover,
   "progress": KimaProgress,
   "radio-group": KimaRadioGroup,
@@ -92,7 +86,6 @@ export const elements = defineKimaElements({
   "skeleton": KimaSkeleton,
   "slider": KimaSlider,
   "snackbar": KimaSnackbar,
-  "spinner": KimaSpinner,
   "split-button": KimaSplitButton,
   "switch": KimaSwitch,
   "table": KimaTable,
@@ -100,7 +93,6 @@ export const elements = defineKimaElements({
   "text-field": KimaTextField,
   "textarea": KimaTextarea,
   "time-picker": KimaTimePicker,
-  "toolbar": KimaToolbar,
   "tooltip": KimaTooltip,
   "tree": KimaTree,
   "typography": KimaTypography,

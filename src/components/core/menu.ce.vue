@@ -20,6 +20,12 @@ const { checked, check } = useMenuChecks(props, emit);
 const trigger = ref(null); const searchInput = ref(null); const query = ref('');
 useRipple(trigger);
 const menuId = `kima-menu-${useId()}`; const position = usePlacement(props);
+/* 弹层与锚点间距：官方 M3E menu = floating-ui offset(4)（menu.js positionAnchor
+ * 顶级菜单 offset: 4，子菜单 undefined 贴边），kima 全组默认 sideOffset 8。
+ * 用户实测 8px 仍贴脸（bounce-open 自锚点生长会放大贴近感），Chip 位承担
+ * Actions 组 chip 职责，主轴 gap 放宽 4px 到 12（space-1 叠加，推导——
+ * 官方 4px 反而更近，与观感诉求相反，此值高于官方，证据与理由如上）。 */
+const menuPosition = computed(() => ({ ...position.value, sideOffset: position.value.sideOffset + 4 }));
 const selectedItem = computed(() => flattenChoices(props.items).find((item) => Object.is(item.value, localValue.value)) || null);
 const iconTrigger = computed(() => props.iconOnly || props.variant === 'icon');
 const triggerIcon = computed(() => props.icon || MoreHorizontalIcon);
@@ -87,7 +93,7 @@ watch(localOpen, (open) => {
         node.removeEventListener('transitionend', done);
       };
       node.addEventListener('transitionend', done);
-      setTimeout(done, 140); // 官方退场 100ms，+40ms 兜底
+      setTimeout(done, 190); // 官方退场 100ms + opacity 后置 50ms，+40ms 兜底
     });
   }
 });
@@ -104,7 +110,7 @@ watch(localOpen, (open) => {
            进退场类由 script 里的 localOpen watcher 手动挂（Vue <Transition> 的类
            在 Reka Portal + force-mount 组合下不生效——实测 enter-active 从未
            出现，而手动挂类后 animationName 立即恢复）。 -->
-      <DropdownMenuContent v-if="localOpen && !disabled || leaving" :id="menuId" force-mount v-bind="position" as-child>
+      <DropdownMenuContent v-if="localOpen && !disabled || leaving" :id="menuId" force-mount v-bind="menuPosition" as-child>
         <div
           class="kima-menu__popup"
           :aria-label="label"

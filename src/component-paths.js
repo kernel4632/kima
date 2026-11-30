@@ -2,9 +2,7 @@
  * Public slug to grouped source path, for tests and tooling.
  */
 export const componentPaths = {
-  "avatar": "/src/components/display/avatar.ce.vue",
   "badge": "/src/components/core/badge.ce.vue",
-  "bottom-nav": "/src/components/navigation/bottom-nav.ce.vue",
   "box": "/src/components/containment/box.ce.vue",
   "breadcrumb": "/src/components/navigation/breadcrumb.ce.vue",
   "breadcrumb-item": "/src/components/navigation/breadcrumb-item.ce.vue",
@@ -30,7 +28,7 @@ export const componentPaths = {
   "map": "/src/components/display/map.ce.vue",
   "menu": "/src/components/core/menu.ce.vue",
   "morph-field": "/src/components/core/morph-field.ce.vue",
-  "nav-rail": "/src/components/navigation/nav-rail.ce.vue",
+  "nav-item": "/src/components/navigation/nav-item.ce.vue",
   "popover": "/src/components/interaction/popover.ce.vue",
   "progress": "/src/components/core/progress.ce.vue",
   "radio-group": "/src/components/input/radio-group.ce.vue",
@@ -39,7 +37,6 @@ export const componentPaths = {
   "skeleton": "/src/components/display/skeleton.ce.vue",
   "slider": "/src/components/core/slider.ce.vue",
   "snackbar": "/src/components/containment/snackbar.ce.vue",
-  "spinner": "/src/components/display/spinner.ce.vue",
   "split-button": "/src/components/core/split-button.ce.vue",
   "switch": "/src/components/core/switch.ce.vue",
   "table": "/src/components/data/table.ce.vue",
@@ -47,7 +44,6 @@ export const componentPaths = {
   "text-field": "/src/components/core/text-field.ce.vue",
   "textarea": "/src/components/input/textarea.ce.vue",
   "time-picker": "/src/components/advanced-input/time-picker.ce.vue",
-  "toolbar": "/src/components/navigation/toolbar.ce.vue",
   "tooltip": "/src/components/core/tooltip.ce.vue",
   "tree": "/src/components/core/tree.ce.vue",
   "typography": "/src/components/foundation/typography.ce.vue"

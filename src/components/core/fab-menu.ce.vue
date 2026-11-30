@@ -4,12 +4,15 @@
      条目间 4px（--m3e-fab-menu-spacing space50）；
      展开方向：条目向上堆叠（viewportMargin 8 / menuOffset 8）；
      错峰：staggerDelays 按弹簧衰减错开条目出现时间。
+     布局（FabMenuElement.ts:159 官方同构）：条目层绝对定位叠在触发钮上方，
+     不占文档流——容器尺寸展开前后不变，触发钮纹丝不动，瞬移从结构上消失。
      调用示例：<kima-fab-menu v-model:open="open" label="操作" :items="items" /> -->
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
 import { useRipple } from "../../utils/ripple.js";
+import { dismissInteraction } from "../../utils/interaction.js";
 
 const props = defineProps({
   // M3E FabMenuVariant: primary | secondary | tertiary。
@@ -46,14 +49,39 @@ function selectItem(item) {
   open.value = false;
   emit("select", item.value);
 }
+
+/* Esc 关闭 + 外点关闭。菜单开着时 Esc 在 window 捕获层接住并
+ * preventDefault（官方 dismissInteraction：阻止浏览器同时取消外层原生 dialog）；
+ * 外点判定用 composedPath 包含关系，自定义元素/Shadow DOM 下不误伤。 */
+function onGlobalKeydown(event) {
+  if (open.value && event.key === "Escape") dismissInteraction(event, () => { open.value = false; });
+}
+
+function onGlobalPointerdown(event) {
+  if (!open.value || event.composedPath().includes(root.value)) return;
+  open.value = false;
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onGlobalKeydown, true);
+  window.addEventListener("pointerdown", onGlobalPointerdown, true);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", onGlobalKeydown, true);
+  window.removeEventListener("pointerdown", onGlobalPointerdown, true);
+});
+
+watch(() => props.disabled, (value) => { if (value) open.value = false; });
 </script>
 
 <template>
-  <div class="kima-fab-menu" :class="[`kima-fab-menu--${menuVariant}`, { 'kima-fab-menu--open': open }]">
-    <TransitionGroup name="kima-fab-menu-item">
+  <div ref="root" class="kima-fab-menu" :class="[`kima-fab-menu--${menuVariant}`, { 'kima-fab-menu--open': open }]">
+    <!-- 官方同构（FabMenuElement.ts:159）：条目层绝对定位叠在触发钮上方，
+         不占文档流——容器尺寸展开前后不变，触发钮位置恒定。
+         本 demo 视觉居中对齐 trigger（官方是 top-end，这里取居中）。 -->
+    <TransitionGroup name="kima-fab-menu-item" tag="div" class="kima-fab-menu__items">
       <button
-        v-for="(item, index) in items"
-        v-show="open"
+        v-for="(item, index) in (open ? items : [])"
         :key="item.value"
         class="kima-fab-menu__item"
         :class="{ 'kima-fab-menu__item--disabled': item.disabled }"
@@ -66,7 +94,6 @@ function selectItem(item) {
       </button>
     </TransitionGroup>
     <button
-      ref="root"
       class="kima-fab-menu__trigger"
       :aria-expanded="open"
       aria-haspopup="menu"
@@ -83,10 +110,30 @@ function selectItem(item) {
 @use "../../styles/mixins" as *;
 
 .kima-fab-menu {
+  /* 容器只含触发钮的占地：尺寸不随展开变，触发钮纹丝不动。 */
+  display: inline-flex;
+  position: relative;
+}
+
+/* 条目层：绝对定位叠在触发钮上方（官方 FabMenuElement.ts:159
+ * position: absolute + positionAnchor top-end 的居中变体），
+ * 不占文档流——展开/收起全程零布局位移。列容器倒序堆叠：
+ * 第一个条目贴 trigger 顶，后续依次向上。 */
+.kima-fab-menu__items {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   gap: var(--kima-space-1);
+  margin-bottom: var(--kima-space-1);
+  pointer-events: none;
+}
+
+.kima-fab-menu__items > * {
+  pointer-events: auto;
 }
 
 /* 触发钮：FAB medium 档 56px。 */
@@ -162,6 +209,7 @@ function selectItem(item) {
 .kima-fab-menu-item-enter-from,
 .kima-fab-menu-item-leave-to {
   opacity: 0;
+  /* 从 trigger 上方浮出：起点压回 trigger 位置、微缩。 */
   transform: translateY(12px) scale(0.8);
 }
 </style>

@@ -5,18 +5,15 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   Add01Icon,
   AiChat02Icon,
-  ArchiveIcon,
   Attachment01Icon,
   FavouriteIcon,
   Folder01Icon,
   HeartIcon,
   Home01Icon,
   Image01Icon,
-  Mail01Icon,
   MoreHorizontalIcon,
   PaintBoardIcon,
   Search01Icon,
-  SentIcon,
   Settings01Icon,
   Settings02Icon,
   SparklesIcon,
@@ -27,7 +24,6 @@ import {
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
 import {
-  KimaAvatar,
   KimaBadge,
   KimaBreadcrumb,
   KimaBreadcrumbItem,
@@ -51,7 +47,7 @@ import {
   KimaSelect,
   KimaShape,
   KimaSkeleton,
-  KimaSpinner,
+
   KimaSlider,
   KimaSwitch,
   KimaTable,
@@ -65,9 +61,8 @@ import {
   KimaExtendedFab,
   KimaSplitButton,
   KimaFabMenu,
-  KimaBottomNav,
-  KimaNavRail,
-  KimaToolbar,
+  KimaNavItem,
+
   KimaListItem,
   KimaBox,
   KimaSnackbar,
@@ -107,13 +102,6 @@ const splitMenuItems = [
 ];
 // 形变搜索框。
 const morphQuery = ref("");
-// squircle 演示档位。
-const shapeModeDemo = ref("superellipse(1)");
-const shapeModes = [
-  { value: "round", label: "round（现状）" },
-  { value: "superellipse(1)", label: "superellipse(1)（token 现值）" },
-  { value: "superellipse(2)", label: "superellipse(2)（squircle 预览）" },
-];
 const shapeNames = [
   "4-leaf-clover", "4-sided-cookie", "6-sided-cookie", "7-sided-cookie", "8-leaf-clover",
   "9-sided-cookie", "12-sided-cookie", "arch", "arrow", "boom", "bun", "burst", "circle",
@@ -143,21 +131,18 @@ const tabItems = [
   { value: "usage", label: "用法" },
   { value: "api", label: "API" },
 ];
-const bottomNavValue = ref("home");
-const bottomNavItems = [
+// Nav Item 演示：宿主自己管一组选中归属；showLabel 切换演示文字收放。
+const navItemValue = ref("home");
+const navItems = [
   { value: "home", label: "首页", icon: Home01Icon },
   { value: "search", label: "搜索", icon: Search01Icon },
   { value: "favorite", label: "收藏", icon: FavouriteIcon },
   { value: "profile", label: "我的", icon: UserCircleIcon },
 ];
-const navRailValue = ref("inbox");
-const navRailItems = [
-  { value: "inbox", label: "收件箱", icon: Mail01Icon },
-  { value: "sent", label: "已发送", icon: SentIcon },
-  { value: "draft", label: "草稿", icon: ArchiveIcon },
-  { value: "archive", label: "归档", icon: ArchiveIcon },
-];
-const navRailExpanded = ref(false);
+const navItemShowLabel = ref(true);
+function selectNavItem(value) {
+  navItemValue.value = value;
+}
 const toolbarValue = ref("bold");
 const toolbarItems = [
   { value: "bold", label: "加粗", icon: TextBoldIcon },
@@ -365,12 +350,6 @@ const progressValue = ref(65);
             <header><kima-typography type="heading" :level="3" size="title-medium">Search Bar 搜索栏（Morph Field）</kima-typography><kima-typography type="caption">M3E searchBar 位：k390 弹簧生长 + 错峰 delay（flclash 时序）。</kima-typography></header>
             <div class="kima-gallery__stack">
               <div class="kima-gallery__row">
-                <label v-for="mode in shapeModes" :key="mode.value" class="kima-squircle-option">
-                  <input v-model="shapeModeDemo" type="radio" :value="mode.value" name="shape-mode-demo" />
-                  <span>{{ mode.label }}</span>
-                </label>
-              </div>
-              <div class="kima-gallery__row" :style="{ '--kima-shape-mode': shapeModeDemo }">
                 <kima-morph-field v-model="morphQuery" placeholder="搜索…" label="搜索" />
                 <kima-typography type="caption">morph：k390 弹簧生长 + 错峰 delay，组件化后一行标签即用。</kima-typography>
               </div>
@@ -379,19 +358,26 @@ const progressValue = ref(65);
         </section>
 
         <!-- ============ 导航 Navigation ============ -->
-        <section v-show="visible('navigation', 'bottom-nav', 'nav-rail', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link')" id="section-navigation" class="kima-gallery__section">
+        <section v-show="visible('navigation', 'nav-item', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link')" id="section-navigation" class="kima-gallery__section">
           <kima-typography type="heading" :level="2" size="headline-small">导航 Navigation</kima-typography>
 
-          <kima-card v-show="visible('bottom-nav', '底部导航栏')" class="kima-gallery__demo">
-            <header><kima-typography type="heading" :level="3" size="title-medium">Bottom Nav 底部导航栏</kima-typography><kima-typography type="caption">M3E：条高 64，选中项胶囊指示 56×32，图标 24。当前：{{ bottomNavValue }}</kima-typography></header>
-            <kima-bottom-nav v-model="bottomNavValue" :items="bottomNavItems" />
-          </kima-card>
-
-          <kima-card v-show="visible('nav-rail', '侧导航栏')" class="kima-gallery__demo">
-            <header><kima-typography type="heading" :level="3" size="title-medium">Nav Rail 侧导航栏</kima-typography><kima-typography type="caption">M3E：折叠 96px / 展开 220px；条目竖排 56×32 指示。当前：{{ navRailValue }}</kima-typography></header>
-            <div class="kima-gallery__row kima-nav-rail-stage">
-              <kima-button variant="tonal" @click="navRailExpanded = !navRailExpanded">{{ navRailExpanded ? '折叠' : '展开' }}</kima-button>
-              <kima-nav-rail v-model="navRailValue" v-model:expanded="navRailExpanded" :items="navRailItems" />
+          <kima-card v-show="visible('nav-item', '导航项')" class="kima-gallery__demo">
+            <header><kima-typography type="heading" :level="3" size="title-medium">Nav Item 导航项胶囊</kima-typography><kima-typography type="caption">图标+文字药丸钮，选中态 accent-secondary 药丸；showLabel 切换看文字收放。当前：{{ navItemValue }}</kima-typography></header>
+            <div class="kima-gallery__stack">
+              <div class="kima-gallery__row">
+                <kima-button variant="tonal" @click="navItemShowLabel = !navItemShowLabel">{{ navItemShowLabel ? '只显图标' : '图标+文字' }}</kima-button>
+              </div>
+              <div class="kima-gallery__row">
+                <kima-nav-item
+                  v-for="item in navItems"
+                  :key="item.value"
+                  :icon="item.icon"
+                  :label="item.label"
+                  :active="navItemValue === item.value"
+                  :show-label="navItemShowLabel"
+                  @click="selectNavItem(item.value)"
+                />
+              </div>
             </div>
           </kima-card>
 
@@ -436,7 +422,7 @@ const progressValue = ref(65);
         </section>
 
         <!-- ============ 容器 Containment ============ -->
-        <section v-show="visible('containment', 'card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'avatar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
+        <section v-show="visible('containment', 'card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
           <kima-typography type="heading" :level="2" size="headline-small">容器 Containment</kima-typography>
 
           <kima-card v-show="visible('card', '卡片')" class="kima-gallery__demo">
@@ -500,15 +486,6 @@ const progressValue = ref(65);
               <kima-button @click="showSnackbar">显示提示条</kima-button>
             </div>
             <kima-snackbar v-model:open="snackbarOpen" action="撤销" dismissible :duration="3000" @action="handleSnackbarAction">文件已保存</kima-snackbar>
-          </kima-card>
-
-          <kima-card v-show="visible('avatar', '头像')" class="kima-gallery__demo">
-            <header><kima-typography type="heading" :level="3" size="title-medium">Avatar 头像</kima-typography><kima-typography type="caption">文字首字与图片占位。</kima-typography></header>
-            <div class="kima-gallery__row">
-              <kima-avatar name="林青" />
-              <kima-avatar name="陈禾" size="small" />
-              <kima-avatar name="Alex" size="large" />
-            </div>
           </kima-card>
 
           <kima-card v-show="visible('badge', '徽章')" class="kima-gallery__demo">
@@ -747,15 +724,6 @@ const progressValue = ref(65);
               <kima-progress mode="circular" variant="wavy" indeterminate label="波动加载" />
             </div>
           </kima-card>
-
-          <kima-card v-show="visible('spinner', '加载指示')" class="kima-gallery__demo">
-            <header><kima-typography type="heading" :level="3" size="title-medium">Spinner 加载指示</kima-typography><kima-typography type="caption">独立加载动画。</kima-typography></header>
-            <div class="kima-gallery__row">
-              <kima-spinner label="加载中" />
-              <kima-spinner size="small" label="小号" />
-              <kima-spinner size="large" label="大号" />
-            </div>
-          </kima-card>
         </section>
 
       </div>
@@ -805,22 +773,10 @@ const progressValue = ref(65);
 <style scoped lang="scss">
 .kima-demo-field { display: grid; gap: var(--kima-space-1); }
 
-.kima-squircle-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--kima-space-1);
-  cursor: pointer;
-}
-
 /* FAB 菜单向上展开：给宿主留出弹层空间。 */
 .kima-gallery__row--anchored {
   align-items: flex-end;
   min-height: 260px;
-}
-
-.kima-nav-rail-stage {
-  align-items: stretch;
-  min-height: 280px;
 }
 
 .kima-list-stack {

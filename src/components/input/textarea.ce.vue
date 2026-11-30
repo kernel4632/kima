@@ -105,11 +105,15 @@ defineExpose({ focus: () => input.value?.focus() });
   font-size: var(--kima-font-size-chrome);
   font-weight: var(--kima-font-weight-semi-bold);
   &[aria-disabled="true"] { opacity: var(--kima-opacity-disabled); }
-  &__surface { @include kima-field-skin; display: flex; align-items: flex-start; }
+  /* 与 text-field 同构：皮肤只画框和底，内边距由内部件自己持有——
+   * surface 归零，textarea 只留左右 20（与官方 input padding-x 同值），
+   * 上下由内容行高自然撑起。此前 surface 12/20 + textarea 12/20 双层叠加，
+   * 视觉留白 24/40，是「填充太多」的直接来源。 */
+  &__surface { @include kima-field-skin; padding: 0; display: flex; align-items: stretch; }
   textarea { box-sizing: border-box;
   min-width: 0;
   min-height: var(--kima-field-height);
-  padding: var(--kima-space-3) var(--kima-field-padding);
+  padding: 0 var(--kima-field-padding);
   border: 0;
   outline: 0;
   border-radius: inherit;

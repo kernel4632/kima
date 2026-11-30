@@ -315,8 +315,10 @@ defineExpose({ setSeparator });
 /* 官方 ::slotted([slot=icon])：font-size 20px、flex none（::slotted 需 :deep）。 */
 .kima-breadcrumb-item-button__icon {
   font-size: var(--kima-breadcrumb-item-icon-size, 20px);
-  display: inline-flex;
-  flex: none;
+  /* 官方 <slot> 走 UA 样式 display: contents：空槽不生成盒子，也就不会吃一份 column-gap。
+   * KIMA 的 span 若是真盒子，空槽（icon-only 与纯文字项）会白占 0px + 8px gap，
+   * 把内容整体推偏。contents 让 span 退出布局，font-size 仍沿 DOM 继承给图标。 */
+  display: contents;
 }
 :deep(.kima-breadcrumb-item-button__icon > *) {
   font-size: inherit !important;

@@ -7,7 +7,7 @@ import { renderToString } from "vue/server-renderer";
 
 const slugs = [
   "fab", "extended-fab", "split-button", "fab-menu",
-  "bottom-nav", "nav-rail", "toolbar",
+  "nav-item",
   "list-item", "box", "snackbar",
   "time-picker", "image", "carousel", "camera", "map",
 ];

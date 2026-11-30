@@ -26,9 +26,7 @@
  */
 export const componentTiers = {
   core: [
-    "avatar",
     "badge",
-    "bottom-nav",
     "box",
     "breadcrumb",
     "breadcrumb-item",
@@ -54,7 +52,7 @@ export const componentTiers = {
     "map",
     "menu",
     "morph-field",
-    "nav-rail",
+    "nav-item",
     "popover",
     "progress",
     "radio-group",
@@ -63,7 +61,6 @@ export const componentTiers = {
     "skeleton",
     "slider",
     "snackbar",
-    "spinner",
     "split-button",
     "switch",
     "table",
@@ -71,7 +68,6 @@ export const componentTiers = {
     "text-field",
     "textarea",
     "time-picker",
-    "toolbar",
     "tooltip",
     "tree",
     "typography",

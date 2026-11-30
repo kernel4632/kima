@@ -16,6 +16,40 @@ import { computed, getCurrentInstance, shallowRef, useAttrs, useHost, watch } fr
 import { TreeRoot, TreeItem } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { collapseTransition, presenceTransition } from "../../utils/motion.js";
+
+/* 展开/收起动效：Reka 交出的是展平节点表，子级是同级兄弟行，展开收起就是行的增减。
+ * 每行直接复用库内 collapseTransition（高度 0 到自然高 + 淡入淡出，collapsible 同款）；
+ * 展开时同一批进场行再叠一层等差错峰（40ms，fab-menu 同档，最多 8 档封顶），
+ * 收起不错峰、整批一起收。reduced-motion 由 collapseTransition 内部判定（时长归零直接 done）。 */
+const STAGGER_CAP = 8;
+const ENTERING = "kima-tree__branch--entering";
+let enterIndex = 0;
+let enterIndexResetQueued = false;
+const rowTransition = {
+  onBeforeEnter(element) {
+    presenceTransition.onBeforeEnter(element);
+    element.style.setProperty("--kima-tree-stagger", String(Math.min(enterIndex++, STAGGER_CAP)));
+    element.classList.add(ENTERING);
+    if (!enterIndexResetQueued) {
+      enterIndexResetQueued = true;
+      queueMicrotask(() => { enterIndex = 0; enterIndexResetQueued = false; });
+    }
+  },
+  onEnter(element, done) {
+    collapseTransition.onEnter(element, () => { element.classList.remove(ENTERING); done(); });
+  },
+  onEnterCancelled(element) {
+    collapseTransition.onEnterCancelled(element);
+    element.classList.remove(ENTERING);
+  },
+  onBeforeLeave: presenceTransition.onBeforeLeave,
+  onLeave: collapseTransition.onLeave,
+  onLeaveCancelled(element) {
+    collapseTransition.onLeaveCancelled(element);
+    presenceTransition.onBeforeEnter(element);
+  },
+};
 
 defineOptions({ inheritAttrs: false });
 
@@ -100,7 +134,10 @@ function selectItem(entry) {
     >
       <div class="kima-tree__group">
         <!-- Reka 把"当前展开状态下的平铺节点表"给到 slot（flattenItems），
-             逐项渲染 TreeItem 即可——展开/收起由键盘或 handleToggle 驱动，列表自动增减。 -->
+             逐项渲染 TreeItem 即可——展开/收起由键盘或 handleToggle 驱动，列表自动增减。
+             TransitionGroup 只接管进场/退场（行内高度+淡入淡出，错峰 delay 由
+             rowTransition 注入）；move 类被显式丢弃，兄弟行不位移动画。 -->
+        <TransitionGroup tag="div" :css="false" v-bind="rowTransition">
         <TreeItem
           v-for="entry in flattenItems"
           :key="getKey(entry.value)"
@@ -140,6 +177,7 @@ function selectItem(entry) {
             </span>
           </div>
         </TreeItem>
+        </TransitionGroup>
       </div>
     </TreeRoot>
     <div v-if="!items.length" class="kima-tree__empty" role="status">
@@ -178,6 +216,25 @@ function selectItem(entry) {
   min-width: 0;
 }
 
+/* 进场错峰（展开时新增行按序浮现，fab-menu 40ms 等差同档）：
+ * delay 只加给 opacity/translate 的进场层，collapseTransition 的高度
+ * 生长照常零延迟进行——高度是叙事，透明度是强调。 */
+.kima-tree__branch--entering {
+  animation: kima-tree-row-in var(--kima-duration-base) var(--kima-curve-standard) calc(var(--kima-tree-stagger, 0) * 40ms) backwards;
+}
+
+@keyframes kima-tree-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+  /* 拼装收尾：树文件已核对（TransitionGroup 内嵌于 .kima-tree__group，缩进不齐但结构正确）。 */
 .kima-tree__children {
   display: flex;
   flex-direction: column;

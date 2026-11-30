@@ -816,11 +816,15 @@ kima-slider {
 /* select / menu 弹层退场（M3E 官方 transition short2 = 100ms standard 同值）：
  * 官方退场回落 :host(:not(:popover-open)) 的 scaleY(0.8) + opacity 0，
  * 100ms 缩回 + 淡出。覆盖通用 leave 组的 scale 0.96（scale: none 关掉
- * 独立缩放通道，改走 transform scaleY，与 bounce-open 同一条通道不打架）。 */
+ * 独立缩放通道，改走 transform scaleY，与 bounce-open 同一条通道不打架）。
+ * opacity 后置 50ms（推导）：与 scaleY 同长 100ms，但塌缩先走半程菜单再淡——
+ * official 曲线在 opacity 通道前端加载，实测 40ms 就糊到 0.27，
+ * 视觉上「折叠到一半被熄灭」。后置后顺序为「先缩回、再一起淡掉」，
+ * transitionend 兜底同步放宽到 190ms。 */
 .kima-popup-leave-active.kima-select__popup,
 .kima-popup-leave-active.kima-menu__popup {
   transition:
-    opacity 100ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 100ms cubic-bezier(0.2, 0, 0, 1) 50ms,
     transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 .kima-popup-leave-to.kima-select__popup,
