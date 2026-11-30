@@ -13,7 +13,6 @@ const long = '这一段较长的说明用于检查换行、布局宽度和切换
 const items = [{ id: 'a', title: 'Alpha', description: long }, { id: 'b', title: 'Beta', description: '短说明' }, { id: 'c', title: 'Gamma', description: '第三项' }];
 const table = { columns: [{ key: 'name', label: '名称', width: 180 }, { key: 'description', label: '说明' }], rows: [{ id: 'a', name: 'Alpha', description: long }, { id: 'b', name: 'Beta', description: '短说明' }, { id: 'c', name: 'Gamma', description: '第三项' }] };
 const cases = [
-  { name: 'carousel', html: '<kima-carousel id="subject"></kima-carousel>', props: { items: [{ title: 'Alpha', content: long }, { title: 'Beta', content: '短内容' }] }, action: () => document.querySelector('#subject button[aria-label="下一张"]').click() },
   { name: 'tabs', html: '<div id="subject"></div>', props: {}, setup: async () => {
     const { createApp, h, ref } = await import('/node_modules/.vite/deps/vue.js');
     const { default: Tabs } = await import('/src/components/core/tabs.ce.vue');
@@ -114,13 +113,12 @@ try {
       const marker = phase => result.frames[phase].find(n => n.text === '后续内容位置标记');
       result.marker = Object.fromEntries(['before', '0', '0.5', '0.95', 'after'].map(phase => [phase, marker(phase)?.y]));
       console.log(JSON.stringify({ name: example.name, width, animations: result.animationCount, jumps: result.initialJumps.length, marker: result.marker, errors: result.errors }));
-      if (['carousel', 'tabs', 'long-text-collapse'].includes(example.name)) {
+      if (['tabs', 'long-text-collapse'].includes(example.name)) {
         result.interruption = await page.evaluate(async name => {
           const host = document.getElementById('subject');
-          const target = host.querySelector(name === 'carousel' ? '.kima-carousel__viewport' : name === 'tabs' ? '.kima-tabs__panels' : '.kima-long-text__content');
+          const target = host.querySelector(name === 'tabs' ? '.kima-tabs__panels' : '.kima-long-text__content');
           const update = large => {
             if (name === 'tabs') window.auditSwitchTab(large ? 'a' : 'b');
-            else if (name === 'carousel') host.modelValue = large ? 0 : 1;
             else host.querySelector('button').click();
           };
           const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -142,7 +140,7 @@ try {
         await page.evaluate(() => { for (const a of document.getAnimations()) if (a.effect.getTiming().iterations !== Infinity) { try { a.finish(); } catch {} } });
         await page.waitForTimeout(1150);
         result.interruption.afterCleanup = await page.evaluate(name => {
-          const target = document.querySelector(name === 'carousel' ? '.kima-carousel__viewport' : name === 'tabs' ? '.kima-tabs__panels' : '.kima-long-text__content');
+          const target = document.querySelector(name === 'tabs' ? '.kima-tabs__panels' : '.kima-long-text__content');
           return { h: target.getBoundingClientRect().height, overflow: target.style.overflow, marker: document.getElementById('after').getBoundingClientRect().y };
         }, example.name);
         console.log('interruption', example.name, width, JSON.stringify(result.interruption));

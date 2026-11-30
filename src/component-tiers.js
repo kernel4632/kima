@@ -23,6 +23,10 @@
  * 裁员判据：官方有独立组件、且不可由其他 KIMA 组件组合替代。
  * 可组合件（cascader=menu 组合、notification=dialog 组合、rating=icon 组合…）
  * 与官方无对应的扩展件全部移除；演示页保留组合用法示例。
+ *
+ * 2026-11 第二批裁员：calendar / time-picker / typography / carousel / camera / map
+ * 六件按用户裁决移除——交互不对、排版不该是组件、平台件（相机/地图）无可靠底座。
+ * 45 → 39。
  */
 export const componentTiers = {
   core: [
@@ -31,10 +35,7 @@ export const componentTiers = {
     "breadcrumb",
     "breadcrumb-item",
     "button",
-    "calendar",
-    "camera",
     "card",
-    "carousel",
     "checkbox",
     "collapsible",
     "combobox",
@@ -49,7 +50,6 @@ export const componentTiers = {
     "link",
     "list-item",
     "loading-indicator",
-    "map",
     "menu",
     "morph-field",
     "nav-item",
@@ -67,10 +67,8 @@ export const componentTiers = {
     "tabs",
     "text-field",
     "textarea",
-    "time-picker",
     "tooltip",
     "tree",
-    "typography",
   ],
   extras: [],
   experimental: [],

@@ -10,10 +10,7 @@ export { default as KimaBox } from "./components/containment/box.ce.vue";
 export { default as KimaBreadcrumb } from "./components/navigation/breadcrumb.ce.vue";
 export { default as KimaBreadcrumbItem } from "./components/navigation/breadcrumb-item.ce.vue";
 export { default as KimaButton } from "./components/core/button.ce.vue";
-export { default as KimaCalendar } from "./components/advanced-input/calendar.ce.vue";
-export { default as KimaCamera } from "./components/display/camera.ce.vue";
 export { default as KimaCard } from "./components/core/card.ce.vue";
-export { default as KimaCarousel } from "./components/display/carousel.ce.vue";
 export { default as KimaCheckbox } from "./components/core/checkbox.ce.vue";
 export { default as KimaCollapsible } from "./components/navigation/collapsible.ce.vue";
 export { default as KimaCombobox } from "./components/core/combobox.ce.vue";
@@ -28,7 +25,6 @@ export { default as KimaImage } from "./components/display/image.ce.vue";
 export { default as KimaLink } from "./components/navigation/link.ce.vue";
 export { default as KimaListItem } from "./components/containment/list-item.ce.vue";
 export { default as KimaLoadingIndicator } from "./components/core/loading-indicator.ce.vue";
-export { default as KimaMap } from "./components/display/map.ce.vue";
 export { default as KimaMenu } from "./components/core/menu.ce.vue";
 export { default as KimaMorphField } from "./components/core/morph-field.ce.vue";
 export { default as KimaNavItem } from "./components/navigation/nav-item.ce.vue";
@@ -46,10 +42,8 @@ export { default as KimaTable } from "./components/data/table.ce.vue";
 export { default as KimaTabs } from "./components/core/tabs.ce.vue";
 export { default as KimaTextField } from "./components/core/text-field.ce.vue";
 export { default as KimaTextarea } from "./components/input/textarea.ce.vue";
-export { default as KimaTimePicker } from "./components/advanced-input/time-picker.ce.vue";
 export { default as KimaTooltip } from "./components/core/tooltip.ce.vue";
 export { default as KimaTree } from "./components/core/tree.ce.vue";
-export { default as KimaTypography } from "./components/foundation/typography.ce.vue";
 
 export const componentNames = [
   "KimaBadge",
@@ -57,10 +51,7 @@ export const componentNames = [
   "KimaBreadcrumb",
   "KimaBreadcrumbItem",
   "KimaButton",
-  "KimaCalendar",
-  "KimaCamera",
   "KimaCard",
-  "KimaCarousel",
   "KimaCheckbox",
   "KimaCollapsible",
   "KimaCombobox",
@@ -75,7 +66,6 @@ export const componentNames = [
   "KimaLink",
   "KimaListItem",
   "KimaLoadingIndicator",
-  "KimaMap",
   "KimaMenu",
   "KimaMorphField",
   "KimaNavItem",
@@ -93,8 +83,6 @@ export const componentNames = [
   "KimaTabs",
   "KimaTextField",
   "KimaTextarea",
-  "KimaTimePicker",
   "KimaTooltip",
-  "KimaTree",
-  "KimaTypography"
+  "KimaTree"
 ];

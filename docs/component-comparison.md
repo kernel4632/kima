@@ -43,9 +43,7 @@
 | [breadcrumb](../src/components/navigation/breadcrumb.ce.vue:1) + [breadcrumb-item](../src/components/navigation/breadcrumb-item.ce.vue:1) | 面包屑 | M3E 全源码复刻（2026-11 第四批回补）：末项 current 追踪、role 三态、伪链接、icon-only、自定义分隔符、单行省略；官方无溢出折叠 | E Breadcrumb；U Breadcrumb；M Breadcrumbs |
 | [button](../src/components/core/button.ce.vue:1) | 操作按钮 | 原生按钮、变体、加载/禁用、表单动作；不接管业务请求 | E Button；U Button；S Button |
 | [button-group](../src/components/core/button-group.ce.vue:1) | 分段单选/多选按钮组 | 方向键、横竖布局；不是新增一个 Segmented 才算覆盖 | E Segmented；R Toggle Group；M SegmentedControl |
-| [calendar](../src/components/advanced-input/calendar.ce.vue:1) | 独立内联日历 | 本地单日、网格键盘、月/年翻页、上下限/禁用日与表单；非多日选择 | E/N/U/R/S Calendar |
 | [card](../src/components/core/card.ce.vue:1) | 卡片 | 内容分区和可点击容器；不是完整页面模板 | E Card；U Card；S Card |
-| [carousel](../src/components/navigation/carousel.ce.vue:1) | 手动轮播 | 前后按钮、方向键、可循环和计数；没有自动播放、触摸滑动或图片预览 | E Carousel；N Carousel；U Carousel |
 | [cascader](../src/components/core/cascader.ce.vue:1) | 级联路径选择 | 层级列、路径值、禁用、清除；表单仅提交路径末值，无内置异步请求管理 | E Cascader；N Cascader；A Cascader |
 | [chart](../src/components/content/chart.ce.vue:1) | 有限规模图表 | line/bar/area/scatter、负值/缺值、图例/键盘/数据表；无缩放平移、堆叠/饼图/聚合 | U Chart；S Chart / Charts；A Charts 为独立生态 |
 | [checkbox](../src/components/core/checkbox.ce.vue:1) | 单个复选框 | 原生提交、必填、半选外观；组级规则另看复选组 | E Checkbox；R Checkbox；A Checkbox |
@@ -145,7 +143,6 @@
 | [textarea](../src/components/input/textarea.ce.vue:1) | 多行文本输入 | 原生多行、输入法、字数与手动缩放；没有自动高度实现，不再把单行输入误记为多行 | U Textarea；M Textarea；S Textarea |
 | [time-display](../src/components/foundation/time-display.ce.vue:1) | 绝对时间格式化 | Intl 日历时间、locale/timeZone 回退；纯日/时不跨时区偏移，不创建计时器 | N Time |
 | [time-field](../src/components/form-completion/time-field.ce.vue:1) | 分段时间输入 | 时分/可选秒、分段键盘与原生有效性；无时区/DST 策略 | R Time Field；U InputTime |
-| [time-picker](../src/components/core/time-picker.ce.vue:1) | 单时间选择 | 小时/分钟、12/24 小时显示、分钟步长和上下限；没有秒、时间范围或日期时间统一模型 | E Time Picker / Time Select（相邻预设时刻能力）；N Time Picker |
 | [time-range-picker](../src/components/advanced-input/time-range-picker.ce.vue:1) | 时间范围 | HH:mm、步长/上下限、可选跨午夜/相同时刻策略；非跨午夜可用窗口规则 | R Time Range Field；E/N Time Picker 同族 |
 | [timeline](../src/components/display/timeline.ce.vue:1) | 时间线 | 按输入顺序显示事件、时间与状态；不排序、不虚拟化、不代替可操作步骤导航 | E Timeline；N Timeline；U Timeline |
 | [toggle](../src/components/input/toggle.ce.vue:1) | 按压切换按钮 | 布尔按压语义、表单和重置；不是状态开关轨道 | R Toggle；M Toggle；S Toggle |
@@ -155,7 +152,6 @@
 | [transfer](../src/components/advanced-input/transfer.ce.vue:1) | 穿梭选择 | 双列表/筛选/批量移动/禁用及表单；字符串键，中等选项量，无虚拟化 | E/N/A Transfer |
 | [tree](../src/components/core/tree.ce.vue:1) | 层级树浏览/选择 | 展开、单/多选、键盘；全量可见节点渲染，无虚拟化、拖拽、勾选级联或加载器 | E Tree；N Tree；R Tree |
 | [tree-select](../src/components/interaction/tree-select.ce.vue:1) | 树选择器 | 复用树、单/多选、展开、表单；多选逐节点，**不隐式级联**，没有搜索/虚拟化/远程树加载 | E TreeSelect；N Tree Select；A TreeSelect |
-| [typography](../src/components/foundation/typography.ce.vue:1) | 语义排版 | 标题/正文/说明原生语义，token 枚举；非整页 Typeset 解析器 | E/N/A/M/S Typography |
 | [upload-manager](../src/components/form-completion/upload-manager.ce.vue:1) | 上传任务管理 | 宿主 upload 回调、并发/进度/取消/重试；无内置 HTTP/鉴权/存储/断点续传 | E/N/A Upload；U FileUpload |
 | [virtual-scroll](../src/components/core/virtual-scroll.ce.vue:1) | 固定行高虚拟列表 | 视口裁剪、预渲染和键盘单项选择；不自动请求下一页，不等于虚拟表格/树 | N Virtual List；E Virtualized Select（仅虚拟化思路相邻，不等价选择器） |
 | [virtual-select](../src/components/utility/virtual-select.ce.vue:1) | 虚拟选择 | 固定行高、搜索、单/多选、活动项入窗及表单；无树形/远程分页协议 | E Virtualized Select |

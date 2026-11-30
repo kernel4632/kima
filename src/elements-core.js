@@ -9,10 +9,7 @@ import KimaBox from "./components/containment/box.ce.vue";
 import KimaBreadcrumb from "./components/navigation/breadcrumb.ce.vue";
 import KimaBreadcrumbItem from "./components/navigation/breadcrumb-item.ce.vue";
 import KimaButton from "./components/core/button.ce.vue";
-import KimaCalendar from "./components/advanced-input/calendar.ce.vue";
-import KimaCamera from "./components/display/camera.ce.vue";
 import KimaCard from "./components/core/card.ce.vue";
-import KimaCarousel from "./components/display/carousel.ce.vue";
 import KimaCheckbox from "./components/core/checkbox.ce.vue";
 import KimaCollapsible from "./components/navigation/collapsible.ce.vue";
 import KimaCombobox from "./components/core/combobox.ce.vue";
@@ -27,7 +24,6 @@ import KimaImage from "./components/display/image.ce.vue";
 import KimaLink from "./components/navigation/link.ce.vue";
 import KimaListItem from "./components/containment/list-item.ce.vue";
 import KimaLoadingIndicator from "./components/core/loading-indicator.ce.vue";
-import KimaMap from "./components/display/map.ce.vue";
 import KimaMenu from "./components/core/menu.ce.vue";
 import KimaMorphField from "./components/core/morph-field.ce.vue";
 import KimaNavItem from "./components/navigation/nav-item.ce.vue";
@@ -45,10 +41,8 @@ import KimaTable from "./components/data/table.ce.vue";
 import KimaTabs from "./components/core/tabs.ce.vue";
 import KimaTextField from "./components/core/text-field.ce.vue";
 import KimaTextarea from "./components/input/textarea.ce.vue";
-import KimaTimePicker from "./components/advanced-input/time-picker.ce.vue";
 import KimaTooltip from "./components/core/tooltip.ce.vue";
 import KimaTree from "./components/core/tree.ce.vue";
-import KimaTypography from "./components/foundation/typography.ce.vue";
 
 export const elements = defineKimaElements({
   "badge": KimaBadge,
@@ -56,10 +50,7 @@ export const elements = defineKimaElements({
   "breadcrumb": KimaBreadcrumb,
   "breadcrumb-item": KimaBreadcrumbItem,
   "button": KimaButton,
-  "calendar": KimaCalendar,
-  "camera": KimaCamera,
   "card": KimaCard,
-  "carousel": KimaCarousel,
   "checkbox": KimaCheckbox,
   "collapsible": KimaCollapsible,
   "combobox": KimaCombobox,
@@ -74,7 +65,6 @@ export const elements = defineKimaElements({
   "link": KimaLink,
   "list-item": KimaListItem,
   "loading-indicator": KimaLoadingIndicator,
-  "map": KimaMap,
   "menu": KimaMenu,
   "morph-field": KimaMorphField,
   "nav-item": KimaNavItem,
@@ -92,8 +82,6 @@ export const elements = defineKimaElements({
   "tabs": KimaTabs,
   "text-field": KimaTextField,
   "textarea": KimaTextarea,
-  "time-picker": KimaTimePicker,
   "tooltip": KimaTooltip,
   "tree": KimaTree,
-  "typography": KimaTypography,
 });

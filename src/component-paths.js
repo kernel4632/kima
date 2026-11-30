@@ -7,10 +7,7 @@ export const componentPaths = {
   "breadcrumb": "/src/components/navigation/breadcrumb.ce.vue",
   "breadcrumb-item": "/src/components/navigation/breadcrumb-item.ce.vue",
   "button": "/src/components/core/button.ce.vue",
-  "calendar": "/src/components/advanced-input/calendar.ce.vue",
-  "camera": "/src/components/display/camera.ce.vue",
   "card": "/src/components/core/card.ce.vue",
-  "carousel": "/src/components/display/carousel.ce.vue",
   "checkbox": "/src/components/core/checkbox.ce.vue",
   "collapsible": "/src/components/navigation/collapsible.ce.vue",
   "combobox": "/src/components/core/combobox.ce.vue",
@@ -25,7 +22,6 @@ export const componentPaths = {
   "link": "/src/components/navigation/link.ce.vue",
   "list-item": "/src/components/containment/list-item.ce.vue",
   "loading-indicator": "/src/components/core/loading-indicator.ce.vue",
-  "map": "/src/components/display/map.ce.vue",
   "menu": "/src/components/core/menu.ce.vue",
   "morph-field": "/src/components/core/morph-field.ce.vue",
   "nav-item": "/src/components/navigation/nav-item.ce.vue",
@@ -43,8 +39,6 @@ export const componentPaths = {
   "tabs": "/src/components/core/tabs.ce.vue",
   "text-field": "/src/components/core/text-field.ce.vue",
   "textarea": "/src/components/input/textarea.ce.vue",
-  "time-picker": "/src/components/advanced-input/time-picker.ce.vue",
   "tooltip": "/src/components/core/tooltip.ce.vue",
-  "tree": "/src/components/core/tree.ce.vue",
-  "typography": "/src/components/foundation/typography.ce.vue"
+  "tree": "/src/components/core/tree.ce.vue"
 };
