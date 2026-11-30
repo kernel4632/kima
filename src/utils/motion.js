@@ -5,8 +5,10 @@ const active = new WeakMap();
 /* 可换行集合的唯一位移执行器。配合 kima-collection 和禁用 Vue move 的 move-class。
  * 更新前读取当前视觉帧（含被中断的位移），更新后先批量读自然目标，再统一写动画。
  * 集合共用两段节奏：向后排版先纵向腾位，向前补位先横向让位。
- * 同排项也必须遵守相同阶段，不能先冲入跨行项尚未离开的区域。 */
-export function useLayoutFlip(target, source) {
+ * 同排项也必须遵守相同阶段，不能先冲入跨行项尚未离开的区域。
+ * delay: false 用于"直接操作同一批节点换位"（表格排序）：没有进出场要错峰，
+ * 起点必须是点击那一帧，不能先显示新位置再跳回旧位置补动画。 */
+export function useLayoutFlip(target, source, { delay: useDelay = true } = {}) {
   let before = new Map();
   const running = new Map();
   let revision = 0;
@@ -37,7 +39,7 @@ export function useLayoutFlip(target, source) {
     if (!root || prefersReducedMotion(root) || !root.animate) { before.clear(); return; }
     const style = getComputedStyle(root);
     const duration = milliseconds(style.getPropertyValue('--kima-duration-slow'));
-    const delay = milliseconds(style.getPropertyValue('--kima-duration-fast'));
+    const delay = useDelay ? milliseconds(style.getPropertyValue('--kima-duration-fast')) : 0;
     const easing = style.getPropertyValue('--kima-curve-emphasized').trim() || 'ease-out';
     const origin = root.getBoundingClientRect();
     const plans = [...root.children].filter(node => !node.inert && before.has(node)).map(node => {

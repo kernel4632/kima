@@ -188,22 +188,42 @@ const tags = [
 const tag = ref(null);
 
 // --- 内容 ---
+/* 表格演示数据故意不按 id 顺序：第三态（恢复默认）才能看出区别——
+ * 默认回到这份原始顺序，而不是按 id 排。 */
 const columns = [
   { key: "name", label: "名称", sortable: true },
-  { key: "role", label: "角色" },
+  { key: "role", label: "角色", sortable: true },
   { key: "state", label: "状态", align: "end" },
 ];
-const rows = ref([
-  { id: "1", name: "林一", role: "设计", state: "在线" },
-  { id: "2", name: "赵二", role: "开发", state: "离线" },
+const tableSource = [
   { id: "3", name: "钱三", role: "测试", state: "在线" },
-]);
+  { id: "1", name: "林一", role: "设计", state: "在线" },
+  { id: "4", name: "孙四", role: "研发", state: "离开" },
+  { id: "2", name: "赵二", role: "开发", state: "离线" },
+  { id: "5", name: "周五", role: "产品", state: "在线" },
+];
+const rows = ref([...tableSource]);
 const selectedRows = ref([]);
-const sort = ref({ key: "", direction: "" });
+/* 受控排序三态：direction 为 null 时把行恢复成原始快照。
+ * 组件本身也支持非受控（不传 sort-key/sort-direction 自己排），这里演示受控写法。 */
+const sort = ref({ key: "", direction: null });
+const sortSummary = computed(() => {
+  if (!sort.value.key) return "默认顺序";
+  return `${sort.value.direction === "asc" ? "升序" : "降序"} · ${sort.value.key}`;
+});
 function applySort(event) {
   sort.value = event;
+  if (!event.direction) {
+    rows.value = [...tableSource];
+    return;
+  }
   const direction = event.direction === "asc" ? 1 : -1;
-  rows.value = [...rows.value].sort((left, right) => (left[event.key] > right[event.key] ? direction : -direction));
+  rows.value = [...tableSource].sort((left, right) => {
+    const a = left[event.key];
+    const b = right[event.key];
+    if (a === b) return 0;
+    return (a > b ? 1 : -1) * direction;
+  });
 }
 const treeItems = [
   {
@@ -564,7 +584,7 @@ const progressValue = ref(65);
           </article>
 
           <article v-show="visible('table', '表格')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Table 数据表</h3><small class="kima-gallery__caption">已选 {{ selectedRows.length }} 行，可点表头排序。</small></header>
+            <header><h3 class="kima-gallery__name">Table 数据表</h3><small class="kima-gallery__caption">已选 {{ selectedRows.length }} 行。点同一列表头循环三态：默认（原始顺序）→ 升序 → 降序 → 默认；点另一列则换列从升序开始。当前：{{ sortSummary }}</small></header>
             <kima-table
               v-model="selectedRows"
               :columns="columns"

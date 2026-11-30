@@ -2,7 +2,11 @@
 数据表格：展示数据行、筛选、可选受控/非受控排序、列宽调整、汇总、选择、展开和编辑。
 items 和 rows 都接受对象数组；传入 items 时优先使用它，包括空数组。
 rowKey 接受字段名或函数，未指定时使用 id、key，最后才使用行位置。
+排序是同一列表头上的三态循环：默认 → 升序 → 降序 → 默认；默认态回到数据原始顺序，
+组件始终从传入数组的快照派生，不改写 rows/items。换列时新列从升序开始，旧列自动复位。
 sortKey/sortDirection 传入时排序受控：组件仍发出 sort-change，但不改写数据；不传入时由组件本地排序。
+sortDirection 取 'asc' | 'desc' | null（空字符串等同默认）；sort-change 也按这三态发出 direction。
+三态都带 aria-sort：none / ascending / descending；升序、降序箭头用强调色，默认态是极淡的双向箭头。
 列可设置 sortable、resizable、width、minWidth、hidden、sorter 和 summary(rows, context)；table 的 sortable/resizable 作为默认开关。
 summary 返回 footer 单元格内容，组件不自动分页，也不改变传入 rows/items。
 row-click 返回 row 和原始事件；Enter 激活行，空格选择行，方向键移动焦点。
@@ -22,7 +26,7 @@ Vue 支持 cell-字段名插槽；原生自定义元素用 slot="empty" / slot="
 <script setup>
 import { computed, getCurrentInstance, onBeforeUnmount, ref, useAttrs, useHost, watch } from "vue";
 import { useContentMotion } from "../../utils/content-motion.js";
-import { presenceTransition } from "../../utils/motion.js";
+import { useLayoutFlip } from "../../utils/motion.js";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import KimaIcon from "../core/icon.ce.vue";
 import {
@@ -104,6 +108,8 @@ const validDirection = computed(() => {
   const direction = sortControlled.value ? props.sortDirection : localSortDirection.value;
   return ["asc", "desc"].includes(direction) ? direction : "";
 });
+/* 排序只从传入行数组派生：默认态原样返回 filteredRows（数据原始顺序），
+ * 排序链每次都重新 map 一份再排，绝不 mutate rows/items，也不缓存上一次排好的结果。 */
 const sortedRows = computed(() => {
   const column = props.columns.find((item) => item.key === activeSortKey.value);
   if (!column || !validDirection.value) return filteredRows.value;
@@ -125,6 +131,14 @@ const expandedKeys = computed(() => new Set(localExpanded.value));
 const allSelected = computed(() => visibleKeys.value.length > 0 && visibleKeys.value.every((key) => selectedKeys.value.has(key)));
 const someSelected = computed(() => visibleKeys.value.some((key) => selectedKeys.value.has(key)));
 useContentMotion(scroll, () => [props.loading, sortedRows.value, [...expandedKeys.value]], { opacity: false });
+/* 排序换位：同一批行节点只改顺序，用库内 FLIP 从点击那一帧开始位移。
+ * delay: false——没有进出场要错峰，起点就是旧位置，不能先闪一下新位置再补动画。
+ * 触发源用行身份拼成的字符串：只有"行序或行集合真的变了"才量位置，
+ * 选择行、改列宽这类重渲染不触发 FLIP。行身份不可稳定识别时（没给 rowKey 且数据无 id/key），
+ * 节点不会被复用，FLIP 自然跳过，不制造假位移。 */
+const rowBody = ref(null);
+const rowOrderKey = computed(() => sortedRows.value.map((row, index) => getRowKey(row, index)).join("\u0000"));
+useLayoutFlip(rowBody, rowOrderKey, { delay: false });
 const selectionState = computed(() => allSelected.value ? "true" : someSelected.value ? "mixed" : "false");
 const selectionLabel = computed(() => allSelected.value ? "取消选择全部行" : "选择全部行");
 const hasFilters = computed(() => props.columns.some((column) => column.filterable));
@@ -222,20 +236,38 @@ function columnWidth(column) {
   const width = localWidths.value[column.key] ?? column.width;
   return width ? (typeof width === "number" ? `${width}px` : width) : undefined;
 }
+/* 同一列表头三态循环：默认 → 升序 → 降序 → 默认。
+ * 默认态的 direction 是 null——组件内部排序键、方向都清空，回到数据原始顺序；
+ * 换到另一列时该列从升序开始，上一列因 activeSortKey 改变自动复位。 */
+function nextSortDirection(column) {
+  if (activeSortKey.value !== column.key) return "asc";
+  if (validDirection.value === "asc") return "desc";
+  if (validDirection.value === "desc") return null;
+  return "asc";
+}
 function changeSort(column) {
   if (!isSortable(column)) return;
-  const direction = activeSortKey.value !== column.key || validDirection.value !== "asc" ? "asc" : "desc";
+  const direction = nextSortDirection(column);
   if (!sortControlled.value) {
     localSortKey.value = column.key;
-    localSortDirection.value = direction;
+    localSortDirection.value = direction || "";
   }
   emit("sort-change", { key: column.key, direction });
 }
 
-// --- 说明下一次排序动作，同时保留列名 ---
+// --- 说明下一次排序动作：三态各自给出下一步，同时保留列名 ---
 function sortLabel(column) {
-  const descending = activeSortKey.value === column.key && validDirection.value === "asc";
-  return `${column.label}：按${descending ? '降' : '升'}序排列`;
+  const direction = activeSortKey.value === column.key ? validDirection.value : "";
+  if (direction === "asc") return `${column.label}：当前升序，点击改为降序`;
+  if (direction === "desc") return `${column.label}：当前降序，点击恢复默认顺序`;
+  return `${column.label}：当前未排序，点击改为升序`;
+}
+// --- 三态各自的箭头：默认极淡的双向箭头，升/降用强调色单箭头 ---
+function sortIcon(column) {
+  const direction = activeSortKey.value === column.key ? validDirection.value : "";
+  if (direction === "asc") return ArrowUp01Icon;
+  if (direction === "desc") return ArrowDown01Icon;
+  return ArrowUpDownIcon;
 }
 function setColumnWidth(column, width) {
   const minimum = Number(column.minWidth) || 72;
@@ -305,13 +337,20 @@ onBeforeUnmount(stopResize);
                 v-if="isSortable(column)"
                 type="button"
                 class="kima-table__sort-button"
+                :class="{ 'kima-table__sort-button--active': activeSortKey === column.key && validDirection }"
                 :aria-label="sortLabel(column)"
                 :title="sortLabel(column)"
                 :disabled="loading"
                 @click="changeSort(column)"
               >
                 <span>{{ column.label }}</span>
-                <KimaIcon :icon="activeSortKey === column.key && validDirection ? (validDirection === 'asc' ? ArrowUp01Icon : ArrowDown01Icon) : ArrowUpDownIcon" :size="16" aria-hidden="true" />
+                <KimaIcon
+                  class="kima-table__sort-icon"
+                  :class="{ 'kima-table__sort-icon--active': activeSortKey === column.key && validDirection }"
+                  :icon="sortIcon(column)"
+                  :size="16"
+                  aria-hidden="true"
+                />
               </button>
               <span v-else>{{ column.label }}</span>
               <button v-if="isResizable(column)" type="button" class="kima-table__resize" role="separator" :aria-label="`调整${column.label}列宽`" :aria-valuenow="Number(localWidths[column.key] ?? column.width) || undefined" :aria-valuemin="Number(column.minWidth) || 72" :aria-valuemax="Number(column.maxWidth) || 1200" @pointerdown="startResize(column, $event)" @keydown="resizeKeydown(column, $event)" />
@@ -328,7 +367,7 @@ onBeforeUnmount(stopResize);
         <tbody v-if="loading" key="loading">
           <tr><td class="kima-table__message" :colspan="columnCount"><div role="status"><slot name="loading">加载中</slot></div></td></tr>
         </tbody>
-        <tbody v-else-if="sortedRows.length" key="rows">
+        <tbody v-else-if="sortedRows.length" key="rows" ref="rowBody">
           <template v-for="(row, index) in sortedRows" :key="getRowKey(row, index)">
             <tr
               :class="{ 'kima-table__row--selected': selectable && selectedKeys.has(getRowKey(row, index)) }"
@@ -577,6 +616,27 @@ tbody th:last-child {
   :deep(svg) {
     flex: 0 0 16px;
   }
+}
+
+/* 排序三态：默认态是极淡的中性双向箭头（只是"可以排序"的提示）；
+ * 升序/降序换成单箭头并上强调色——三个状态靠颜色和形状同时区分，不只靠箭头方向。
+ * 悬停只把箭头提到二级文字色，强调色留给真实排序态，避免"悬停像已排序"。 */
+.kima-table__sort-icon {
+  color: var(--kima-color-on-surface-tertiary);
+  transition: color var(--kima-duration-effects) var(--kima-curve-standard);
+}
+
+.kima-table__sort-button:hover:not(:disabled) .kima-table__sort-icon {
+  color: var(--kima-color-on-surface-variant);
+}
+
+.kima-table__sort-icon--active,
+.kima-table__sort-button:hover:not(:disabled) .kima-table__sort-icon--active {
+  color: var(--kima-color-accent);
+}
+
+.kima-table__sort-button--active {
+  color: var(--kima-color-on-surface);
 }
 
 .kima-table__select-column {
