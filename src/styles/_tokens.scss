@@ -129,7 +129,7 @@
   --kima-radius-input: 10px;
   --kima-color-input-bg-hover: light-dark(#ffffff, hsl(0 0% 24%));
   --kima-color-input-border: light-dark(rgba(43, 43, 42, 0.38), rgba(255, 255, 255, 0.04));
-  --kima-color-input-border-focus: color-mix(in srgb, var(--kima-color-on-surface) light-dark(50%, 16%), transparent);
+  --kima-color-input-border-focus: light-dark(color-mix(in srgb, var(--kima-color-on-surface) 50%, transparent), color-mix(in srgb, var(--kima-color-on-surface) 16%, transparent));
 
   /* ---- 浮层表面（弹层专用，实色）----
    * 弹层浮在内容之上必须挡住背后的东西：菜单/下拉用 elevated，模态/抽屉用 pane。 */
@@ -149,7 +149,9 @@
    * 官方 scrim（--grok-bg-scrim）：浅色 #050505 20%、深色 #050505 50%。
    * scrim-opacity 保持全库引用名，值按深浅拆开由 color-mix 读。 */
   --kima-color-scrim: #050505;
-  --kima-scrim-opacity: light-dark(20%, 50%);
+  /* light-dark() 不能嵌在 color-mix 的百分比位（Edge 158 实测静默解析为全透明）——
+   * 拆双 token，消费处按整色取。 */
+--kima-scrim-color: light-dark(color-mix(in srgb, #050505 20%, transparent), color-mix(in srgb, #050505 50%, transparent));
   /* 毛玻璃滤镜分两档：
    * 遮罩/弹层用 blur(12px) saturate(1.6)——官方遮罩就是 12px 档（36px 用在全屏遮罩上会糊成一坨）；
    * composer 玻璃专属 blur(36px) saturate(160%)——官方 --grok-glass-filter 仅 6 处使用。

@@ -417,6 +417,13 @@ function onPointerDownOutside(event) {
   else requestClose("backdrop");
 }
 
+/* vaul Overlay onMouseUp→onRelease：reka 的 pointer-down-outside 不把
+ * overlay 自身当「外部」（它是 Dialog 一部分），点遮罩必须 overlay 自己接——
+ * 否则遮罩点击永远不关（用户实测报障）。closeOnBackdrop=false 时不关。 */
+function onBackdropPointerUp() {
+  if (props.closeOnBackdrop) requestClose("backdrop");
+}
+
 onBeforeUnmount(() => {
   if (localOpen.value) scaleBackground(false);
   if (handleTapTimer) clearTimeout(handleTapTimer);
@@ -437,6 +444,7 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         class="kima-drawer__backdrop"
         :data-vaul-snap-points="isSnap ? 'true' : 'false'"
         :data-vaul-snap-points-overlay="isSnap && shouldFadeOverlay(snapPoints, fadeIndex, localSnap) ? 'true' : 'false'"
+        @pointerup="onBackdropPointerUp"
       />
       <DialogContent
         ref="drawerRef"
@@ -452,6 +460,7 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
         @pointerdown="onPress"
         @pointermove="onDrag"
         @pointerup="onRelease"
+        @pointerup.outside="onBackdropPointerUp"
         @pointercancel="onRelease"
       >
         <div class="kima-drawer__panel" v-bind="{ ...attrs, title: undefined, id: undefined }">
@@ -495,8 +504,10 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   inset: 0;
   z-index: 50;
   border: 0;
-  background: color-mix(in srgb, var(--kima-color-scrim) var(--kima-scrim-opacity), transparent);
-  backdrop-filter: var(--kima-backdrop-filter);
+  /* vaul 官方：遮罩纯变暗 rgba(0,0,0,0.4)，无模糊——backdrop-filter 是 Grok 弹层通用样式，
+   * 与背景缩放(整页已缩放让位)语义冲突，用户裁决：抽屉遮罩只变暗（vaul overlay 实测 backdropFilter none）。 */
+  /* vaul 官方：纯变暗遮罩。scrim 整色 token（light-dark 拆层，见 _tokens 注释）。 */
+  background: var(--kima-scrim-color);
   animation-duration: 0.5s;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -598,6 +609,8 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
 .kima-drawer__handle {
   position: relative;
   display: flex;
+  /* 手柄条居中（vaul demo w-12 mx-auto 居中形态；flex 独子默认靠左是手柄偏位根因）。 */
+  justify-content: center;
   padding: 12px 0 4px;
   cursor: grab;
   touch-action: none;
