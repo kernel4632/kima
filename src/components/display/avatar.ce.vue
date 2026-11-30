@@ -60,7 +60,11 @@ const initials = computed(() => {
   overflow: hidden;
   &--small { --kima-avatar-size: 40px; }
   &--large { --kima-avatar-size: 72px; font-size: var(--kima-font-size-title-large); }
-  &--circle { border-radius: 50%; }
+  /* 圆形头像豁免 squircle：50% 真圆保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。 */
+  &--circle {
+    border-radius: 50%;
+    corner-shape: var(--kima-shape-mode-full);
+  }
   > img, &__fallback { grid-area: 1 / 1; }
   &__fallback { display: inline-flex; align-items: center; justify-content: center; }
   img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--kima-duration-medium) var(--kima-curve-standard); }

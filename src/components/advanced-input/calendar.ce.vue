@@ -103,11 +103,11 @@ defineExpose({ focus: () => focus(tabDate.value || month.value), navigate });
   @include kima-focus-ring;
   @include kima-press(var(--kima-press-scale-sm));
   box-sizing: border-box; min-height: var(--kima-touch-target); padding: var(--kima-space-2) var(--kima-space-3);
-  border: 0; border-radius: var(--kima-radius-full); background: var(--kima-color-layer-2); color: var(--kima-color-on-surface); font: inherit; cursor: pointer;
+  border: 0; border-radius: var(--kima-radius-full); corner-shape: var(--kima-shape-mode-full); background: var(--kima-color-layer-2); color: var(--kima-color-on-surface); font: inherit; cursor: pointer;
   &:disabled { opacity: var(--kima-opacity-disabled); cursor: not-allowed; } width:var(--kima-touch-target); padding:0; font-size:var(--kima-font-size-title-large); }
   &__grid { display:grid; gap:var(--kima-space-1); }
   &__row { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; > span { font-size:var(--kima-font-size-label-small); padding-block:var(--kima-space-2); color:var(--kima-color-on-surface-variant); } }
-  &__day { @include kima-motion-colors; @include kima-focus-ring; width:100%; aspect-ratio:1; min-height:40px; padding:0; border:0; border-radius:var(--kima-radius-full); background:transparent; color:inherit; font:inherit; cursor:pointer;
+  &__day { @include kima-motion-colors; @include kima-focus-ring; width:100%; aspect-ratio:1; min-height:40px; padding:0; border:0; border-radius:var(--kima-radius-full); corner-shape: var(--kima-shape-mode-full); background:transparent; color:inherit; font:inherit; cursor:pointer;
     &:hover:not(:disabled) { background:var(--kima-color-wash-hover); }
     &.is-outside { color:var(--kima-color-on-surface-variant); opacity:.45; }
     &.is-today { box-shadow:inset 0 0 0 1px var(--kima-color-accent); }

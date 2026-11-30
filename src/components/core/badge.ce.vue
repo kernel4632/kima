@@ -97,6 +97,8 @@ const accessibleLabel = computed(() => attrs["aria-label"] || displayValue.value
   padding: 0 var(--kima-space-2);
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 药丸徽章豁免 squircle：full 档保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   box-sizing: border-box;
   font-family: var(--kima-font-family);
   font-size: var(--kima-font-size-label-small);

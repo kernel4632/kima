@@ -732,10 +732,13 @@ const viewItems = [
 }
 
 /* ---- 纯 CSS morph：图标按钮 → 搜索框 ----
- * 通道编排全部引用 token（弹簧串 + 错峰 delay），组件内零魔法数：
- *   宽度生长 = k390 弹簧（--kima-spring-spatial-m3），delay growth 50ms
- *   图标淡出 30ms / 字段淡入 50ms（delay growth） / 取消键 delay flank 80ms + 120ms
- * flclash scaffold_search.dart 时间窗，prism-vue search.js:73-93。 */
+ * 通道编排全部引用 token（弹簧串 + 错峰 delay），组件内零魔法数。
+ * 每个 transition 简写内嵌各通道自己的 delay——两个方向（打开/关闭）
+ * 各声明完整 transition，不写 transition-delay 覆盖链。
+ * flclash scaffold_search.dart 时间窗（prism-vue search.js:73-93 opens / 106-155 closes）：
+ *   opens : growth k390 弹簧 + 50ms delay；glyph 淡出 0-30ms；content 淡入 150ms@70ms；flank 120ms@80ms
+ *   closes: growth k600 关闭弹簧 + 40ms delay；content 淡出 40ms@0ms；glyph 回归 160ms@300ms；flank 淡出 90ms@110ms
+ * width 基态必须显式定长：auto ↔ 320px 不可插值（用户报「瞬间变化」的根因）。 */
 .kima-morph {
   --morph-rest: 44px;
   --morph-open: 320px;
@@ -744,16 +747,20 @@ const viewItems = [
   align-items: center;
   gap: var(--kima-space-2);
   box-sizing: border-box;
+  width: var(--morph-rest);
   height: var(--morph-rest);
   padding: 0 var(--kima-space-2-5);
   overflow: hidden;
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 胶囊豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   color: var(--kima-color-on-surface);
   background: var(--kima-color-layer-2);
   font-family: var(--kima-font-family);
   cursor: pointer;
-  transition: width var(--kima-spring-spatial-m3);
+  /* 关闭方向缺省：k600 关闭弹簧 + 40ms delay（closes group delay = 0.04s）。 */
+  transition: width var(--kima-spring-spatial-m3-close) var(--kima-morph-delay-close);
 
   &:active { scale: var(--kima-press-scale-sm); }
 }
@@ -762,14 +769,19 @@ const viewItems = [
   display: grid;
   width: 20px;
   place-items: center;
-  transition: opacity var(--kima-morph-duration-glyph) linear, rotate 200ms var(--kima-curve-standard);
+  /* 关闭方向：glyph 0.3-0.46 回归（delay 300ms + 160ms）；
+   * rotate 是演示润色，与 glyph 同窗回归（200ms = duration-morph 档）。 */
+  transition:
+    opacity var(--kima-morph-duration-glyph-return) linear var(--kima-morph-delay-glyph-return),
+    rotate var(--kima-duration-morph) var(--kima-curve-standard) var(--kima-morph-delay-glyph-return);
 }
 
 .kima-morph__field {
   flex: 1;
   min-width: 0;
   opacity: 0;
-  transition: opacity var(--kima-morph-duration-field) var(--kima-curve-standard);
+  /* 关闭方向：content 0-0.04 淡出（40ms，无 delay）。 */
+  transition: opacity var(--kima-morph-duration-content-exit) linear 0s;
 
   input {
     width: 100%;
@@ -786,30 +798,37 @@ const viewItems = [
   color: var(--kima-color-fg-accent);
   font-size: var(--kima-font-size-chrome);
   opacity: 0;
-  transition: opacity var(--kima-morph-duration-flank) var(--kima-curve-standard);
+  /* 关闭方向：flank 0.11-0.2 淡出（delay 110ms + 90ms）。 */
+  transition: opacity var(--kima-morph-duration-flank-exit) var(--kima-curve-standard) var(--kima-morph-delay-flank-exit);
 }
 
 .kima-morph-demo--active {
   .kima-morph {
     width: var(--morph-open);
-    transition-delay: var(--kima-morph-delay-growth);
     cursor: default;
+    /* 打开方向：k390 弹簧 + 50ms delay（opens settled delay = 0.05s）。 */
+    transition: width var(--kima-spring-spatial-m3) var(--kima-morph-delay-growth);
   }
 
   .kima-morph__icon {
     opacity: 0;
     rotate: 90deg;
-    transition-delay: 0s;
+    /* 打开方向：glyph 0-30ms 立即淡出，rotate 200ms。 */
+    transition:
+      opacity var(--kima-morph-duration-glyph) linear 0s,
+      rotate var(--kima-duration-morph) var(--kima-curve-standard) 0s;
   }
 
   .kima-morph__field {
     opacity: 1;
-    transition-delay: var(--kima-morph-delay-growth);
+    /* 打开方向：content 0.07-0.22 淡入（delay 70ms + 150ms）。 */
+    transition: opacity var(--kima-morph-duration-content) linear var(--kima-morph-delay-content);
   }
 
   .kima-morph__cancel {
     opacity: 1;
-    transition-delay: var(--kima-morph-delay-flank);
+    /* 打开方向：flank 0.08-0.2（delay 80ms + 120ms）。 */
+    transition: opacity var(--kima-morph-duration-flank) var(--kima-curve-standard) var(--kima-morph-delay-flank);
   }
 }
 </style>

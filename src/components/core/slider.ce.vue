@@ -955,6 +955,8 @@ updateThumbs();
   width: var(--kima-slider-tick-size, 4px);
   height: var(--kima-slider-tick-size, 4px);
   border-radius: var(--kima-slider-tick-shape, var(--kima-radius-full));
+  /* 圆点刻度豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
 }
 .kima-slider .tick.hidden {
   visibility: hidden;
@@ -1212,6 +1214,9 @@ updateThumbs();
   top: 0;
   bottom: 0;
   border-radius: var(--kima-slider-thumb-shape, var(--kima-radius-full));
+  /* 胶囊拇指豁免 squircle：full 档保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。
+   * 内部 base/touch/focus-ring 全部 border-radius/corner-shape: inherit，一处覆写全链生效。 */
+  corner-shape: var(--kima-shape-mode-full);
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -1282,6 +1287,8 @@ updateThumbs();
   top: calc(0px - var(--kima-slider-label-height, 44px) - var(--kima-slider-label-margin, 4px));
   inset-inline-start: calc(0px - 100%);
   border-radius: var(--kima-slider-label-shape, var(--kima-radius-full));
+  /* 数值气泡是胶囊：豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   background-color: var(--kima-slider-label-container-color, var(--kima-color-inverse-surface));
   color: var(--kima-slider-label-color, var(--kima-color-inverse-on-surface));
   font-size: var(--kima-slider-label-font-size, 12px);

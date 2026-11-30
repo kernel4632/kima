@@ -140,6 +140,8 @@
   padding: 0;
   border: none;
   border-radius: var(--kima-radius-full);
+  /* 圆形命中区豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   background: transparent;
   cursor: pointer;
 }

@@ -263,6 +263,8 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
     width: 36px;
     height: 4px;
     border-radius: var(--kima-radius-full);
+    /* 细圆棒把手豁免 squircle（shape-mode-full）。 */
+    corner-shape: var(--kima-shape-mode-full);
     background: var(--kima-color-outline);
   }
 }
@@ -299,6 +301,8 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
   padding: 0;
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 圆形关闭钮豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   color: var(--kima-color-on-surface-variant);
   background: transparent;
   cursor: pointer;

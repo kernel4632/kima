@@ -132,6 +132,8 @@ defineExpose({ focus: () => input.value?.focus() });
   padding: 0;
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 圆形拉宽钮豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   color: inherit;
   background: transparent;
   cursor: pointer;

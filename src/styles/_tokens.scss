@@ -275,6 +275,15 @@
    * 试点：dialog / drawer / card 三个大面板件消费（2026-11 迁移轮），
    * 全库铺开等试点验收后再说。 */
   --kima-shape-mode: superellipse(2);
+  /* full 圆角档（胶囊/圆形件）的角形状豁免：squircle 为「方形容器 + 中等圆角」
+   * 设计，superellipse(2) 在近圆几何上中段过早变直——实测 111×40 胶囊
+   * （radius-full）在距顶 6px 处就冲到全宽，round 要 14px，两端明显变方。
+   * iOS 官方同款处理：squircle 用于图标/卡片容器，胶囊按钮保持圆弧
+   * （prism shape.dart AppCorner.full = Radius.circular(1000)，Flutter 引擎
+   * 在 ratio=2 处 n 退化到 2.0 = 纯圆，见 superellipse.js computeNAndXj 钳制）。
+   * 消费面：所有 border-radius: var(--kima-radius-full) / 50% 的胶囊与圆形件
+   * 逐件覆写本 token，全局选择器继续用 --kima-shape-mode。 */
+  --kima-shape-mode-full: round;
 
 /* 全库角形状一次铺：corner-shape 非继承属性（initial = superellipse(1) 即 round），
  * 逐组件声明会留遗漏面（宿主改类名、内部新元素都会脱保）；属性选择器按 kima- 前缀
@@ -379,16 +388,30 @@
   --kima-spring-spatial-m3-morph: 450ms linear(0 0%, 0.0211 3.125%, 0.0755 6.25%, 0.1516 9.375%, 0.2401 12.5%, 0.3339 15.625%, 0.4277 18.75%, 0.5176 21.875%, 0.6012 25%, 0.6769 28.125%, 0.7439 31.25%, 0.8019 34.375%, 0.8512 37.5%, 0.8923 40.625%, 0.9258 43.75%, 0.9525 46.875%, 0.9734 50%, 0.9892 53.125%, 1.0007 56.25%, 1.0087 59.375%, 1.0138 62.5%, 1.0167 65.625%, 1.0179 68.75%, 1.0178 71.875%, 1.0167 75%, 1.015 78.125%, 1.0129 81.25%, 1.0107 84.375%, 1.0083 87.5%, 1.006 90.625%, 1.0039 93.75%, 1.0018 96.875%, 1 100%);
   --kima-spring-spatial-droplet: 500ms linear(0 0%, 0.0178 3.125%, 0.0643 6.25%, 0.1301 9.375%, 0.2076 12.5%, 0.2909 15.625%, 0.3755 18.75%, 0.4582 21.875%, 0.5366 25%, 0.6092 28.125%, 0.6752 31.25%, 0.734 34.375%, 0.7855 37.5%, 0.8301 40.625%, 0.8681 43.75%, 0.8999 46.875%, 0.9262 50%, 0.9475 53.125%, 0.9646 56.25%, 0.9779 59.375%, 0.988 62.5%, 0.9955 65.625%, 1.0008 68.75%, 1.0043 71.875%, 1.0063 75%, 1.0073 78.125%, 1.0074 81.25%, 1.0069 84.375%, 1.0059 87.5%, 1.0046 90.625%, 1.0031 93.75%, 1.0016 96.875%, 1 100%);
 
-  /* morph 错峰 delay 与通道窗（flclash scaffold_search.dart opens 时间窗逐行，
-   * prism-vue search.js:73-93；delay/duration 全部来自该表，非自造）：
-   *   growth 弹簧延迟 50ms（makeSearchMove opens settled delay = 0.05s，search.js:182）
-   *   图标字形淡出 0-30ms；字段内容淡入 0-50ms；flank（取消区）淡入 80-200ms。
+  /* morph 错峰 delay 与通道窗（flclash scaffold_search.dart opens/closes 时间窗逐行，
+   * prism-vue search.js:73-93 / 106-155；delay/duration 全部来自该表，非自造）。
+   * LAB morph 演示的通道映射：胶囊本体 = field（恒可见，只动 width/growth），
+   * input = content，图标 = glyph，取消键 = flank：
+   *   opens  : growth 弹簧延迟 50ms（makeSearchMove opens settled delay = 0.05s，search.js:182）
+   *            glyph 淡出 0-30ms；content 淡入 70-220ms；flank 淡入 80-200ms。
+   *   closes : growth 关闭弹簧延迟 40ms（closes group delay = 0.04s，search.js:182）；
+   *            content 淡出 0-40ms；glyph 回归 300-460ms；flank 淡出 110-200ms。
    * 集中一处定义，消费端（LAB morph 演示）只引用不写数。 */
   --kima-morph-delay-growth: 50ms;
   --kima-morph-delay-flank: 80ms;
   --kima-morph-duration-glyph: 30ms;
-  --kima-morph-duration-field: 50ms;
   --kima-morph-duration-flank: 120ms;
+  /* content（输入框内容）通道窗：opens 0.07-0.22 / closes 0-0.04。 */
+  --kima-morph-delay-content: 70ms;
+  --kima-morph-duration-content: 150ms;
+  --kima-morph-duration-content-exit: 40ms;
+  /* 关闭方向（closes）其余通道窗，同表逐行：growth delay 40ms（group returns）、
+   * glyph 0.3-0.46 回归、flank 0.11-0.2 淡出。 */
+  --kima-morph-delay-close: 40ms;
+  --kima-morph-delay-glyph-return: 300ms;
+  --kima-morph-duration-glyph-return: 160ms;
+  --kima-morph-delay-flank-exit: 110ms;
+  --kima-morph-duration-flank-exit: 90ms;
   /* 同上：官网 shape.html 实测 slow-effects 运行值 linear() 物理弹簧采样
    *（2026-11-28 抓全 32 采样点，shape morph 的 transition 就吃这条）。 */
   --kima-spring-slow-effects: 300ms linear(0 0%, 0.0048 1.2%, 0.0196 2.5%, 0.0461 4%, 0.0828 5.6%, 0.1171 6.9%, 0.1603 8.4%, 0.3635 15%, 0.4569 18.2%, 0.5058 20%, 0.5493 21.7%, 0.5901 23.4%, 0.628 25.1%, 0.6631 26.8%, 0.6955 28.5%, 0.7253 30.2%, 0.7541 32%, 0.7803 33.8%, 0.8039 35.6%, 0.8264 37.5%, 0.8466 39.4%, 0.8681 41.7%, 0.8868 44%, 0.9037 46.4%, 0.9193 49%, 0.9448 54.5%, 0.9644 60.7%, 0.9781 67.5%, 0.9877 75.4%, 0.9943 85.9%, 0.998 99.9%, 1 100%);
@@ -729,11 +752,13 @@ kima-slider {
 }
 
 /* 滑块两侧留 2px 透明边（background-clip 裁掉），滚动条看起来就是一根细圆棒。
- * 悬停加深，鼠标停在滚动条上时能看清位置。 */
+ * 悬停加深，鼠标停在滚动条上时能看清位置。
+ * 细圆棒豁免 squircle：full 档保持圆弧（shape-mode-full）。 */
 [class^="kima-"]::-webkit-scrollbar-thumb,
 [class*=" kima-"]::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: var(--kima-radius-full);
+  corner-shape: var(--kima-shape-mode-full);
   background: var(--kima-color-scrollbar-thumb);
   background-clip: padding-box;
 }

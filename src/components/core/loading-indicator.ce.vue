@@ -196,6 +196,8 @@ onBeforeUnmount(clearPullState);
     justify-content: center;
     overflow: hidden;
     border-radius: var(--kima-radius-full);
+    /* 圆形容器豁免 squircle（shape-mode-full）。 */
+    corner-shape: var(--kima-shape-mode-full);
 
     /* 官方 .container.animate / .container.pull 类分支。 */
     &--animate {

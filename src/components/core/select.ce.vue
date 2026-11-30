@@ -581,6 +581,8 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   border-radius: var(--kima-radius-full);
+  /* 圆形清除钮豁免 squircle（shape-mode-full）。 */
+  corner-shape: var(--kima-shape-mode-full);
   color: var(--kima-color-on-surface-variant);
   background: transparent;
   cursor: pointer;
