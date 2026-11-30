@@ -22,6 +22,7 @@ export { default as KimaIcon } from "./components/core/icon.ce.vue";
 export { default as KimaLink } from "./components/navigation/link.ce.vue";
 export { default as KimaLoadingIndicator } from "./components/core/loading-indicator.ce.vue";
 export { default as KimaMenu } from "./components/core/menu.ce.vue";
+export { default as KimaMorphField } from "./components/core/morph-field.ce.vue";
 export { default as KimaPopover } from "./components/interaction/popover.ce.vue";
 export { default as KimaProgress } from "./components/core/progress.ce.vue";
 export { default as KimaRadioGroup } from "./components/input/radio-group.ce.vue";
@@ -57,6 +58,7 @@ export const componentNames = [
   "KimaLink",
   "KimaLoadingIndicator",
   "KimaMenu",
+  "KimaMorphField",
   "KimaPopover",
   "KimaProgress",
   "KimaRadioGroup",

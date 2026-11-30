@@ -43,6 +43,7 @@ export const componentTiers = {
     "link",
     "loading-indicator",
     "menu",
+    "morph-field",
     "popover",
     "progress",
     "radio-group",

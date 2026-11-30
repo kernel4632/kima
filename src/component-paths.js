@@ -19,6 +19,7 @@ export const componentPaths = {
   "link": "/src/components/navigation/link.ce.vue",
   "loading-indicator": "/src/components/core/loading-indicator.ce.vue",
   "menu": "/src/components/core/menu.ce.vue",
+  "morph-field": "/src/components/core/morph-field.ce.vue",
   "popover": "/src/components/interaction/popover.ce.vue",
   "progress": "/src/components/core/progress.ce.vue",
   "radio-group": "/src/components/input/radio-group.ce.vue",

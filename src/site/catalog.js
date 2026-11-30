@@ -9,11 +9,11 @@ const extensions = groupEntries;
 const sources = import.meta.glob('../components/**/*.ce.vue', { query: '?raw', import: 'default' });
 const sourcesBySlug = Object.fromEntries(Object.entries(sources).map(([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.ce.vue'.length), load]));
 const labels = {
-  badge: '徽章', button: '按钮', calendar: '日历', card: '卡片', checkbox: '复选框', collapsible: '折叠', combobox: '组合框', dialog: '对话框', divider: '分隔线', drawer: '抽屉', icon: '图标', link: '链接', menu: '菜单', popover: '气泡', progress: '进度条', 'radio-group': '单选组', select: '选择器', skeleton: '骨架屏', slider: '滑块', spinner: '加载指示', switch: '开关', table: '表格', tabs: '标签页', 'text-field': '文本框', textarea: '多行文本', tooltip: '提示', tree: '树', typography: '排版', avatar: '头像',
+  badge: '徽章', button: '按钮', calendar: '日历', card: '卡片', checkbox: '复选框', collapsible: '折叠', combobox: '组合框', dialog: '对话框', divider: '分隔线', drawer: '抽屉', icon: '图标', link: '链接', menu: '菜单', 'morph-field': '形变搜索框', popover: '气泡', progress: '进度条', 'radio-group': '单选组', select: '选择器', skeleton: '骨架屏', slider: '滑块', spinner: '加载指示', switch: '开关', table: '表格', tabs: '标签页', 'text-field': '文本框', textarea: '多行文本', tooltip: '提示', tree: '树', typography: '排版', avatar: '头像',
 };
 const groups = {
   '操作与导航': ['button', 'menu', 'tabs', 'link'],
-  '表单与选择': ['text-field', 'textarea', 'checkbox', 'switch', 'slider', 'select', 'combobox', 'radio-group', 'calendar'],
+  '表单与选择': ['text-field', 'textarea', 'checkbox', 'switch', 'slider', 'select', 'combobox', 'radio-group', 'calendar', 'morph-field'],
   '反馈与弹层': ['dialog', 'drawer', 'tooltip', 'popover', 'progress', 'spinner', 'skeleton'],
   '内容与布局': ['badge', 'card', 'divider', 'icon', 'table', 'tree', 'collapsible', 'avatar', 'typography'],
 };

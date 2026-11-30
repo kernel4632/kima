@@ -21,6 +21,7 @@ import KimaIcon from "./components/core/icon.ce.vue";
 import KimaLink from "./components/navigation/link.ce.vue";
 import KimaLoadingIndicator from "./components/core/loading-indicator.ce.vue";
 import KimaMenu from "./components/core/menu.ce.vue";
+import KimaMorphField from "./components/core/morph-field.ce.vue";
 import KimaPopover from "./components/interaction/popover.ce.vue";
 import KimaProgress from "./components/core/progress.ce.vue";
 import KimaRadioGroup from "./components/input/radio-group.ce.vue";
@@ -56,6 +57,7 @@ export const elements = defineKimaElements({
   "link": KimaLink,
   "loading-indicator": KimaLoadingIndicator,
   "menu": KimaMenu,
+  "morph-field": KimaMorphField,
   "popover": KimaPopover,
   "progress": KimaProgress,
   "radio-group": KimaRadioGroup,
