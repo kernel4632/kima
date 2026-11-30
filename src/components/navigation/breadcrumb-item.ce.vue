@@ -450,7 +450,7 @@ defineExpose({ setSeparator });
 /* ============ 宿主元素规则（非 scoped）============
  * 官方 :host 直接落在宿主上；KIMA 的 flex item 是宿主 kima-breadcrumb-item
  * （display:block）。参与容器 ol 的 flex 收缩的 min-width 必须写在宿主层。
- * 先例：_tokens.scss 的 kima-tabs/kima-card 全局块。
+ * 先例：_tokens.scss 的 kima-tabs 全局块。
  * 收缩模型（官方 280px 实测同构）：
  *   非 current 项 min-width 卡在 min-content（文字整行），压力不落在它们身上；
  *   current 项 min-width: 0 放行 → 全部收缩压力由 current 项吃下（可收到 0）。 */

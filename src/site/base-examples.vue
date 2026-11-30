@@ -29,10 +29,8 @@ import {
   KimaBreadcrumbItem,
   KimaCollapsible,
   KimaButton,
-  KimaCard,
   KimaCheckbox,
   KimaCombobox,
-  KimaLink,
   KimaLoadingIndicator,
   KimaPopover,
   KimaDialog,
@@ -62,7 +60,6 @@ import {
   KimaNavItem,
 
   KimaListItem,
-  KimaBox,
   KimaSnackbar,
   KimaImage,
 } from "@/index";
@@ -240,7 +237,7 @@ const progressValue = ref(65);
         <section v-show="visible('actions', 'button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field')" id="section-actions" class="kima-gallery__section">
           <h2 class="kima-gallery__title">操作 Actions</h2>
 
-          <kima-card v-show="visible('button', '按钮')" class="kima-gallery__demo">
+          <article v-show="visible('button', '按钮')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Button 按钮</h3><small class="kima-gallery__caption">一个原语覆盖纯文字、图文与纯图标（icon-only = M3E IconButton）。点击计数：{{ clicks }}</small></header>
             <div class="kima-gallery__row">
               <kima-button @click="countClick">填充</kima-button>
@@ -256,9 +253,9 @@ const progressValue = ref(65);
               <kima-button variant="outlined" icon-only label="设置"><kima-icon :icon="Settings01Icon" :size="24" /></kima-button>
               <kima-button variant="text" icon-only label="更多"><kima-icon :icon="MoreHorizontalIcon" :size="24" /></kima-button>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('fab', 'FAB')" class="kima-gallery__demo">
+          <article v-show="visible('fab', 'FAB')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">FAB 悬浮操作按钮</h3><small class="kima-gallery__caption">M3E 官方几何：small 40 / medium 56 / large 96，圆角 16 → 28 插值。</small></header>
             <div class="kima-gallery__row">
               <kima-fab size="small" label="新建" @click="countClick"><kima-icon :icon="Add01Icon" :size="24" /></kima-fab>
@@ -267,40 +264,40 @@ const progressValue = ref(65);
               <kima-fab lowered label="降低高度" @click="countClick"><kima-icon :icon="Add01Icon" :size="24" /></kima-fab>
               <kima-fab disabled label="禁用"><kima-icon :icon="Add01Icon" :size="24" /></kima-fab>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('extended-fab', '扩展 FAB')" class="kima-gallery__demo">
+          <article v-show="visible('extended-fab', '扩展 FAB')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Extended FAB 扩展悬浮按钮</h3><small class="kima-gallery__caption">带文字的 FAB：高度 56→96 档，图标 24→32、字 14→20 按高度插值。</small></header>
             <div class="kima-gallery__row">
               <kima-extended-fab @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="24" /></template>新建</kima-extended-fab>
               <kima-extended-fab size="large" @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="32" /></template>大号新建</kima-extended-fab>
               <kima-extended-fab variant="surface" @click="countClick"><template #icon><kima-icon :icon="Add01Icon" :size="24" /></template>表面</kima-extended-fab>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('split-button', '拆分按钮')" class="kima-gallery__demo">
+          <article v-show="visible('split-button', '拆分按钮')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Split Button 拆分按钮</h3><small class="kima-gallery__caption">主操作 + 箭头展开菜单；两段 2px 发丝缝，hover 内角展开。</small></header>
             <div class="kima-gallery__row">
               <kima-split-button v-model:open="splitMenuOpen" label="发送" :items="splitMenuItems" @click="countClick" />
               <kima-split-button label="保存" :items="[{ value: 'save', label: '直接保存' }]" variant="tonal" @click="countClick" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('fab-menu', 'FAB 菜单')" class="kima-gallery__demo">
+          <article v-show="visible('fab-menu', 'FAB 菜单')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">FAB Menu FAB 菜单</h3><small class="kima-gallery__caption">点 FAB 向上展开药丸菜单条目；条目 56px 高、错峰浮出。</small></header>
             <div class="kima-gallery__row kima-gallery__row--anchored">
               <kima-fab-menu v-model:open="fabMenuOpen" label="操作" :items="fabMenuItems" @select="handleFabMenuSelect" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('menu', '菜单')" class="kima-gallery__demo">
+          <article v-show="visible('menu', '菜单')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Menu 菜单（Chip 位）</h3><small class="kima-gallery__caption">M3E Actions 组的 chip 由菜单承担：可搜索的单选菜单。已选：{{ menuValue }}</small></header>
             <div class="kima-gallery__row">
               <kima-menu v-model="menuValue" v-model:open="menuOpen" :items="menuItems" label="排序" searchable />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('shape', '形状')" class="kima-gallery__demo">
+          <article v-show="visible('shape', '形状')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Shape 形状容器</h3><small class="kima-gallery__caption">图标外壳 + 35 形状墙 + morph 轮播（慢弹簧）。</small></header>
             <div class="kima-gallery__stack">
               <div class="kima-gallery__row">
@@ -323,9 +320,9 @@ const progressValue = ref(65);
                 <small class="kima-gallery__caption">{{ morphName }}</small>
               </div>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('morph-field', '搜索栏')" class="kima-gallery__demo">
+          <article v-show="visible('morph-field', '搜索栏')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Search Bar 搜索栏（Morph Field）</h3><small class="kima-gallery__caption">M3E searchBar 位：k390 弹簧生长 + 错峰 delay（flclash 时序）。</small></header>
             <div class="kima-gallery__stack">
               <div class="kima-gallery__row">
@@ -333,14 +330,14 @@ const progressValue = ref(65);
                 <small class="kima-gallery__caption">morph：k390 弹簧生长 + 错峰 delay，组件化后一行标签即用。</small>
               </div>
             </div>
-          </kima-card>
+          </article>
         </section>
 
         <!-- ============ 导航 Navigation ============ -->
-        <section v-show="visible('navigation', 'nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link')" id="section-navigation" class="kima-gallery__section">
+        <section v-show="visible('navigation', 'nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item')" id="section-navigation" class="kima-gallery__section">
           <h2 class="kima-gallery__title">导航 Navigation</h2>
 
-          <kima-card v-show="visible('nav-item', '导航项')" class="kima-gallery__demo">
+          <article v-show="visible('nav-item', '导航项')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Nav Item 导航项胶囊</h3><small class="kima-gallery__caption">图标+文字药丸钮，选中态 accent-secondary 药丸；showLabel 切换看文字收放。当前：{{ navItemValue }}</small></header>
             <div class="kima-gallery__stack">
               <div class="kima-gallery__row">
@@ -358,18 +355,18 @@ const progressValue = ref(65);
                 />
               </div>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('tabs', '标签页')" class="kima-gallery__demo">
+          <article v-show="visible('tabs', '标签页')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Tabs 标签页</h3><small class="kima-gallery__caption">当前标签：{{ tabValue }}</small></header>
             <kima-tabs v-model="tabValue" :items="tabItems">
               <template #panel="{ item }">
                 <p>{{ item.label }} 面板的内容。用方向键切换标签。</p>
               </template>
             </kima-tabs>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('breadcrumb', 'breadcrumb-item', '面包屑')" class="kima-gallery__demo">
+          <article v-show="visible('breadcrumb', 'breadcrumb-item', '面包屑')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Breadcrumb 面包屑</h3><small class="kima-gallery__caption">末项自动标为当前页，窄容器里末项省略号截断。</small></header>
             <div class="kima-gallery__stack">
               <kima-breadcrumb>
@@ -384,37 +381,15 @@ const progressValue = ref(65);
                 <kima-breadcrumb-item>当前页</kima-breadcrumb-item>
               </kima-breadcrumb>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('link', '链接')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Link 链接</h3><small class="kima-gallery__caption">行内导航，焦点环与涟漪齐全。</small></header>
-            <kima-link href="#section-actions">跳回操作分组</kima-link>
-          </kima-card>
         </section>
 
         <!-- ============ 容器 Containment ============ -->
-        <section v-show="visible('containment', 'card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
+        <section v-show="visible('containment', 'list-item', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
           <h2 class="kima-gallery__title">容器 Containment</h2>
 
-          <kima-card v-show="visible('card', '卡片')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Card 卡片</h3><small class="kima-gallery__caption">三种容器样式，可点击的卡片支持键盘。</small></header>
-            <div class="kima-gallery__grid">
-              <kima-card>
-                <template #header><strong>表面卡片</strong></template>
-                <p>默认的容器样式。</p>
-              </kima-card>
-              <kima-card variant="outlined">
-                <template #header><strong>描边卡片</strong></template>
-                <p>透明的底色配描边。</p>
-              </kima-card>
-              <kima-card variant="elevated" clickable @click="countClick">
-                <template #header><strong>可点击卡片</strong></template>
-                <p>点击计数加到上方的按钮示例。</p>
-              </kima-card>
-            </div>
-          </kima-card>
-
-          <kima-card v-show="visible('list-item', '列表项')" class="kima-gallery__demo">
+          <article v-show="visible('list-item', '列表项')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">List Item 列表项</h3><small class="kima-gallery__caption">M3E：单行 56 / 两行 72 / 三行 88；hover 圆角 12、focus 16。已选：{{ listItemSelected }}</small></header>
             <div class="kima-gallery__stack kima-list-stack">
               <kima-list-item v-model="listItemSelected" value="item-1" label="单行列表项" />
@@ -424,17 +399,9 @@ const progressValue = ref(65);
               </kima-list-item>
               <kima-list-item value="item-3" label="禁用项" supporting="整行不可点" disabled />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('box', '盒子')" class="kima-gallery__demo">
-            <header><h3 class="kima-gallery__name">Box 盒子容器</h3><small class="kima-gallery__caption">M3E box：自由尺寸的表面容器，圆角与填充可选。</small></header>
-            <div class="kima-gallery__row">
-              <kima-box>默认盒子</kima-box>
-              <kima-box radius="20" fill>实底盒子</kima-box>
-            </div>
-          </kima-card>
-
-          <kima-card v-show="visible('drawer', '抽屉')" class="kima-gallery__demo">
+          <article v-show="visible('drawer', '抽屉')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Drawer 抽屉（Bottom Sheet 位）</h3><small class="kima-gallery__caption">从底边或侧边滑入，背景变暗模糊。底部抽屉可抓着把手往下拖关闭。</small></header>
             <div class="kima-gallery__row">
               <kima-button variant="tonal" @click="drawerBottomOpen = true">底部抽屉</kima-button>
@@ -444,14 +411,14 @@ const progressValue = ref(65);
                 吸附抽屉（四档 · 当前 {{ Math.round(drawerSnap * 100) }}%）
               </kima-button>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('dialog', '对话框')" class="kima-gallery__demo">
+          <article v-show="visible('dialog', '对话框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Dialog 对话框</h3><small class="kima-gallery__caption">模态弹层，按 Esc 或点遮罩关闭。</small></header>
             <kima-button @click="dialogOpen = true">打开对话框</kima-button>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('snackbar', '提示条')" class="kima-gallery__demo">
+          <article v-show="visible('snackbar', '提示条')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Snackbar 底部提示条</h3><small class="kima-gallery__caption">弹层实色底（与对话框/菜单同族）、底部居中定距 24、4s 自动关、悬停暂停、Esc 关闭。{{ snackbarActionTaken ? '已点动作。' : '' }}</small></header>
             <div class="kima-gallery__row">
               <kima-button @click="showSnackbar">显示提示条</kima-button>
@@ -459,9 +426,9 @@ const progressValue = ref(65);
             </div>
             <kima-snackbar v-model:open="snackbarOpen" action="撤销" dismissible :duration="4000" @action="handleSnackbarAction">文件已保存</kima-snackbar>
             <kima-snackbar v-model:open="fabSnackbarOpen" fab :duration="4000">已归档到「资料」</kima-snackbar>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('badge', '徽章')" class="kima-gallery__demo">
+          <article v-show="visible('badge', '徽章')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Badge 徽章</h3><small class="kima-gallery__caption">状态、数量和圆点三种用法。</small></header>
             <div class="kima-gallery__row">
               <kima-badge value="8" />
@@ -470,21 +437,21 @@ const progressValue = ref(65);
               <kima-badge value="在线" variant="success" />
               <kima-badge dot variant="success" aria-label="在线" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('collapsible', '折叠')" class="kima-gallery__demo">
+          <article v-show="visible('collapsible', '折叠')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Collapsible 折叠</h3><small class="kima-gallery__caption">内容展开与收起，高度平滑过渡。</small></header>
             <kima-collapsible v-model:open="collapsibleOpen" label="详情">
               <p>展开的内容区。收起时高度过渡为 0，不会一帧跳到位。</p>
             </kima-collapsible>
-          </kima-card>
+          </article>
         </section>
 
         <!-- ============ 输入 Inputs ============ -->
         <section v-show="visible('inputs', 'text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'combobox', 'popover', 'tooltip')" id="section-inputs" class="kima-gallery__section">
           <h2 class="kima-gallery__title">输入 Inputs</h2>
 
-          <kima-card v-show="visible('text-field', '文本框')" class="kima-gallery__demo">
+          <article v-show="visible('text-field', '文本框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">TextField 文本框</h3><small class="kima-gallery__caption">组件只画输入区域本身。当前值：{{ textValue || "空" }}</small></header>
             <div class="kima-gallery__grid">
               <kima-text-field v-model="textValue" placeholder="请输入昵称" clearable />
@@ -493,81 +460,81 @@ const progressValue = ref(65);
               <kima-text-field v-model="password" type="password" placeholder="请输入密码" clearable />
               <kima-text-field :model-value="'只读'" readonly />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('textarea', '多行文本')" class="kima-gallery__demo">
+          <article v-show="visible('textarea', '多行文本')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Textarea 多行文本</h3><small class="kima-gallery__caption">可调整大小的多行输入。</small></header>
             <kima-textarea v-model="notes" label="备注" :rows="3" placeholder="写下你的想法…" />
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('select', '选择器')" class="kima-gallery__demo">
+          <article v-show="visible('select', '选择器')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Select 选择器</h3><small class="kima-gallery__caption">已选：{{ country || "未选择" }}</small></header>
             <div class="kima-gallery__grid">
               <kima-select v-model="country" label="国家" :items="countries" searchable clearable />
               <kima-select :model-value="null" label="必填" :items="countries" required placeholder="请选择国家" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('switch', '开关')" class="kima-gallery__demo">
+          <article v-show="visible('switch', '开关')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Switch 开关</h3><small class="kima-gallery__caption">开关状态：{{ syncEnabled }}</small></header>
             <div class="kima-gallery__row">
               <kima-switch v-model="syncEnabled">启用同步</kima-switch>
               <kima-switch :model-value="false">关闭示例</kima-switch>
               <kima-switch :model-value="true" disabled>禁用</kima-switch>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('checkbox', '复选框')" class="kima-gallery__demo">
+          <article v-show="visible('checkbox', '复选框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Checkbox 复选框</h3><small class="kima-gallery__caption">选中、半选和禁用。选中：{{ accepted }}</small></header>
             <div class="kima-gallery__row">
               <kima-checkbox v-model="accepted" label="接受条款" />
               <kima-checkbox v-model="partial" :indeterminate="true" label="半选状态" />
               <kima-checkbox :model-value="true" disabled label="已禁用" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('radio-group', '单选组')" class="kima-gallery__demo">
+          <article v-show="visible('radio-group', '单选组')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Radio Group 单选组</h3><small class="kima-gallery__caption">箭头键在选项间移动，当前：{{ plan || "未选择" }}</small></header>
             <div class="kima-gallery__grid">
               <kima-radio-group v-model="plan" label="订阅方案" name="plan" :options="plans" />
               <kima-radio-group :model-value="'free'" label="禁用态" name="plan-disabled" :options="plans" disabled />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('slider', '滑块')" class="kima-gallery__demo">
+          <article v-show="visible('slider', '滑块')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Slider 滑块</h3><small class="kima-gallery__caption">音量：{{ volume }}</small></header>
             <div class="kima-gallery__stack">
               <kima-slider v-model="volume" label="音量" show-value />
               <kima-slider :model-value="25" :min="0" :max="50" label="范围 0-50" show-value />
               <kima-slider :model-value="60" label="禁用" disabled />
             </div>
-          </kima-card>
+          </article>
 
 
 
-          <kima-card v-show="visible('combobox', '组合框')" class="kima-gallery__demo">
+          <article v-show="visible('combobox', '组合框')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Combobox 组合框</h3><small class="kima-gallery__caption">输入可过滤，已选：{{ tag || "未选择" }}</small></header>
             <div class="kima-gallery__grid">
               <kima-combobox v-model="tag" label="标签" :items="tags" clearable searchable />
               <kima-combobox :model-value="null" label="自由输入" :items="tags" free-solo searchable />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('popover', '气泡')" class="kima-gallery__demo">
+          <article v-show="visible('popover', '气泡')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Popover 气泡</h3><small class="kima-gallery__caption">锚定弹层，点击或聚焦打开。</small></header>
             <kima-popover v-model:open="popoverOpen" label="项目详情" content-label="详情">
               <p>弹层是独立实色平面，挡住背后的内容。</p>
             </kima-popover>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('tooltip', '提示')" class="kima-gallery__demo">
+          <article v-show="visible('tooltip', '提示')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Tooltip 提示框</h3><small class="kima-gallery__caption">悬停或聚焦触发。</small></header>
             <div class="kima-gallery__row">
               <kima-tooltip text="保存当前内容"><kima-button variant="outlined">底部提示</kima-button></kima-tooltip>
               <kima-tooltip text="这段提示显示在上方" position="top"><kima-button variant="outlined">顶部提示</kima-button></kima-tooltip>
               <kima-tooltip text="右侧说明" position="right"><kima-button variant="outlined">右侧提示</kima-button></kima-tooltip>
             </div>
-          </kima-card>
+          </article>
         </section>
 
         <!-- ============ 内容 Content ============ -->
@@ -575,18 +542,18 @@ const progressValue = ref(65);
           <h2 class="kima-gallery__title">内容 Content</h2>
 
 
-          <kima-card v-show="visible('image', '图片')" class="kima-gallery__demo">
+          <article v-show="visible('image', '图片')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Image 图片</h3><small class="kima-gallery__caption">M3E：默认 200px 方图、圆角 20；加载失败给占位底。</small></header>
             <div class="kima-gallery__row">
               <kima-image src="/th.jpg" alt="示例图片" />
               <kima-image size="96" alt="小图占位" />
             </div>
-          </kima-card>
+          </article>
 
 
 
 
-          <kima-card v-show="visible('divider', '分割线')" class="kima-gallery__demo">
+          <article v-show="visible('divider', '分割线')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Divider 分割线</h3><small class="kima-gallery__caption">水平、带文字和垂直三种形态。</small></header>
             <div class="kima-gallery__stack">
               <kima-divider />
@@ -597,19 +564,19 @@ const progressValue = ref(65);
                 <span>右</span>
               </div>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('icon', '图标')" class="kima-gallery__demo">
+          <article v-show="visible('icon', '图标')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Icon 图标</h3><small class="kima-gallery__caption">Hugeicons 线宽 2，随尺寸等比缩放。</small></header>
             <div class="kima-gallery__row"><kima-icon v-for="icon in [SparklesIcon, Folder01Icon, StarIcon, Settings01Icon]" :key="icon" :icon="icon" :size="32" /></div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('skeleton', '骨架屏')" class="kima-gallery__demo">
+          <article v-show="visible('skeleton', '骨架屏')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Skeleton 骨架屏</h3><small class="kima-gallery__caption">加载占位。</small></header>
             <kima-skeleton :rows="2" label="加载占位" />
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('tree', '树')" class="kima-gallery__demo">
+          <article v-show="visible('tree', '树')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Tree 树</h3><small class="kima-gallery__caption">已选：{{ treeSelected || "未选择" }}</small></header>
             <kima-tree
               v-model="treeSelected"
@@ -617,9 +584,9 @@ const progressValue = ref(65);
               :items="treeItems"
               selectable
             />
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('table', '表格')" class="kima-gallery__demo">
+          <article v-show="visible('table', '表格')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Table 数据表</h3><small class="kima-gallery__caption">已选 {{ selectedRows.length }} 行，可点表头排序。</small></header>
             <kima-table
               v-model="selectedRows"
@@ -634,22 +601,22 @@ const progressValue = ref(65);
               :sort-direction="sort.direction"
               @sort-change="applySort"
             />
-          </kima-card>
+          </article>
         </section>
 
         <!-- ============ 进度 Progress ============ -->
         <section v-show="visible('progress', 'loading-indicator', 'progress')" id="section-progress" class="kima-gallery__section">
           <h2 class="kima-gallery__title">进度 Progress</h2>
 
-          <kima-card v-show="visible('loading-indicator', '加载指示器')" class="kima-gallery__demo">
+          <article v-show="visible('loading-indicator', '加载指示器')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Loading Indicator 加载指示器</h3><small class="kima-gallery__caption">M3E 七形循环形变，contained 态带容器。</small></header>
             <div class="kima-gallery__row">
               <kima-loading-indicator label="加载中" />
               <kima-loading-indicator variant="contained" label="容器加载中" />
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('progress', '进度条')" class="kima-gallery__demo">
+          <article v-show="visible('progress', '进度条')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Linear Progress 线性进度条</h3><small class="kima-gallery__caption">进度：{{ progressValue }}%</small></header>
             <div class="kima-gallery__stack">
               <kima-progress :value="progressValue" label="下载进度" />
@@ -660,16 +627,16 @@ const progressValue = ref(65);
                 <kima-button variant="tonal" @click="progressValue = Math.min(100, progressValue + 10)">加 10</kima-button>
               </div>
             </div>
-          </kima-card>
+          </article>
 
-          <kima-card v-show="visible('progress', '进度条')" class="kima-gallery__demo">
+          <article v-show="visible('progress', '进度条')" class="kima-gallery__demo">
             <header><h3 class="kima-gallery__name">Circular Progress 环形进度</h3><small class="kima-gallery__caption">M3E circularProgress：直径档 24/48/64。</small></header>
             <div class="kima-gallery__row">
               <kima-progress mode="circular" :value="progressValue" label="完成度">{{ progressValue }}</kima-progress>
               <kima-progress mode="circular" indeterminate label="加载中" />
               <kima-progress mode="circular" variant="wavy" indeterminate label="波动加载" />
             </div>
-          </kima-card>
+          </article>
         </section>
 
       </div>
@@ -710,7 +677,7 @@ const progressValue = ref(65);
       :snap-points="[0.4, 0.6, 0.8, 0.95]"
       description="往上拖长高、往下拖变矮，松手吸到最近的一档；拖过最矮一档的 40% 就关闭。"
     >
-      <kima-card v-for="index in 6" :key="index">第 {{ index }} 张卡片：档位换了但内容位置不变，只是看到的部分多少不同。</kima-card>
+      <div v-for="index in 6" :key="index" class="kima-drawer-card">第 {{ index }} 张卡片：档位换了但内容位置不变，只是看到的部分多少不同。</div>
       <template #footer>
         <kima-button variant="text" @click="drawerSnapOpen = false">关闭</kima-button>
       </template>
@@ -734,5 +701,13 @@ const progressValue = ref(65);
 .kima-list-item__meta {
   color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-label-small);
+}
+
+/* 吸附抽屉里的内容卡：卡组件删除后由演示自己画。仅展示态，无交互。 */
+.kima-drawer-card {
+  padding: var(--kima-space-4);
+  border-radius: var(--kima-radius-m);
+  color: var(--kima-color-on-surface);
+  background: var(--kima-color-layer-2);
 }
 </style>

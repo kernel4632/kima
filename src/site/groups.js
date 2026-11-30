@@ -21,11 +21,12 @@ export const SECTION_ORDER = [
  *   badge/collapsible→containment；combobox/popover/tooltip→inputs；
  *   icon/skeleton/tree/table→content；loading/spinner→progress。
  * - 2026-11 裁员：calendar/time-picker/typography/carousel/camera/map 已移除；
- *   正文排版直接用原生标签 + token，不再有 typography 入口。 */
+ *   正文排版直接用原生标签 + token，不再有 typography 入口。
+ * - 2026-11 再裁：card / box / link 已移除，演示卡壳迁到 site 层。 */
 export const SECTIONS = {
   actions: ['button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
-  navigation: ['nav-item', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link'],
-  containment: ['card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible'],
+  navigation: ['nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item'],
+  containment: ['list-item', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'combobox', 'popover', 'tooltip'],
   content: ['image', 'divider', 'icon', 'skeleton', 'tree', 'table'],
   progress: ['loading-indicator', 'progress'],

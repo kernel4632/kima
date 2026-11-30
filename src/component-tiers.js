@@ -26,16 +26,14 @@
  *
  * 2026-11 第二批裁员：calendar / time-picker / typography / carousel / camera / map
  * 六件按用户裁决移除——交互不对、排版不该是组件、平台件（相机/地图）无可靠底座。
- * 45 → 39。
+ * 45 → 36（本轮再删 card / box / link 三件）。
  */
 export const componentTiers = {
   core: [
     "badge",
-    "box",
     "breadcrumb",
     "breadcrumb-item",
     "button",
-    "card",
     "checkbox",
     "collapsible",
     "combobox",
@@ -47,7 +45,6 @@ export const componentTiers = {
     "fab-menu",
     "icon",
     "image",
-    "link",
     "list-item",
     "loading-indicator",
     "menu",

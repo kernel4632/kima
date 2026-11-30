@@ -70,14 +70,27 @@
   line-height: var(--kima-line-height-normal);
 }
 
+/* 演示卡壳：卡组件已从库里删除（用户裁决），但首页每张演示卡的外壳还在。
+ * 皮肤从原 card.ce.vue 的 surface 变体搬过来——surface 底、卡圆角、16px 内距、
+ * 卡内 12px 间距；只保留演示实际用到的 surface 一种，不补 outlined/elevated。
+ * 缩进：演示卡壳自己的 gap 是卡内间距（12），卡的边缘间距仍由 .kima-gallery__main 管。 */
 .kima-gallery__demo {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--kima-space-5);
+  gap: var(--kima-space-3);
   width: 100%;
   min-width: 0;
+  padding: var(--kima-space-4);
+  border: 0;
+  border-radius: var(--kima-radius-card);
+  /* 形状切换语义层：token 改一位全局换形状（与库内控件一致）。 */
+  corner-shape: var(--kima-shape-mode);
+  color: var(--kima-color-on-surface);
+  background: var(--kima-color-layer-2);
+  font-family: var(--kima-font-family);
   text-align: start;
 }
 

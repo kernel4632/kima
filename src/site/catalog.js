@@ -6,7 +6,7 @@ import { sectionOf } from './groups.js';
 const sources = import.meta.glob('../components/**/*.ce.vue', { query: '?raw', import: 'default' });
 const sourcesBySlug = Object.fromEntries(Object.entries(sources).map(([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.ce.vue'.length), load]));
 const labels = {
-  badge: '徽章', box: '盒子', breadcrumb: '面包屑', 'breadcrumb-item': '面包屑项', button: '按钮', card: '卡片', checkbox: '复选框', collapsible: '折叠', combobox: '组合框', dialog: '对话框', divider: '分隔线', drawer: '抽屉', 'extended-fab': '扩展 FAB', fab: 'FAB', 'fab-menu': 'FAB 菜单', icon: '图标', image: '图片', link: '链接', 'list-item': '列表项', 'loading-indicator': '加载指示器', menu: '菜单', morphField: '形变搜索框', 'morph-field': '搜索栏', 'nav-item': '导航项', popover: '气泡', progress: '进度条', 'radio-group': '单选组', select: '选择器', shape: '形状', skeleton: '骨架屏', slider: '滑块', snackbar: '提示条', switch: '开关', 'split-button': '拆分按钮', 'table': '表格', 'tabs': '标签页', 'text-field': '文本框', textarea: '多行文本', tooltip: '提示', tree: '树',
+  badge: '徽章', breadcrumb: '面包屑', 'breadcrumb-item': '面包屑项', button: '按钮', checkbox: '复选框', collapsible: '折叠', combobox: '组合框', dialog: '对话框', divider: '分隔线', drawer: '抽屉', 'extended-fab': '扩展 FAB', fab: 'FAB', 'fab-menu': 'FAB 菜单', icon: '图标', image: '图片', 'list-item': '列表项', 'loading-indicator': '加载指示器', menu: '菜单', morphField: '形变搜索框', 'morph-field': '搜索栏', 'nav-item': '导航项', popover: '气泡', progress: '进度条', 'radio-group': '单选组', select: '选择器', shape: '形状', skeleton: '骨架屏', slider: '滑块', snackbar: '提示条', switch: '开关', 'split-button': '拆分按钮', 'table': '表格', 'tabs': '标签页', 'text-field': '文本框', textarea: '多行文本', tooltip: '提示', tree: '树',
 };
 export const catalog = metadata.map((item) => ({
   ...item,

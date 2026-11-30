@@ -5,11 +5,9 @@
 import { defineKimaElements } from "./utils/register-elements.js";
 
 import KimaBadge from "./components/core/badge.ce.vue";
-import KimaBox from "./components/containment/box.ce.vue";
 import KimaBreadcrumb from "./components/navigation/breadcrumb.ce.vue";
 import KimaBreadcrumbItem from "./components/navigation/breadcrumb-item.ce.vue";
 import KimaButton from "./components/core/button.ce.vue";
-import KimaCard from "./components/core/card.ce.vue";
 import KimaCheckbox from "./components/core/checkbox.ce.vue";
 import KimaCollapsible from "./components/navigation/collapsible.ce.vue";
 import KimaCombobox from "./components/core/combobox.ce.vue";
@@ -21,7 +19,6 @@ import KimaFab from "./components/core/fab.ce.vue";
 import KimaFabMenu from "./components/core/fab-menu.ce.vue";
 import KimaIcon from "./components/core/icon.ce.vue";
 import KimaImage from "./components/display/image.ce.vue";
-import KimaLink from "./components/navigation/link.ce.vue";
 import KimaListItem from "./components/containment/list-item.ce.vue";
 import KimaLoadingIndicator from "./components/core/loading-indicator.ce.vue";
 import KimaMenu from "./components/core/menu.ce.vue";
@@ -46,11 +43,9 @@ import KimaTree from "./components/core/tree.ce.vue";
 
 export const elements = defineKimaElements({
   "badge": KimaBadge,
-  "box": KimaBox,
   "breadcrumb": KimaBreadcrumb,
   "breadcrumb-item": KimaBreadcrumbItem,
   "button": KimaButton,
-  "card": KimaCard,
   "checkbox": KimaCheckbox,
   "collapsible": KimaCollapsible,
   "combobox": KimaCombobox,
@@ -62,7 +57,6 @@ export const elements = defineKimaElements({
   "fab-menu": KimaFabMenu,
   "icon": KimaIcon,
   "image": KimaImage,
-  "link": KimaLink,
   "list-item": KimaListItem,
   "loading-indicator": KimaLoadingIndicator,
   "menu": KimaMenu,
