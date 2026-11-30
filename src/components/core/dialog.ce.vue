@@ -13,6 +13,7 @@ import KimaIcon from "./icon.ce.vue";
 import KimaButton from "./button.ce.vue";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -37,13 +38,20 @@ const props = defineProps({
     type: String,
     default: "medium",
   },
+  // 感知圆角：作用在面板（造型元素）上；不传时保持 20px 原值。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const emit = defineEmits(["update:open", "close"]);
 const attrs = useAttrs();
 const dialog = ref(null);
+const panel = ref(null);
 const { hasNativeSlot, isCustomElement } = useNativeSlots(dialog);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(panel, () => props.radius);
 const localOpen = ref(props.open);
 
 const dialogSize = computed(() => {
@@ -117,6 +125,9 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); });
   >
     <div class="kima-dialog__positioner">
       <section
+        ref="panel"
+        v-bind="radiusAttrs"
+        :style="radiusStyle"
         class="kima-dialog__panel"
         :class="`kima-dialog__panel--${dialogSize}`"
       >
@@ -139,6 +150,8 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); });
 </template>
 
 <style scoped lang="scss">
+@use "../../styles/mixins" as *;
+
 .kima-dialog {
   box-sizing: border-box;
   position: fixed;
@@ -217,7 +230,7 @@ onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); });
   overflow: auto;
   padding: var(--kima-space-6);
   border: 0;
-  border-radius: var(--kima-radius-xl);
+  @include kima-radius(var(--kima-radius-xl));
   /* 形状切换语义层：token 改一位全局换形状（不支持 corner-shape 的浏览器自动回落圆角）。 */
   corner-shape: var(--kima-shape-mode);
   /* 弹层是实色：它是浮在内容之上的一层，必须挡住背后，不能透。 */

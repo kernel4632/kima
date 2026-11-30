@@ -268,6 +268,35 @@
   --kima-radius-xl: var(--kima-radius-overlay);
   --kima-radius-full: 999px;
 
+  /* ---- 感知圆角归一（radius normalization）----
+   * 宿主传 radius 时，组件不再"传多少就是多少"，而是按自身短边归一：
+   *   实际圆角 = clamp(min, ratio × min(宽, 高), max)
+   * 参考短边 S0 = 40px（库内控件基准高）；ratio = 参考圆角 / 40。
+   * 例：radius="12" → ratio 0.3；32 高按钮得 9.6px，40 高得 12px，
+   * 64 高得 19.2px，再大就撞 22px 上限（800px 卡片不会是 240px）。
+   *
+   * 语义名（md / panel / card …）只映射到下面的比例 token，不复制像素值；
+   * 原 --kima-radius-* 刻度仍是默认圆角的唯一来源，这两组只服务归一路径。
+   * 上下限只约束归一后的实际长度：小控件不糊成直角，大面板不夸张。
+   * min/max 可被组件或宿主在造型元素上局部覆盖（如极小的圆点徽章）。 */
+  --kima-radius-ref: 40px;
+  --kima-radius-min: 2px;
+  --kima-radius-max: 22px;
+  --kima-radius-ratio-xs: 0.1; /* 4 / 40 */
+  --kima-radius-ratio-sm: 0.15; /* 6 / 40 */
+  --kima-radius-ratio-s: 0.15;
+  --kima-radius-ratio-md: 0.2; /* 8 / 40 */
+  --kima-radius-ratio-m: 0.2;
+  --kima-radius-ratio-control: 0.25; /* 10 / 40 */
+  --kima-radius-ratio-lg: 0.3; /* 12 / 40 */
+  --kima-radius-ratio-l: 0.3;
+  --kima-radius-ratio-alert: 0.35; /* 14 / 40 */
+  --kima-radius-ratio-panel: 0.4; /* 16 / 40 */
+  --kima-radius-ratio-card: 0.45; /* 18 / 40 */
+  --kima-radius-ratio-overlay: 0.5; /* 20 / 40 */
+  --kima-radius-ratio-xl: 0.5;
+  --kima-radius-ratio-island: 0.55; /* 22 / 40 */
+
   /* ---- 角形状（corner-shape 语义层）----
    * 圆角刻度定「圆多少」，这个 token 定「角是什么曲线」。未来整体切换
    * 超椭圆/圆弧只改这一位，组件不逐个动（用户裁决：改决策不改两处）。

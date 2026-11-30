@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 感知圆角实测页：/tests/radius-fixture.html（vite dev 直接打开）。
+     六组件 × 三传参（不传 / radius="12" / radius="panel"）的 computed 圆角表，
+     加上短边 32 / 40 / 64 / 200 四盒子的归一性证明。 -->
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA radius normalization probe</title>
+    <style>
+      body { margin: 24px; font-family: system-ui, sans-serif; }
+      .probe-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-block: 16px; }
+      .probe-box { display: flex; align-items: center; justify-content: center; background: #1084fe22; outline: 1px dashed #1084fe66; }
+      .probe-box[data-short="32"] { width: 120px; height: 32px; }
+      .probe-box[data-short="40"] { width: 120px; height: 40px; }
+      .probe-box[data-short="64"] { width: 160px; height: 64px; }
+      .probe-box[data-short="200"] { width: 260px; height: 200px; }
+      kima-button, kima-badge { display: inline-flex; }
+      .stack { display: grid; gap: 12px; }
+      #report { white-space: pre-wrap; background: #000; color: #eee; padding: 12px; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <h1>KIMA 感知圆角实测</h1>
+
+    <!-- 真实组件由 /tests/radius-fixture.js 挂载（SFC，不走自定义元素）。 -->
+    <div id="app-root"></div>
+
+    <pre id="report">measuring…</pre>
+    <script type="module" src="/tests/radius-fixture.js"></script>
+  </body>
+</html>
+</html>

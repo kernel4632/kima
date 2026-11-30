@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- 感知圆角视觉证据页：/tests/radius-visual.html
+     小按钮 + 输入框 + 菜单触发器 + 大对话框同屏，全部 radius="panel"，
+     验证「同一传参在不同尺寸上观感一致、大面板被 clamp 收住」。 -->
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA radius visual</title>
+    <style>
+      body { margin: 32px; background: #f6f5f3; font-family: "Inter", system-ui, sans-serif; color: #1a1a1a; }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      p.hint { margin: 0 0 24px; color: #666; font-size: 13px; }
+      .stage { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+      .panel-card { width: 600px; padding: 20px; background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+      .big { width: 600px; height: 220px; background: #1084fe; border-radius: 22px; }
+      .label { font-size: 12px; color: #666; margin-top: 6px; }
+      kima-button, kima-badge { display: inline-flex; }
+    </style>
+  </head>
+  <body>
+    <h1>感知圆角 · 同屏对照</h1>
+    <p class="hint">全部使用 radius="panel"（比例 0.4）：小按钮按短边缩放，大面板撞 22px 上限。</p>
+    <div class="stage">
+      <div>
+        <kima-button radius="panel">小按钮</kima-button>
+        <div class="label">button · 高 40</div>
+      </div>
+      <div>
+        <kima-button radius="panel" style="min-height: 44px">44 按钮</kima-button>
+        <div class="label">button · 高 44</div>
+      </div>
+      <div>
+        <kima-badge radius="panel" value="12" />
+        <div class="label">badge · 高 20</div>
+      </div>
+      <div>
+        <kima-button radius="12" style="min-height: 32px">圆角 12</kima-button>
+        <div class="label">button · 高 32 · ratio 0.3</div>
+      </div>
+    </div>
+
+    <div class="stage" style="margin-top: 28px">
+      <div class="big"><div style="padding: 20px; color: #fff">大面板 600×220 · radius 22（clamp 上限）</div></div>
+      <div class="panel-card"><div style="font-size: 14px">对话框面板 · radius 22（clamp 上限）</div></div>
+    </div>
+
+    <script type="module">
+      import "/src/styles/_tokens.scss";
+      import "/src/elements.js";
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>

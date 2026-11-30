@@ -11,6 +11,7 @@
 <script setup>
 import { computed, ref, useAttrs } from "vue";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 
 defineOptions({ inheritAttrs: false });
@@ -41,12 +42,19 @@ const props = defineProps({
   // 内容只有图标时给 true：按钮收缩成方形（宽=高=尺寸档），图标居中。
   // 纯图标按钮由「button + icon-only」组合表达，不再有独立图标按钮组件。
   iconOnly: Boolean,
+  // 感知圆角：数字按 40px 参考短边折算成 px（如 12 → 0.3），语义名走
+  // --kima-radius-ratio-*；full = 药丸。不传时保持组件原圆角（shape 语义不变）。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const attrs = useAttrs();
 const root = ref(null);
 const { hasNativeSlot, isCustomElement } = useNativeSlots(root);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 
 // 点击时整块亮一下。
 useRipple(root);
@@ -64,7 +72,8 @@ const isRound = computed(() => props.round || props.shape !== "square");
 <template>
   <button
     ref="root"
-    v-bind="forwardedAttrs"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    :style="radiusStyle"
     class="kima-button"
     :class="[
       `kima-button--${buttonVariant}`,
@@ -126,6 +135,9 @@ const isRound = computed(() => props.round || props.shape !== "square");
   &--round {
     border-radius: var(--kima-radius-full);
   }
+
+  /* 显式 radius 覆盖 shape：归一后的圆角优先于药丸/方形默认值。 */
+  @include kima-radius;
 
   /* 官方 primary：hover/active 用 bg-primary-hover/active 档（token 已备）。 */
   &:hover:not(:disabled):not([aria-disabled="true"]) {

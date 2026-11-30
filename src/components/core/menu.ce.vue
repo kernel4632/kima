@@ -9,15 +9,19 @@ import MenuItems from '../../internal/menu-items.vue';
 import { ArrowDown01Icon, MoreHorizontalIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import { useInteractionRoot, usePlacement, dismissInteraction, flattenChoices } from '../../utils/interaction.js';
 import { useShellModel, useMenuChecks } from '../../utils/shell.js';
+import { useNormalizedRadius } from '../../utils/radius.js';
 import { useRipple } from '../../utils/ripple.js';
 defineOptions({ inheritAttrs: false });
-const props = defineProps({ open: Boolean, modelValue: { type: [String, Number, Boolean, Object, Array], default: null }, items: { type: Array, default: () => [] }, label: { type: String, default: '选择项目' }, disabled: Boolean, placement: { type: String, default: 'bottom-start' }, searchable: Boolean, checked: { type: Object, default: () => ({}) }, variant: { type: String, default: 'default' }, iconOnly: Boolean, icon: { type: Object, default: undefined }, size: { type: String, default: 'default' } });
+const props = defineProps({ open: Boolean, modelValue: { type: [String, Number, Boolean, Object, Array], default: null }, items: { type: Array, default: () => [] }, label: { type: String, default: '选择项目' }, disabled: Boolean, placement: { type: String, default: 'bottom-start' }, searchable: Boolean, checked: { type: Object, default: () => ({}) }, variant: { type: String, default: 'default' }, iconOnly: Boolean, icon: { type: Object, default: undefined }, size: { type: String, default: 'default' }, radius: { type: [String, Number], default: null } });
 const emit = defineEmits(['update:open', 'update:modelValue', 'change', 'select', 'update:checked', 'check']);
 const { root, forwardedAttrs } = useInteractionRoot();
 const [localOpen, updateOpen] = useShellModel(props, 'open', emit);
 const [localValue, updateValue] = useShellModel(props, 'modelValue', emit);
 const { checked, check } = useMenuChecks(props, emit);
 const trigger = ref(null); const searchInput = ref(null); const query = ref('');
+const popup = ref(null);
+/* 感知圆角只作用在弹层（大面板），触发器保持输入场地原圆角。 */
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(popup, () => props.radius);
 useRipple(trigger);
 const menuId = `kima-menu-${useId()}`; const position = usePlacement(props);
 /* 弹层与锚点间距：官方 M3E MenuElement.ts positionAnchor offset: 4
@@ -119,6 +123,9 @@ watch(localOpen, (open) => {
            出现，而手动挂类后 animationName 立即恢复）。 -->
       <DropdownMenuContent v-if="localOpen && !disabled || leaving" :id="menuId" force-mount v-bind="menuPosition" as-child>
         <div
+          ref="popup"
+          v-bind="radiusAttrs"
+          :style="radiusStyle"
           class="kima-menu__popup"
           :aria-label="label"
           @escape-key-down="(e) => dismissInteraction(e, () => setOpen(false))"
@@ -243,6 +250,12 @@ watch(localOpen, (open) => {
   padding: var(--kima-space-2);
   border-radius: var(--kima-radius-lg);
   outline: none; }
+/* 归一圆角只写在 scoped 块：:global() 里展开 mixin 的 &[data-*] 分支会被
+ * Vue 的 scoped 后处理吃掉属性选择器，生成一条裸 .kima-menu__popup 覆盖成
+ * radius-full（实测）。scoped 块特异性更高，稳定压过上面的默认 12px。 */
+.kima-menu__popup {
+  @include kima-radius;
+}
 .kima-menu__search-wrap { position: relative; display: flex; align-items: center; margin-bottom: var(--kima-space-2); }
 .kima-menu__search-wrap > .kima-icon { position: absolute; left: var(--kima-space-3); color: var(--kima-color-on-surface-variant); pointer-events: none; }
 .kima-menu__search { box-sizing: border-box;

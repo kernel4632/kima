@@ -63,6 +63,43 @@
   }
 }
 
+/* ---- 感知圆角（统一入口）----
+ * 用法：@include kima-radius(<默认圆角>);  或 @include kima-radius;（默认已在别处声明）
+ *
+ * 宿主显式传 radius 时，useNormalizedRadius 在造型元素上写两个数据：
+ *   data-kima-radius="normalized" + --kima-radius-ratio（参考像素 / 40）
+ *   data-kima-radius="full"       + 药丸档
+ * 元素尺寸由同一个 composable 通过 ResizeObserver 写成 --kima-radius-short。
+ * 实际值 = clamp(--kima-radius-min,
+ *                --kima-radius-ratio × --kima-radius-short,
+ *                --kima-radius-max)
+ *
+ * 没传 radius 时元素没有 data 属性，命中不到下面的分支，原圆角完全不变。
+ * 语义名传参在 JS 侧折成 var(--kima-radius-ratio-*)；CSS 不复制像素值。
+ * 圆角永不参与 hover / active / focus：这里只有静态声明。 */
+@mixin kima-radius($fallback: null) {
+  @if $fallback != null {
+    border-radius: $fallback;
+  }
+
+  &[data-kima-radius="normalized"] {
+    border-radius: clamp(
+      var(--kima-radius-min),
+      calc(var(--kima-radius-ratio, 0.3) * var(--kima-radius-short, var(--kima-radius-ref))),
+      var(--kima-radius-max)
+    );
+  }
+
+  &[data-kima-radius="full"] {
+    border-radius: var(--kima-radius-full);
+  }
+
+  /* radius="0" 是明确的直角请求：clamp 的 2px 下限不拦它。 */
+  &[data-kima-radius="square"] {
+    border-radius: 0;
+  }
+}
+
 /* ---- 涟漪宿主 ----
  * 配合 utils/ripple.js 用：裁剪容器让亮层不溢出圆角，亮层盖在场地内容之上。
  * 用法：@include kima-ripple-host;  然后在 JS 里 useRipple(root)。

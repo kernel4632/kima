@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- 感知圆角对话框视觉证据：/tests/radius-dialog.html
+     三个对话框（默认 / radius 12 / radius panel）依次打开截图用。 -->
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA radius dialog</title>
+    <style>
+      body { margin: 32px; background: #f6f5f3; font-family: "Inter", system-ui, sans-serif; color: #1a1a1a; }
+      h1 { font-size: 18px; margin: 0 0 16px; }
+      .row { display: flex; gap: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>对话框圆角 · radius 传参</h1>
+    <div class="row">
+      <button id="open-default" type="button">默认</button>
+      <button id="open-12" type="button">radius 12</button>
+      <button id="open-panel" type="button">radius panel</button>
+    </div>
+
+    <kima-dialog id="dialog-default" title="默认圆角" description="面板保持库内默认 20px。">
+      <p>默认圆角不参与归一：不传 radius 时行为与旧版完全一致。</p>
+      <template #footer><kima-button>确定</kima-button></template>
+    </kima-dialog>
+
+    <kima-dialog id="dialog-12" radius="12" title="radius 12" description="ratio 0.3，面板短边约 128px，撞 22px 上限。">
+      <p>同一传参在小按钮上是 12px，在大面板上被 clamp 到 22px。</p>
+      <template #footer><kima-button>确定</kima-button></template>
+    </kima-dialog>
+
+    <kima-dialog id="dialog-panel" radius="panel" title="radius panel" description="panel 档比例 0.4，同样被上限收住。">
+      <p>语义名只映射比例，不复制像素值。</p>
+      <template #footer><kima-button>确定</kima-button></template>
+    </kima-dialog>
+
+    <script type="module">
+      import "/src/styles/_tokens.scss";
+      import "/src/elements.js";
+
+      const dialogs = {
+        "open-default": "dialog-default",
+        "open-12": "dialog-12",
+        "open-panel": "dialog-panel",
+      };
+      for (const [buttonId, dialogId] of Object.entries(dialogs)) {
+        document.getElementById(buttonId).addEventListener("click", () => {
+          const dialog = document.getElementById(dialogId);
+          dialog.setAttribute("open", "");
+        });
+      }
+      document.documentElement.dataset.ready = "true";
+      window.__openDialog = (id) => {
+        for (const dialog of document.querySelectorAll("kima-dialog")) dialog.removeAttribute("open");
+        document.getElementById(id)?.setAttribute("open", "");
+      };
+    </script>
+  </body>
+</html>

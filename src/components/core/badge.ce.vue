@@ -10,6 +10,7 @@
 <script setup>
 import { Comment, computed, ref, useAttrs, useSlots } from "vue";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -27,6 +28,11 @@ const props = defineProps({
     type: Number,
     default: 99,
   },
+  // 感知圆角：同 button。不传时保持徽章药丸形。
+  radius: {
+    type: [String, Number],
+    default: null,
+  },
 });
 
 const attrs = useAttrs();
@@ -34,6 +40,7 @@ const slots = useSlots();
 const root = ref(null);
 const { hasNativeSlot, isCustomElement } = useNativeSlots(root);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
 const hasDefaultContent = computed(() => slots.default?.().some((vnode) => {
   if (vnode.type === Comment) return false;
   return typeof vnode.children !== "string" || vnode.children.trim().length > 0;
@@ -62,7 +69,8 @@ const accessibleLabel = computed(() => attrs["aria-label"] || displayValue.value
 <template>
   <span
     ref="root"
-    v-bind="forwardedAttrs"
+    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    :style="radiusStyle"
     class="kima-badge"
     :class="[
       `kima-badge--${badgeVariant}`,
@@ -179,5 +187,8 @@ const accessibleLabel = computed(() => attrs["aria-label"] || displayValue.value
     align-items: center;
     justify-content: center;
   }
+
+  /* 显式 radius 覆盖药丸形；不传时上面的 radius-full 原样生效。 */
+  @include kima-radius;
 }
 </style>
