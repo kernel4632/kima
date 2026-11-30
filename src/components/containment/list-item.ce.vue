@@ -84,7 +84,6 @@ function activate() {
   @include kima-state-layer;
   @include kima-focus-ring;
   @include kima-ripple-host;
-  transition: border-radius var(--kima-duration-base) var(--kima-curve-standard);
 }
 
 /* 官方两行 72。 */

@@ -130,9 +130,6 @@ function selectItem(item) {
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
-  &:hover:not(:disabled) {
-    border-radius: var(--kima-radius-lg) var(--kima-radius-md) var(--kima-radius-md) var(--kima-radius-lg);
-  }
 }
 
 /* 尾段：正方图标钮，内端 4 外端全圆；hover 内角同展。 */
@@ -146,9 +143,6 @@ function selectItem(item) {
   background: var(--kima-color-primary);
   color: var(--kima-color-on-primary);
 
-  &:hover:not(:disabled) {
-    border-radius: var(--kima-radius-md) var(--kima-radius-lg) var(--kima-radius-lg) var(--kima-radius-md);
-  }
 
   /* 官方：菜单展开时箭头旋转 180°。 */
   .kima-split-button__trail--open &,

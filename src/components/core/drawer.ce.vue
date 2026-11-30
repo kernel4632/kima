@@ -245,7 +245,7 @@ function restoreScaledBackground() {
     borderRadius: `${VAUL_BORDER_RADIUS}px`,
     // 位移已取消（同 scaleBackground 注释）——复位态只留 scale。
     transform: `scale(${backgroundScale()})`,
-    transitionProperty: "transform, border-radius",
+    transitionProperty: "transform",
     transitionDuration: VAUL_TRANSITION.split(" ")[0],
     transitionTimingFunction: VAUL_TRANSITION.split(" ").slice(1).join(" "),
   });
