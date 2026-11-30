@@ -13,6 +13,7 @@ import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useRipple } from "../../utils/ripple.js";
+import { register, unregister } from "../../utils/popup-manager.js";
 
 /* 模块加载即求值一次：Portal 在 SSR 渲染期不触碰 document。 */
 const isBrowser = typeof document !== "undefined";
@@ -71,6 +72,7 @@ const localOpen = ref(props.open && !props.disabled);
 const baseId = `kima-combobox-${useId()}`;
 const inputId = `${baseId}-input`;
 const listboxId = `${baseId}-listbox`;
+const popupId = `${baseId}-popup`;
 let ownerDocument;
 let form;
 let initialValue;
@@ -162,6 +164,22 @@ function closeCombobox(returnFocus = true) {
   emit("update:open", false);
 }
 
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
+ * 弹层经 Portal 送到 body，root 覆盖不到，用 data-kima-popup-owner 标记认领
+ * （class 查询在多实例/退场残留时会指错节点）。 */
+function popupInside(path) {
+  if (path.includes(root.value)) return true;
+  return path.some((node) => node?.dataset?.kimaPopupOwner === popupId);
+}
+function syncPopup(open) {
+  if (!popupMounted) return;
+  if (open) register(popupId, { close: () => { commitInput(); closeCombobox(false); }, isInside: popupInside });
+  else unregister(popupId);
+}
+let popupMounted = false;
+watch(localOpen, syncPopup);
+onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
+
 function commitInput() {
   if (props.freeSolo) {
     const value = query.value === "" ? null : query.value;
@@ -232,10 +250,23 @@ function handleKeydown(event) {
   else selectActive();
 }
 
+/* 焦点落到别的小弹层（触发钮 / 浮层）时不是"外部操作"：
+ * 互斥关闭时 Reka 的 FocusScope 会把焦点还原给邻座触发钮，不能因此再关一次。 */
+function focusLeftToAnotherPopup(path) {
+  return path.some((node) => {
+    if (!node || typeof node.getAttribute !== "function") return false;
+    if (node.getAttribute("aria-haspopup") !== null) return true;
+    const owner = node.dataset?.kimaPopupOwner;
+    return typeof owner === "string" && owner !== popupId;
+  });
+}
+
 function handleOutside(event) {
   const path = event.composedPath();
-  /* 弹层被 Portal 送到 body：点它不算"外部"（root 判定覆盖不了），要一并豁免。 */
+  /* 弹层被 Portal 送到 body：点它不算"外部"（root 判定覆盖不了），要一并豁免。
+   * 外点由 popup-manager 统一接；这里只在焦点离开时收尾。 */
   if (!localOpen.value || path.includes(root.value) || path.includes(popup.value)) return;
+  if (focusLeftToAnotherPopup(path)) return;
   commitInput();
   closeCombobox(false);
 }
@@ -286,13 +317,13 @@ onMounted(() => {
   form = nativeInput.value?.form;
   form?.addEventListener("reset", handleReset);
   ownerDocument = root.value.ownerDocument;
-  ownerDocument.addEventListener("pointerdown", handleOutside);
   ownerDocument.addEventListener("focusin", handleOutside);
 });
 
 onBeforeUnmount(() => {
+  popupMounted = false;
+  unregister(popupId);
   form?.removeEventListener("reset", handleReset);
-  ownerDocument?.removeEventListener("pointerdown", handleOutside);
   ownerDocument?.removeEventListener("focusin", handleOutside);
 });
 </script>
@@ -369,7 +400,7 @@ onBeforeUnmount(() => {
       <PopoverPortal :disabled="!isBrowser">
         <PopoverContent as-child align="start" :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached :force-mount="localOpen ? undefined : true">
     <Transition name="kima-popup" @before-enter="(element) => { element.inert = false; element.removeAttribute('aria-hidden'); }" @before-leave="(element) => { element.inert = true; element.setAttribute('aria-hidden', 'true'); }">
-      <div v-if="localOpen" ref="popup" class="kima-combobox__popup">
+      <div v-if="localOpen" ref="popup" class="kima-combobox__popup" :data-kima-popup-owner="popupId">
         <div :id="listboxId" class="kima-combobox__options" role="listbox" :aria-labelledby="inputId" :aria-busy="remoteLoading || undefined">
           <div v-if="remoteLoading" class="kima-combobox__status" role="status">加载中…</div>
           <div v-else-if="remoteError" class="kima-combobox__status kima-combobox__status--error" role="alert">{{ remoteError }} <button type="button" @click="retryRemote">重试</button></div>

@@ -2,7 +2,7 @@
 调用示例：<kima-menu :items="[{value:'file',label:'文件',children:[{value:'save',label:'保存'}]}]" label="操作" />
 -->
 <script setup>
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuContent } from 'reka-ui';
 import KimaIcon from './icon.ce.vue';
 import MenuItems from '../../internal/menu-items.vue';
@@ -11,6 +11,7 @@ import { useInteractionRoot, usePlacement, dismissInteraction, flattenChoices } 
 import { useShellModel, useMenuChecks } from '../../utils/shell.js';
 import { useNormalizedRadius } from '../../utils/radius.js';
 import { useRipple } from '../../utils/ripple.js';
+import { register, unregister } from '../../utils/popup-manager.js';
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ open: Boolean, modelValue: { type: [String, Number, Boolean, Object, Array], default: null }, items: { type: Array, default: () => [] }, label: { type: String, default: '选择项目' }, disabled: Boolean, placement: { type: String, default: 'bottom-start' }, searchable: Boolean, checked: { type: Object, default: () => ({}) }, variant: { type: String, default: 'default' }, iconOnly: Boolean, icon: { type: Object, default: undefined }, size: { type: String, default: 'default' }, radius: { type: [String, Number], default: null } });
 const emit = defineEmits(['update:open', 'update:modelValue', 'change', 'select', 'update:checked', 'check']);
@@ -44,6 +45,19 @@ function searchKey(event) {
 }
 watch(() => props.disabled, (value) => { if (value) setOpen(false); });
 watch(localOpen, (value) => { if (value && props.searchable) nextTick(() => searchInput.value?.focus()); });
+
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
+ * 弹层不 Portal（子菜单也在 root 内），composedPath 命中 root 就是内部。 */
+let popupMounted = false;
+function popupInside(path) { return path.includes(root.value); }
+function syncPopup(open) {
+  if (!popupMounted) return;
+  if (open) register(menuId, { close: () => setOpen(false), isInside: popupInside });
+  else unregister(menuId);
+}
+watch(localOpen, syncPopup);
+onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
+onBeforeUnmount(() => { popupMounted = false; unregister(menuId); });
 
 /* M3E 弹层进出（bounce-open）：Vue <Transition> 的类挂载在 Reka Portal
  * + force-mount 组合下不生效（实测 enter-active 从未出现，CSS 链路本身正常）。

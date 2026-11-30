@@ -8,11 +8,12 @@
      不占文档流——容器尺寸展开前后不变，触发钮纹丝不动，瞬移从结构上消失。
      调用示例：<kima-fab-menu v-model:open="open" label="操作" :items="items" /> -->
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
+import { register, unregister } from "../../utils/popup-manager.js";
 
 const props = defineProps({
   // M3E FabMenuVariant: primary | secondary | tertiary。
@@ -57,18 +58,28 @@ function onGlobalKeydown(event) {
   if (open.value && event.key === "Escape") dismissInteraction(event, () => { open.value = false; });
 }
 
-function onGlobalPointerdown(event) {
-  if (!open.value || event.composedPath().includes(root.value)) return;
-  open.value = false;
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判
+ * （原先自挂的 window pointerdown 已删除——同一份逻辑收归单点）。
+ * 条目层不占文档流但也生在 root 里，composedPath 命中 root 即内部。 */
+const popupId = `kima-fab-menu-${useId()}`;
+let popupMounted = false;
+const popupInside = (path) => path.includes(root.value);
+function syncPopup(value) {
+  if (!popupMounted) return;
+  if (value) register(popupId, { close: () => { open.value = false; }, isInside: popupInside });
+  else unregister(popupId);
 }
+watch(open, syncPopup);
 
 onMounted(() => {
+  popupMounted = true;
+  syncPopup(open.value);
   window.addEventListener("keydown", onGlobalKeydown, true);
-  window.addEventListener("pointerdown", onGlobalPointerdown, true);
 });
 onBeforeUnmount(() => {
+  popupMounted = false;
+  unregister(popupId);
   window.removeEventListener("keydown", onGlobalKeydown, true);
-  window.removeEventListener("pointerdown", onGlobalPointerdown, true);
 });
 
 watch(() => props.disabled, (value) => { if (value) open.value = false; });

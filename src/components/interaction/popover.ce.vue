@@ -3,11 +3,12 @@ trigger 插槽只放文字/图标，不嵌套按钮；需要交互的内容放 d
 调用示例：<kima-popover label="项目详情" content-label="项目信息"><p>当前项目已经同步。</p><a href="#details">查看详情</a></kima-popover>
 -->
 <script setup>
-import { watch } from "vue";
+import { watch, onBeforeUnmount, onMounted, useId } from "vue";
 import { presenceTransition } from "../../utils/motion.js";
 import { PopoverRoot, PopoverTrigger, PopoverContent } from "reka-ui";
 import KimaButton from "../core/button.ce.vue";
 import { useInteractionRoot, useInteractionModel, usePlacement, dismissInteraction } from "../../utils/interaction.js";
+import { register, unregister } from "../../utils/popup-manager.js";
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ open: Boolean, disabled: Boolean, label: { type: String, default: "展开内容" }, contentLabel: { type: String, default: "详情" }, placement: { type: String, default: "bottom-start" }, variant: { type: String, default: "tonal" } });
 const emit = defineEmits(["update:open", "close"]);
@@ -17,6 +18,20 @@ const position = usePlacement(props);
 function setOpen(value) { if (value && props.disabled) return; const wasOpen = localOpen.value; updateOpen(value); if (wasOpen && !value) emit("close"); }
 watch(() => props.disabled, (disabled) => { if (disabled) setOpen(false); }, { immediate: true });
 function escape(event) { dismissInteraction(event, () => setOpen(false)); }
+
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
+ * 弹层不 Portal，composedPath 命中 root 即内部。 */
+const popupId = `kima-popover-${useId()}`;
+let popupMounted = false;
+const popupInside = (path) => path.includes(root.value);
+function syncPopup(open) {
+  if (!popupMounted) return;
+  if (open) register(popupId, { close: () => setOpen(false), isInside: popupInside });
+  else unregister(popupId);
+}
+watch(localOpen, syncPopup);
+onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
+onBeforeUnmount(() => { popupMounted = false; unregister(popupId); });
 </script>
 <template>
   <div ref="root" v-bind="forwardedAttrs" class="kima-popover">

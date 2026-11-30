@@ -16,6 +16,7 @@ import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useRipple } from "../../utils/ripple.js";
+import { register, unregister } from "../../utils/popup-manager.js";
 
 /* 模块加载即求值一次：Teleport 的 disabled 绑定在渲染期读这个常量，
  * 不会像 typeof document 那样在渲染函数里触碰全局对象（SSR 渲染会警告）。 */
@@ -79,6 +80,7 @@ const baseId = useId();
 const triggerId = `kima-select-${baseId}-trigger`;
 const listboxId = `kima-select-${baseId}-listbox`;
 const hiddenSelectId = `kima-select-${baseId}-native`;
+const popupId = `kima-select-${baseId}-popup`;
 
 // 跟文本框同一套做法：组件不画标签，可访问名取调用方的 aria-label，其次 label 属性。
 // 可见的「国家」两个字由使用者自己用普通排版文字写在自己的布局里。
@@ -136,6 +138,22 @@ function toggleSelect() {
   if (localOpen.value) closeSelect();
   else openSelect();
 }
+
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
+ * 弹层经 Portal 送到 body，root 覆盖不到，用 data-kima-popup-owner 标记认领
+ * （class 查询在多实例/退场残留时会指错节点）。 */
+function popupInside(path) {
+  if (path.includes(root.value)) return true;
+  return path.some((node) => node?.dataset?.kimaPopupOwner === popupId);
+}
+function syncPopup(open) {
+  if (!popupMounted) return;
+  if (open) register(popupId, { close: () => closeSelect(false), isInside: popupInside });
+  else unregister(popupId);
+}
+let popupMounted = false;
+watch(localOpen, syncPopup);
+onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
 
 // --- 提交一次选择；重复选择不重复发出 change ---
 function updateValue(value) {
@@ -204,13 +222,29 @@ function handleKeydown(event) {
   }
 }
 
-// --- 外部点击与焦点离开：composedPath 也能识别 Shadow DOM 内部点击 ---
+// --- 焦点离开：composedPath 也能识别 Shadow DOM 内部点击；外点由 popup-manager 统一接 ---
+/* 焦点落到别的小弹层（触发钮 / 浮层）时不是"外部操作"：
+ * 互斥关闭时 Reka 的 FocusScope 会把焦点还原给邻座触发钮，不能因此再关一次。 */
+function focusLeftToAnotherPopup(path) {
+  return path.some((node) => {
+    if (!node || typeof node.getAttribute !== "function") return false;
+    if (node.getAttribute("aria-haspopup") !== null) return true;
+    const owner = node.dataset?.kimaPopupOwner;
+    return typeof owner === "string" && owner !== popupId;
+  });
+}
+
 function handleOutside(event) {
   const path = event.composedPath();
   /* popup 模板 ref 经 PopoverPortal 传送后不解析（实测恒为 null），
-   * 弹层按类名查文档；弹层是传送进本文档的，ownerDocument 一致。 */
+   * 弹层按类名查文档；弹层是传送进本文档的，ownerDocument 一致。
+   * 外点由 popup-manager 统一接；这里只在焦点离开自己的场地时收尾，
+   * 但要先排除"落到了别的弹层上"——互斥关闭会把焦点扔给别人，
+   * 那不是外部点击。 */
   const popupEl = document.querySelector(".kima-select__popup");
-  if (localOpen.value && !path.includes(root.value) && !path.includes(popupEl)) closeSelect(false);
+  if (!localOpen.value || path.includes(root.value) || path.includes(popupEl)) return;
+  if (focusLeftToAnotherPopup(path)) return;
+  closeSelect(false);
 }
 
 watch(() => props.modelValue, (value) => { localValue.value = value; });
@@ -304,13 +338,13 @@ onMounted(() => {
   form = nativeSelect.value.form;
   form?.addEventListener("reset", resetValue);
   ownerDocument = root.value.ownerDocument;
-  ownerDocument.addEventListener("pointerdown", handleOutside);
   ownerDocument.addEventListener("focusin", handleOutside);
 });
 onBeforeUnmount(() => {
+  popupMounted = false;
+  unregister(popupId);
   clearTimeout(resetTimer);
   form?.removeEventListener("reset", resetValue);
-  ownerDocument.removeEventListener("pointerdown", handleOutside);
   ownerDocument.removeEventListener("focusin", handleOutside);
 });
 </script>
@@ -398,6 +432,7 @@ onBeforeUnmount(() => {
             <div
               ref="popup"
               class="kima-select__popup"
+              :data-kima-popup-owner="popupId"
             >
             <div v-if="searchable" class="kima-select__search-wrap">
               <KimaIcon class="kima-select__search-icon" :icon="Search01Icon" :size="18" aria-hidden="true" />

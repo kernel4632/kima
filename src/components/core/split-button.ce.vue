@@ -5,10 +5,12 @@
      hover 时内角从 extraSmall(4) 展到 medium(12)，箭头展开时旋转 180°。
      调用示例：<kima-split-button v-model:open="open" label="发送" :items="menuItems" /> -->
 <script setup>
-import { computed, ref, useAttrs } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId, useAttrs, watch } from "vue";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
 import { useRipple } from "../../utils/ripple.js";
+import { dismissInteraction } from "../../utils/interaction.js";
+import { register, unregister } from "../../utils/popup-manager.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -50,10 +52,40 @@ function selectItem(item) {
   open.value = false;
   emit("select", item.value);
 }
+
+/* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
+ * 菜单是 root 内的绝对定位层，composedPath 命中 root 即内部。 */
+const popupId = `kima-split-button-${useId()}`;
+const root = ref(null);
+let popupMounted = false;
+const popupInside = (path) => path.includes(root.value);
+function syncPopup(value) {
+  if (!popupMounted) return;
+  if (value) register(popupId, { close: () => { open.value = false; }, isInside: popupInside });
+  else unregister(popupId);
+}
+watch(open, syncPopup);
+
+/* Esc 关闭：菜单开着时在 window 捕获层接住，和 fab-menu / menu 同一种 dismiss 语义
+ * （preventDefault 阻止浏览器同时取消外层原生 dialog）。 */
+function onGlobalKeydown(event) {
+  if (open.value && event.key === "Escape") dismissInteraction(event, () => { open.value = false; });
+}
+
+onMounted(() => {
+  popupMounted = true;
+  syncPopup(open.value);
+  window.addEventListener("keydown", onGlobalKeydown, true);
+});
+onBeforeUnmount(() => {
+  popupMounted = false;
+  unregister(popupId);
+  window.removeEventListener("keydown", onGlobalKeydown, true);
+});
 </script>
 
 <template>
-  <div class="kima-split-button" :class="`kima-split-button--${splitVariant}`">
+  <div ref="root" class="kima-split-button" :class="`kima-split-button--${splitVariant}`">
     <button
       ref="mainButton"
       class="kima-split-button__main"
