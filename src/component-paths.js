@@ -3,13 +3,11 @@
  */
 export const componentPaths = {
   "badge": "/src/components/core/badge.ce.vue",
-  "box": "/src/components/containment/box.ce.vue",
   "breadcrumb": "/src/components/navigation/breadcrumb.ce.vue",
   "breadcrumb-item": "/src/components/navigation/breadcrumb-item.ce.vue",
   "button": "/src/components/core/button.ce.vue",
   "calendar": "/src/components/advanced-input/calendar.ce.vue",
   "camera": "/src/components/display/camera.ce.vue",
-  "card": "/src/components/core/card.ce.vue",
   "carousel": "/src/components/display/carousel.ce.vue",
   "checkbox": "/src/components/core/checkbox.ce.vue",
   "collapsible": "/src/components/navigation/collapsible.ce.vue",
@@ -22,7 +20,6 @@ export const componentPaths = {
   "fab-menu": "/src/components/core/fab-menu.ce.vue",
   "icon": "/src/components/core/icon.ce.vue",
   "image": "/src/components/display/image.ce.vue",
-  "link": "/src/components/navigation/link.ce.vue",
   "list-item": "/src/components/containment/list-item.ce.vue",
   "loading-indicator": "/src/components/core/loading-indicator.ce.vue",
   "map": "/src/components/display/map.ce.vue",

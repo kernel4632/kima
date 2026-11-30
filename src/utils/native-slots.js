@@ -3,7 +3,7 @@
 调用示例：
   const root = ref(null)
   const { hasNativeSlot } = useNativeSlots(root)
-  // <kima-card><span>内容</span></kima-card>
+  // <kima-snackbar><span>内容</span></kima-snackbar>
   hasNativeSlot('default')
 */
 import { getCurrentInstance, onBeforeUnmount, onMounted, ref, useHost } from "vue";

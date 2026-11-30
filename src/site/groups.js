@@ -16,14 +16,14 @@ export const SECTION_ORDER = [
  * - searchBar → morph-field（改名展示为 Search Bar）。
  * - bottomSheet → drawer（底部抽屉形态），改名展示。
  * - textField → text-field + textarea 同卡；datePicker → calendar；radio → radio-group。
- * - text → typography + link 同卡。linear/circular progress → progress 组件拆两卡。
- * - KIMA 多出件挂载：shape/morph-field→actions；breadcrumb/link→navigation；
+ * - text → typography。linear/circular progress → progress 组件拆两卡。
+ * - KIMA 多出件挂载：shape/morph-field→actions；breadcrumb→navigation；
  *   badge/collapsible→containment；combobox/popover/tooltip→inputs；
  *   icon/skeleton/tree/table→content；loading/spinner→progress。 */
 export const SECTIONS = {
   actions: ['button', 'fab', 'extended-fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
-  navigation: ['nav-item', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item', 'link'],
-  containment: ['card', 'list-item', 'box', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible'],
+  navigation: ['nav-item', 'toolbar', 'tabs', 'breadcrumb', 'breadcrumb-item'],
+  containment: ['list-item', 'drawer', 'dialog', 'snackbar', 'badge', 'collapsible'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'calendar', 'time-picker', 'combobox', 'popover', 'tooltip'],
   content: ['typography', 'image', 'carousel', 'camera', 'map', 'divider', 'icon', 'skeleton', 'tree', 'table'],
   progress: ['loading-indicator', 'progress'],

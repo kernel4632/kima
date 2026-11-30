@@ -27,13 +27,11 @@
 export const componentTiers = {
   core: [
     "badge",
-    "box",
     "breadcrumb",
     "breadcrumb-item",
     "button",
     "calendar",
     "camera",
-    "card",
     "carousel",
     "checkbox",
     "collapsible",
@@ -46,7 +44,6 @@ export const componentTiers = {
     "fab-menu",
     "icon",
     "image",
-    "link",
     "list-item",
     "loading-indicator",
     "map",

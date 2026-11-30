@@ -6,13 +6,11 @@
 import "./styles/_tokens.scss";
 
 export { default as KimaBadge } from "./components/core/badge.ce.vue";
-export { default as KimaBox } from "./components/containment/box.ce.vue";
 export { default as KimaBreadcrumb } from "./components/navigation/breadcrumb.ce.vue";
 export { default as KimaBreadcrumbItem } from "./components/navigation/breadcrumb-item.ce.vue";
 export { default as KimaButton } from "./components/core/button.ce.vue";
 export { default as KimaCalendar } from "./components/advanced-input/calendar.ce.vue";
 export { default as KimaCamera } from "./components/display/camera.ce.vue";
-export { default as KimaCard } from "./components/core/card.ce.vue";
 export { default as KimaCarousel } from "./components/display/carousel.ce.vue";
 export { default as KimaCheckbox } from "./components/core/checkbox.ce.vue";
 export { default as KimaCollapsible } from "./components/navigation/collapsible.ce.vue";
@@ -25,7 +23,6 @@ export { default as KimaFab } from "./components/core/fab.ce.vue";
 export { default as KimaFabMenu } from "./components/core/fab-menu.ce.vue";
 export { default as KimaIcon } from "./components/core/icon.ce.vue";
 export { default as KimaImage } from "./components/display/image.ce.vue";
-export { default as KimaLink } from "./components/navigation/link.ce.vue";
 export { default as KimaListItem } from "./components/containment/list-item.ce.vue";
 export { default as KimaLoadingIndicator } from "./components/core/loading-indicator.ce.vue";
 export { default as KimaMap } from "./components/display/map.ce.vue";
@@ -53,13 +50,11 @@ export { default as KimaTypography } from "./components/foundation/typography.ce
 
 export const componentNames = [
   "KimaBadge",
-  "KimaBox",
   "KimaBreadcrumb",
   "KimaBreadcrumbItem",
   "KimaButton",
   "KimaCalendar",
   "KimaCamera",
-  "KimaCard",
   "KimaCarousel",
   "KimaCheckbox",
   "KimaCollapsible",
@@ -72,7 +67,6 @@ export const componentNames = [
   "KimaFabMenu",
   "KimaIcon",
   "KimaImage",
-  "KimaLink",
   "KimaListItem",
   "KimaLoadingIndicator",
   "KimaMap",

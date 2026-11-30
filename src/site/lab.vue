@@ -157,7 +157,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 /* 平铺模式下每个演示要能认出是谁：KimaTypography 自带尺寸/颜色 token，
- * 只负责排版间距。header 在 KimaCard 的 body 插槽里，用后代选择器命中。 */
+ * 只负责排版间距。header 在演示卡壳里，用后代选择器命中。 */
 .kima-lab__body :deep(.kima-gallery__demo header) {
   display: flex;
   flex-direction: column;
