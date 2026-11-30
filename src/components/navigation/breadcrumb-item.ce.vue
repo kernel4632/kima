@@ -305,8 +305,6 @@ defineExpose({ setSeparator });
   position: relative;
   /* 官方 border-radius: var(--m3e-breadcrumb-item-shape, shape.corner.full)。 */
   border-radius: var(--kima-breadcrumb-item-shape, var(--kima-radius-full));
-  /* 官方 shape 默认 corner.full = 胶囊：豁免 squircle（shape-mode-full）。 */
-  corner-shape: var(--kima-shape-mode-full);
   /* 官方 height: calc(container-height + density.calc(-3))：官网实测默认 40px。 */
   height: var(--kima-breadcrumb-item-container-height, 40px);
   /* 官方 column-gap: var(--m3e-breadcrumb-item-icon-label-space, space100=8px)。 */

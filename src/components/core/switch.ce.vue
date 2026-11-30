@@ -114,8 +114,6 @@ function handleChange(value) {
     width: var(--kima-switch-width);
     height: var(--kima-switch-height);
     border-radius: var(--kima-radius-full);
-    /* 胶囊轨道豁免 squircle：full 档保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。 */
-    corner-shape: var(--kima-shape-mode-full);
     border: var(--kima-switch-outline) solid var(--kima-color-outline);
     background: var(--kima-color-surface-container-highest);
     outline: none;
@@ -201,8 +199,6 @@ function handleChange(value) {
       height: var(--handle-height);
       transform: translateX(var(--handle-inline-start)) translateY(-50%);
       border-radius: var(--kima-radius-full);
-      /* 圆形拇指豁免 squircle（shape-mode-full）。 */
-      corner-shape: var(--kima-shape-mode-full);
       /* 未选球色 = outline（M3E unselectedHandleColor） */
       background: var(--kima-color-outline);
       transition:
@@ -283,9 +279,7 @@ function handleChange(value) {
     top: calc(50% - var(--kima-switch-state-layer) / 2);
     background: var(--kima-color-on-surface);
     opacity: 0;
-    /* 圆形光圈豁免 squircle（shape-mode-full）。 */
     border-radius: var(--kima-radius-full);
-    corner-shape: var(--kima-shape-mode-full);
     /* 官方 SwitchStateLayerStyle.ts 24：位置 = spring.fastEffects（150ms）。
      * opacity 由 state-layer 组件的 hover/focus 控制器驱动（淡入淡出）。 */
     transition: inset-inline-start var(--kima-spring-fast-effects),

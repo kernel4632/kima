@@ -588,8 +588,6 @@ const descriptionId = `kima-drawer-description-${dialogId}`;
     width: 48px;
     height: 6px;
     border-radius: var(--kima-radius-full);
-    /* 细圆棒把手豁免 squircle（shape-mode-full）。 */
-    corner-shape: var(--kima-shape-mode-full);
     background: var(--kima-color-outline);
   }
 

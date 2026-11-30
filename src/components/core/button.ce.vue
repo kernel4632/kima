@@ -125,8 +125,6 @@ const isRound = computed(() => props.round || props.shape !== "square");
 
   &--round {
     border-radius: var(--kima-radius-full);
-    /* 胶囊按钮豁免 squircle：full 档保持圆弧（iOS 同款，见 _tokens.scss shape-mode-full）。 */
-    corner-shape: var(--kima-shape-mode-full);
   }
 
   /* 官方 primary：hover/active 用 bg-primary-hover/active 档（token 已备）。 */
@@ -249,8 +247,6 @@ const isRound = computed(() => props.round || props.shape !== "square");
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: var(--kima-radius-full);
-    /* 圆环豁免 squircle（shape-mode-full）。 */
-    corner-shape: var(--kima-shape-mode-full);
     animation: kima-button-spin var(--kima-spinner-duration) linear infinite;
   }
 }

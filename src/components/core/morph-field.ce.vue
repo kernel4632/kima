@@ -209,8 +209,6 @@ function handleBlur(event) {
   overflow: hidden;
   border: 0;
   border-radius: var(--kima-radius-full);
-  /* 胶囊豁免 squircle（shape-mode-full）。 */
-  corner-shape: var(--kima-shape-mode-full);
   color: var(--kima-color-on-surface);
   background: var(--kima-color-layer-2);
   font-family: var(--kima-font-family);

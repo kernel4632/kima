@@ -297,7 +297,10 @@
  * 老浏览器整条忽略，过渡退化为瞬变，布局语义不变、不坏。 */
 [class^="kima-"],
 [class*=" kima-"] {
-  corner-shape: var(--kima-shape-mode);
+  /* corner-shape 全局铺开已回收（用户裁决 2026-11-30）：squircle 只属于
+   * 容器形态件（shape 容器 + card/dialog/drawer 三个大面板，逐件声明），
+   * 小控件造型（checkbox 方框/switch 轨道/滑块/滚动条）实测 SE(2) 观感差，
+   * 回归 round 默认。interpolate-size 全库保留（auto↔px 过渡基建）。 */
   interpolate-size: allow-keywords;
 }
 

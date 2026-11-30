@@ -160,8 +160,6 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
     align-items: center;
     justify-content: center;
     border-radius: var(--kima-radius-full);
-    /* 圆形光环豁免 squircle（shape-mode-full）。 */
-    corner-shape: var(--kima-shape-mode-full);
 
     /* M3E state-layer 同构（CheckboxElement.ts + StateLayerElement）：
      * 40px 圆形光圈，hover/focus 分态色——未选 = onSurface 8% / 选中 = primary 8%
@@ -174,7 +172,6 @@ onBeforeUnmount(() => ownerDocument.removeEventListener("reset", handleReset, tr
       inset: 0;
       border-radius: var(--kima-radius-full);
       /* 圆形光环的伪元素同圆（shape-mode-full）。 */
-      corner-shape: var(--kima-shape-mode-full);
       background: var(--kima-color-on-surface);
       opacity: 0;
       pointer-events: none;

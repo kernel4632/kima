@@ -519,8 +519,6 @@ tbody th:last-child {
  padding: 0;
  border: 0;
  border-radius: var(--kima-radius-full);
- /* 圆形展开钮豁免 squircle（shape-mode-full）。 */
- corner-shape: var(--kima-shape-mode-full);
  color: inherit;
  background: transparent;
  cursor: pointer;
@@ -555,8 +553,6 @@ tbody th:last-child {
   margin-inline-start: auto;
   border: 0;
   border-radius: var(--kima-radius-full);
-  /* 细圆棒拉宽柄豁免 squircle（shape-mode-full）。 */
-  corner-shape: var(--kima-shape-mode-full);
   background: transparent;
   cursor: col-resize;
   touch-action: none;
