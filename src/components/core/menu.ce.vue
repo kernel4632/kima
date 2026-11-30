@@ -12,7 +12,7 @@ import { useShellModel, useMenuChecks } from '../../utils/shell.js';
 import { useNormalizedRadius } from '../../utils/radius.js';
 import { useRipple } from '../../utils/ripple.js';
 import { register, unregister } from '../../utils/popup-manager.js';
-import { playPopupLeave } from '../../utils/popup-motion.js';
+import { cancelPopupLeave, playPopupLeave } from '../../utils/popup-motion.js';
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ open: Boolean, modelValue: { type: [String, Number, Boolean, Object, Array], default: null }, items: { type: Array, default: () => [] }, label: { type: String, default: '选择项目' }, disabled: Boolean, placement: { type: String, default: 'bottom-start' }, searchable: Boolean, checked: { type: Object, default: () => ({}) }, variant: { type: String, default: 'default' }, iconOnly: Boolean, icon: { type: Object, default: undefined }, size: { type: String, default: 'default' }, radius: { type: [String, Number], default: null } });
 const emit = defineEmits(['update:open', 'update:modelValue', 'change', 'select', 'update:checked', 'check']);
@@ -74,18 +74,19 @@ watch(localOpen, (open) => {
   if (open) {
     leaveSeq += 1;
     leaving.value = false;
+    /* 退场途中重新打开：立刻摘掉 leave 相位，从当前帧反向。 */
+    cancelPopupLeave(root.value?.querySelector('.kima-menu__popup'));
     return;
   }
   if (!root.value?.querySelector('.kima-menu__popup')) return;
   leaving.value = true; // 同步置位：渲染前保住弹层，退场播完再卸
-  nextTick(() => {
-    const node = root.value?.querySelector('.kima-menu__popup');
-    if (!node || localOpen.value) return;
-    const seq = ++leaveSeq;
-    playPopupLeave(node, () => {
-      if (seq !== leaveSeq) return;
-      leaving.value = false;
-    });
+  /* 退场类同步挂：watcher 跑在渲染前，此刻弹层还停在「当前帧」的计算值上，
+   * 加类后浏览器直接从这里反向——不用等下一个微任务，少一帧继续上涨。 */
+  const node = root.value?.querySelector('.kima-menu__popup');
+  const seq = ++leaveSeq;
+  playPopupLeave(node, () => {
+    if (seq !== leaveSeq) return;
+    leaving.value = false;
   });
 });
 </script>
@@ -93,14 +94,9 @@ watch(localOpen, (open) => {
   <div ref="root" v-bind="forwardedAttrs" class="kima-menu" :class="{'kima-menu--open': localOpen, 'kima-menu--icon': iconTrigger, [`kima-menu--${triggerSize}`]: true}">
     <DropdownMenuRoot :open="localOpen && !disabled" :modal="false" @update:open="setOpen">
       <DropdownMenuTrigger as-child><button ref="trigger" type="button" class="kima-menu__trigger" :disabled="disabled" :aria-label="iconTrigger ? label : undefined" :title="iconTrigger ? label : undefined"><slot name="trigger" :open="localOpen" :selected-item="selectedItem" :value="localValue"><KimaIcon v-if="iconTrigger" :icon="triggerIcon" :size="20" aria-hidden="true" /><span v-else>{{ selectedItem?.label || label }}</span></slot><KimaIcon v-if="!iconTrigger" :icon="ArrowDown01Icon" :size="20" aria-hidden="true" /></button></DropdownMenuTrigger>
-      <!-- 弹层动效按 M3E MenuElement.ts 一比一（纯 CSS，无 JS 动画库）：
-           官方 = CSS animation bounce-open（scaleY 0→1）跑 spring-fast-spatial 的
-           linear() 弹簧采样串 + opacity 100ms transition 快进、
-           transform-origin 按锚点方向（--bottom→top / --top→bottom 官方同款）。
-           退场 = 100ms 缩回 0.8 + 淡出（官方 transition short2 同值）。
-           进退场类由 script 里的 localOpen watcher 手动挂（Vue <Transition> 的类
-           在 Reka Portal + force-mount 组合下不生效——实测 enter-active 从未
-           出现，而手动挂类后 animationName 立即恢复）。 -->
+      <!-- 弹层动效走全库共用的「高度伸缩」（_tokens.scss 末尾）：scaleY 0.2→1、
+           弹性曲线、origin 钉住锚点边，进场由 @starting-style 自播，退场由
+           script 里的 localOpen watcher 手动挂 leave 类。纯 transition，无动画库。 -->
       <DropdownMenuContent v-if="localOpen && !disabled || leaving" :id="menuId" force-mount v-bind="menuPosition" as-child>
         <div
           ref="popup"
@@ -211,13 +207,8 @@ watch(localOpen, (open) => {
 .kima-menu--icon .kima-menu__trigger { width: var(--kima-touch-target); min-width: var(--kima-touch-target); height: var(--kima-touch-target); padding: 0; justify-content: center; aspect-ratio: 1; }
 /* 菜单内容由 Reka 渲染（本组件不走 Portal，弹层在 root 内），
  * data-v 标记在弹层 div 上，:global 按类名命中最稳。
- * transform-origin 按 M3E 锚点方向（MenuElement.ts :host(--bottom)→top /
- * --top→bottom）。Reka 把翻转后的真实方向写在 data-side 上（props.placement
- * 是期望方向，翻转后 data-side 才是真相），弹层从锚点往下开 = 向上生长 = origin top。 */
-:global(.kima-menu__popup[data-side="bottom"]) { transform-origin: top; }
-:global(.kima-menu__popup[data-side="top"]) { transform-origin: bottom; }
-:global(.kima-menu__popup[data-side="right"]) { transform-origin: left center; }
-:global(.kima-menu__popup[data-side="left"]) { transform-origin: right center; }
+ * transform-origin / 高度伸缩由 _tokens.scss 的小浮层选择器组统一管，
+ * 这里只保留皮肤。 */
 :global(.kima-menu__popup) { min-width: 0;
   color: var(--kima-color-on-surface);
   font-family: var(--kima-font-family);

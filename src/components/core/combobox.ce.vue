@@ -15,6 +15,7 @@ import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-fre
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
+import { cancelPopupLeave, playPopupLeave } from "../../utils/popup-motion.js";
 
 /* 模块加载即求值一次：Portal 在 SSR 渲染期不触碰 document。 */
 const isBrowser = typeof document !== "undefined";
@@ -187,6 +188,40 @@ let popupMounted = false;
 watch(localOpen, syncPopup);
 onMounted(() => { popupMounted = true; syncPopup(localOpen.value); });
 
+/* 小浮层进出（实现见 utils/popup-motion.js）：
+ * 弹层只在打开 / 退场期间挂载——包装层每次打开都是新的，上一轮定位留下的
+ * --reka-popper-available-height 不会先把高度夹住，flip 才能按自然高度
+ * 决定往上还是往下开。进场由 @starting-style 自播，退场类由 watcher 手动挂。
+ * leaving 必须同步置位：放 nextTick 里的话 v-if 同一帧已把弹层卸掉。 */
+const leaving = ref(false);
+let leaveSeq = 0;
+watch(localOpen, (open) => {
+  if (open) {
+    leaveSeq += 1;
+    leaving.value = false;
+    const node = popupElement();
+    if (node) {
+      cancelPopupLeave(node);
+      node.inert = false;
+      node.removeAttribute("aria-hidden");
+    }
+    return;
+  }
+  if (!popupElement()) return;
+  leaving.value = true; // 同步置位：渲染前保住弹层
+  nextTick(() => {
+    const node = popupElement();
+    if (!node || localOpen.value) return;
+    node.inert = true;
+    node.setAttribute("aria-hidden", "true");
+    const seq = ++leaveSeq;
+    playPopupLeave(node, () => {
+      if (seq !== leaveSeq) return;
+      leaving.value = false;
+    });
+  });
+});
+
 function commitInput() {
   if (props.freeSolo) {
     const value = query.value === "" ? null : query.value;
@@ -268,11 +303,15 @@ function focusLeftToAnotherPopup(path) {
   });
 }
 
+function popupElement() {
+  return ownerDocument?.querySelector(`[data-kima-popup-owner="${popupId}"]`) || popup.value || null;
+}
+
 function handleOutside(event) {
   const path = event.composedPath();
   /* 弹层被 Portal 送到 body：点它不算"外部"（root 判定覆盖不了），要一并豁免。
    * 外点由 popup-manager 统一接；这里只在焦点离开时收尾。 */
-  if (!localOpen.value || path.includes(root.value) || path.includes(popup.value)) return;
+  if (!localOpen.value || path.includes(root.value) || path.includes(popupElement())) return;
   if (focusLeftToAnotherPopup(path)) return;
   commitInput();
   closeCombobox(false);
@@ -403,11 +442,12 @@ onBeforeUnmount(() => {
     >
 
     <!-- 弹层定位交给 Reka Popper：碰撞翻转自动处理，零手算坐标。
-         出场/退场走全库共用的 kima-popup 过渡（定义在 _tokens.scss）。 -->
+         弹层只在打开 / 退场期间挂载：包装层每次都是新的，flip 才能按自然高度
+         决定上下（先挂载会让它按旧可用高度把弹面压扁，导致永不翻转）。
+         进场由 _tokens.scss 的 @starting-style 自播，退场由 script 播放。 -->
       <PopoverPortal :disabled="!isBrowser">
-        <PopoverContent as-child align="start" :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached :force-mount="localOpen ? undefined : true">
-    <Transition name="kima-popup" @before-enter="(element) => { element.inert = false; element.removeAttribute('aria-hidden'); }" @before-leave="(element) => { element.inert = true; element.setAttribute('aria-hidden', 'true'); }">
-<div v-if="localOpen" ref="popup" v-bind="radiusAttrs" :style="radiusStyle" class="kima-combobox__popup" :data-kima-popup-owner="popupId">
+        <PopoverContent v-if="localOpen || leaving" as-child align="start" :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached force-mount>
+<div ref="popup" v-bind="radiusAttrs" :style="radiusStyle" class="kima-combobox__popup" :data-kima-popup-owner="popupId">
         <div :id="listboxId" class="kima-combobox__options" role="listbox" :aria-labelledby="inputId" :aria-busy="remoteLoading || undefined">
           <div v-if="remoteLoading" class="kima-combobox__status" role="status">加载中…</div>
           <div v-else-if="remoteError" class="kima-combobox__status kima-combobox__status--error" role="alert">{{ remoteError }} <button type="button" @click="retryRemote">重试</button></div>
@@ -433,7 +473,6 @@ onBeforeUnmount(() => {
           <div v-if="!remoteLoading && !remoteError && visibleItems.length === 0" class="kima-combobox__empty" role="status">没有匹配选项</div>
         </div>
       </div>
-    </Transition>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
@@ -595,11 +634,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--kima-elevation-3);
 }
 
-/* bounce-open 的钉子边 = 翻转后的锚点侧（同 menu/select 的 data-side 规则）。 */
-.kima-combobox__popup[data-side="bottom"] { transform-origin: top; }
-.kima-combobox__popup[data-side="top"] { transform-origin: bottom; }
-.kima-combobox__popup[data-side="right"] { transform-origin: left center; }
-.kima-combobox__popup[data-side="left"] { transform-origin: right center; }
+/* transform-origin / 高度伸缩由 _tokens.scss 的小浮层选择器组统一管。 */
 
 .kima-combobox__options {
   display: grid;

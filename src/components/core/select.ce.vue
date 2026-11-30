@@ -14,7 +14,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAtt
 import { PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 import { useRemoteOptions } from "../../utils/remote-options.js";
-import { playPopupLeave } from "../../utils/popup-motion.js";
+import { cancelPopupLeave, playPopupLeave } from "../../utils/popup-motion.js";
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
@@ -295,6 +295,8 @@ watch(localOpen, (open) => {
   if (open) {
     leaveSeq += 1;
     leaving.value = false;
+    /* 退场途中重新打开：立刻摘掉 leave 相位，从当前帧反向。 */
+    cancelPopupLeave(document.querySelector(".kima-select__popup"));
     return;
   }
   /* popup 模板 ref 经 Portal 传送后不解析（进场实测 popup.value=null），
@@ -408,10 +410,9 @@ onBeforeUnmount(() => {
     </select>
 
     <!-- 弹层定位全交给 Reka Popper：翻转/碰撞/跟随滚动自动处理，零手算坐标。
-         弹层动效按 M3E MenuElement.ts 一比一（纯 CSS，无 JS 动画库）：
-         进场 bounce-open scaleY 弹簧 + opacity 100ms 快进（@starting-style）；
-         退场 100ms 缩回 scaleY(0.8) + 淡出；origin 按翻转后方向（data-side）。
-         force-mount + leaving：进退场类由 watcher 手动挂，播完再卸载。 -->
+         弹层动效走全库共用的「高度伸缩」（_tokens.scss 末尾）：scaleY 0.2→1、
+         origin 钉住翻转后的锚点边，进场 @starting-style 自播，退场手动挂类。
+         force-mount + leaving：播完再卸载。 -->
       <PopoverPortal :disabled="!isBrowser">
           <PopoverContent v-if="localOpen || leaving" as-child :side-offset="8" :collision-padding="12" position-strategy="fixed" avoid-collisions hide-when-detached force-mount>
             <div
@@ -650,12 +651,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--kima-elevation-3);
 }
 
-/* transform-origin 按 M3E 官方锚点方向（MenuElement.ts 328-333：
- * --bottom 态→top / --top 态→bottom）。Reka 把翻转后的真实方向写在
- * data-side 上（期望方向写 props.placement，翻转后 data-side 才是真相），
- * 弹层从锚点往下开 = 向上生长 = origin top。 */
-.kima-select__popup[data-side="bottom"] { transform-origin: top; }
-.kima-select__popup[data-side="top"] { transform-origin: bottom; }
+/* transform-origin / 高度伸缩由 _tokens.scss 的小浮层选择器组统一管。 */
 
 .kima-select__search-wrap {
   position: relative;

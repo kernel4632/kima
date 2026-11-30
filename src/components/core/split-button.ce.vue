@@ -5,13 +5,15 @@
      hover 时内角从 extraSmall(4) 展到 medium(12)，箭头展开时旋转 180°。
      调用示例：<kima-split-button v-model:open="open" label="发送" :items="menuItems" /> -->
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, useId, useAttrs, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useAttrs, watch } from "vue";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { PopoverRoot, PopoverContent } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
 import { register, unregister } from "../../utils/popup-manager.js";
+import { cancelPopupLeave, playPopupLeave } from "../../utils/popup-motion.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -44,6 +46,7 @@ const attrs = useAttrs();
 const mainButton = ref(null);
 const trailButton = ref(null);
 const root = ref(null);
+const menu = ref(null);
 /* 组合体是一个造型：外端圆角归一到整体短边（= 按钮高），内端保持官方 extraSmall(4)
  * 发丝缝关系。观察目标是外层组合体，两个分段共享同一个 --kima-radius-resolved。 */
 const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
@@ -64,16 +67,43 @@ function selectItem(item) {
 }
 
 /* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
- * 菜单是 root 内的绝对定位层，composedPath 命中 root 即内部。 */
+ * 菜单生在 root 内（Reka Popper 包装层也是 root 的子节点），composedPath 命中
+ * root 即内部。 */
 const popupId = `kima-split-button-${useId()}`;
 let popupMounted = false;
-const popupInside = (path) => path.includes(root.value);
+const popupInside = (path) => path.includes(root.value) || path.includes(menu.value);
 function syncPopup(value) {
   if (!popupMounted) return;
   if (value) register(popupId, { close: () => { open.value = false; }, isInside: popupInside });
   else unregister(popupId);
 }
 watch(open, syncPopup);
+
+/* 小浮层进出（实现见 utils/popup-motion.js）：
+ * 菜单只在打开 / 退场期间挂载——包装层每次打开都是新的，flip 才能按自然
+ * 高度决定上下。进场由 @starting-style 自播，退场类由 watcher 手动挂。
+ * leaving 必须同步置位：放 nextTick 里的话 v-if 同一帧已把菜单卸掉。 */
+const leaving = ref(false);
+let leaveSeq = 0;
+watch(open, (value) => {
+  if (value) {
+    leaveSeq += 1;
+    leaving.value = false;
+    /* 退场途中重新打开：立刻摘掉 leave 相位，从当前帧反向。 */
+    cancelPopupLeave(menu.value);
+    return;
+  }
+  if (!menu.value) return;
+  leaving.value = true; // 同步置位：渲染前保住菜单，退场播完再卸
+  nextTick(() => {
+    if (!menu.value || open.value) return;
+    const seq = ++leaveSeq;
+    playPopupLeave(menu.value, () => {
+      if (seq !== leaveSeq) return;
+      leaving.value = false;
+    });
+  });
+});
 
 /* Esc 关闭：菜单开着时在 window 捕获层接住，和 fab-menu / menu 同一种 dismiss 语义
  * （preventDefault 阻止浏览器同时取消外层原生 dialog）。 */
@@ -122,20 +152,37 @@ onBeforeUnmount(() => {
     >
       <kima-icon :icon="ArrowDown01Icon" :size="20" />
     </button>
-    <Transition name="kima-popup">
-      <div v-if="open" class="kima-split-button__menu" role="menu" :aria-label="`${label} 菜单`">
-        <button
-          v-for="item in items"
-          :key="item.value"
-          class="kima-split-button__menu-item"
-          role="menuitem"
-          :disabled="item.disabled"
-          @click="selectItem(item)"
-        >
-          {{ item.label }}
-        </button>
-      </div>
-    </Transition>
+    <PopoverRoot :open="open && !disabled" :modal="false">
+      <!-- 定位交给 Reka Popper（reference = 组合体本身）：视口下方不够时自动翻到
+           上方，data-side 写真实方向。菜单只在打开/退场期间挂载，包装层每次都是
+           新的，flip 才能按自然高度决策。进场 @starting-style 自播，退场手动挂类。 -->
+      <PopoverContent
+        v-if="open || leaving"
+        as-child
+        :reference="root"
+        side="bottom"
+        align="start"
+        :side-offset="4"
+        :collision-padding="12"
+        position-strategy="fixed"
+        avoid-collisions
+        hide-when-detached
+        force-mount
+      >
+        <div ref="menu" class="kima-split-button__menu" role="menu" :aria-label="`${label} 菜单`">
+          <button
+            v-for="item in items"
+            :key="item.value"
+            class="kima-split-button__menu-item"
+            role="menuitem"
+            :disabled="item.disabled"
+            @click="selectItem(item)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+      </PopoverContent>
+    </PopoverRoot>
   </div>
 </template>
 
@@ -242,18 +289,20 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 菜单弹层：弹层实色规则（kima-popup mixin）。 */
+/* 菜单弹层：弹层实色规则（kima-popup mixin）。
+ * 定位由 Reka Popper 的 fixed 包装层接管，这里不再绝对定位——
+ * 宽度保底 = 组合体宽（锚宽变量由 Popper 写在外层包装上，内层继承）。
+ * transform-origin / 高度伸缩由 _tokens.scss 的小浮层选择器组统一管。 */
 .kima-split-button__menu {
-  position: absolute;
-  top: calc(100% + var(--kima-space-1));
-  left: 0;
   z-index: 60;
-  min-width: 100%;
+  box-sizing: border-box;
+  min-width: var(--reka-popper-anchor-width, max-content);
+  max-width: calc(100vw - 24px);
+  max-height: min(70vh, var(--reka-popper-available-height, 70vh));
+  overflow: auto;
   display: flex;
   flex-direction: column;
   padding: var(--kima-space-2);
-  /* bounce-open 从锚点向下生长：顶边钉住，scaleY 只往下弹。 */
-  transform-origin: top;
   @include kima-popup;
   border-radius: var(--kima-radius-lg);
 }
