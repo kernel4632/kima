@@ -12,6 +12,7 @@ import KimaIcon from "./icon.ce.vue";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
+import { useModelState } from "../../utils/model.js";
 import { register, unregister } from "../../utils/popup-manager.js";
 import { cancelPopupLeave, playPopupLeave } from "../../utils/popup-motion.js";
 
@@ -38,10 +39,12 @@ const props = defineProps({
     type: [String, Number],
     default: null,
   },
+  // 受控开关：显式传入（含 false）即以调用方为准，内部只发 update:open。
+  open: Boolean,
 });
 
 const emit = defineEmits(["update:open", "select", "click"]);
-const open = defineModel("open", { type: Boolean, default: false });
+const [open, setOpen] = useModelState(props, "open", emit);
 const attrs = useAttrs();
 const mainButton = ref(null);
 const trailButton = ref(null);
@@ -57,12 +60,12 @@ const splitVariant = computed(() => ["filled", "tonal", "outlined", "elevated"].
 
 function toggleMenu() {
   if (props.disabled || !props.items.length) return;
-  open.value = !open.value;
+  setOpen(!open.value);
 }
 
 function selectItem(item) {
   if (item.disabled) return;
-  open.value = false;
+  setOpen(false);
   emit("select", item.value);
 }
 
@@ -74,7 +77,7 @@ let popupMounted = false;
 const popupInside = (path) => path.includes(root.value) || path.includes(menu.value);
 function syncPopup(value) {
   if (!popupMounted) return;
-  if (value) register(popupId, { close: () => { open.value = false; }, isInside: popupInside });
+  if (value) register(popupId, { close: () => setOpen(false), isInside: popupInside });
   else unregister(popupId);
 }
 watch(open, syncPopup);
@@ -108,7 +111,7 @@ watch(open, (value) => {
 /* Esc 关闭：菜单开着时在 window 捕获层接住，和 fab-menu / menu 同一种 dismiss 语义
  * （preventDefault 阻止浏览器同时取消外层原生 dialog）。 */
 function onGlobalKeydown(event) {
-  if (open.value && event.key === "Escape") dismissInteraction(event, () => { open.value = false; });
+  if (open.value && event.key === "Escape") dismissInteraction(event, () => setOpen(false));
 }
 
 onMounted(() => {

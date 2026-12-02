@@ -1,21 +1,10 @@
-// Shell state: Vue controlled values stay owned by the caller; CE properties synchronize locally.
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, shallowRef, useHost, watch } from 'vue';
+// Shell state: 受控值归调用方所有；CE 属性在非受控时随交互同步（见 utils/model.js）。
+import { useModelState } from './model.js';
+
 export function useShellModel(props, key, emit) {
-  const instance = getCurrentInstance();
-  const host = instance?.ce ? useHost() : null;
-  const local = shallowRef(props[key]);
-  const kebab = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  const controlled = () => !host && (Object.hasOwn(instance.vnode.props || {}, key) || Object.hasOwn(instance.vnode.props || {}, kebab));
-  watch(() => props[key], (value) => { local.value = value; });
-  const value = computed(() => controlled() ? props[key] : local.value);
-  function update(next) {
-    if (Object.is(value.value, next)) return;
-    if (!controlled()) local.value = next;
-    if (host) host[key] = next;
-    emit(`update:${key}`, next);
-  }
-  return [value, update];
+  return useModelState(props, key, emit);
 }
+
 export function useMenuChecks(props, emit) {
   const [checked, update] = useShellModel(props, 'checked', emit);
   function check(item, value) {

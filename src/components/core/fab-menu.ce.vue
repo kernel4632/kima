@@ -14,6 +14,7 @@ import KimaIcon from "./icon.ce.vue";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { dismissInteraction } from "../../utils/interaction.js";
+import { useModelState } from "../../utils/model.js";
 import { register, unregister } from "../../utils/popup-manager.js";
 
 const props = defineProps({
@@ -37,10 +38,12 @@ const props = defineProps({
     type: [String, Number],
     default: null,
   },
+  // 受控开关：显式传入（含 false）即以调用方为准，内部只发 update:open。
+  open: Boolean,
 });
 
-const emit = defineEmits(["select"]);
-const open = defineModel("open", { type: Boolean, default: false });
+const emit = defineEmits(["update:open", "select"]);
+const [open, setOpen] = useModelState(props, "open", emit);
 const root = ref(null);
 const trigger = ref(null);
 const { radiusAttrs, radiusStyle } = useNormalizedRadius(trigger, () => props.radius);
@@ -50,12 +53,12 @@ const menuVariant = computed(() => ["primary", "secondary", "tertiary"].includes
 
 function toggle() {
   if (props.disabled) return;
-  open.value = !open.value;
+  setOpen(!open.value);
 }
 
 function selectItem(item) {
   if (item.disabled) return;
-  open.value = false;
+  setOpen(false);
   emit("select", item.value);
 }
 
@@ -63,7 +66,7 @@ function selectItem(item) {
  * preventDefault（官方 dismissInteraction：阻止浏览器同时取消外层原生 dialog）；
  * 外点判定用 composedPath 包含关系，自定义元素/Shadow DOM 下不误伤。 */
 function onGlobalKeydown(event) {
-  if (open.value && event.key === "Escape") dismissInteraction(event, () => { open.value = false; });
+  if (open.value && event.key === "Escape") dismissInteraction(event, () => setOpen(false));
 }
 
 /* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判
@@ -74,7 +77,7 @@ let popupMounted = false;
 const popupInside = (path) => path.includes(root.value);
 function syncPopup(value) {
   if (!popupMounted) return;
-  if (value) register(popupId, { close: () => { open.value = false; }, isInside: popupInside });
+  if (value) register(popupId, { close: () => setOpen(false), isInside: popupInside });
   else unregister(popupId);
 }
 watch(open, syncPopup);
@@ -90,7 +93,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeydown, true);
 });
 
-watch(() => props.disabled, (value) => { if (value) open.value = false; });
+watch(() => props.disabled, (value) => { if (value) setOpen(false); });
 </script>
 
 <template>

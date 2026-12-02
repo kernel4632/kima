@@ -15,6 +15,7 @@ import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-fre
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
+import { useModelState } from "../../utils/model.js";
 import { cancelPopupLeave, playPopupLeave } from "../../utils/popup-motion.js";
 
 /* 模块加载即求值一次：Portal 在 SSR 渲染期不触碰 document。 */
@@ -76,7 +77,10 @@ const query = ref("");
 const activeIndex = ref(-1);
 const localValue = shallowRef(props.modelValue);
 const committedValue = shallowRef(props.modelValue);
-const localOpen = ref(props.open && !props.disabled);
+// 显式传入 open 即受控：只发请求，内部视觉跟着 prop 走（见 utils/model.js）。
+// disabled 叠加在模型值之上：禁用时任何来源的 open 都不展开。
+const [modelOpen, setOpen] = useModelState(props, "open", emit);
+const localOpen = computed(() => modelOpen.value && !props.disabled);
 const baseId = `kima-combobox-${useId()}`;
 const inputId = `${baseId}-input`;
 const listboxId = `${baseId}-listbox`;
@@ -160,16 +164,14 @@ function selectedText() {
 
 function openCombobox() {
   if (props.disabled || localOpen.value) return;
-  localOpen.value = true;
+  setOpen(true);
   activeIndex.value = selectedVisibleIndex();
-  emit("update:open", true);
 }
 
 function closeCombobox(returnFocus = true) {
   if (!localOpen.value) return;
   restoreFocus = returnFocus;
-  localOpen.value = false;
-  emit("update:open", false);
+  setOpen(false);
 }
 
 /* 小弹层登记：打开进全局互斥表，关闭/卸载注销；外点由 popup-manager 统一判。
@@ -343,10 +345,6 @@ watch(() => props.modelValue, (value) => {
 watch(() => props.items, () => {
   if (!localOpen.value) query.value = selectedText();
 }, { deep: true });
-watch(() => props.open, (open) => {
-  localOpen.value = open && !props.disabled;
-  if (localOpen.value) activeIndex.value = selectedVisibleIndex();
-});
 watch(() => props.disabled, (disabled) => { if (disabled) closeCombobox(false); });
 watch(visibleItems, () => {
   activeIndex.value = selectedVisibleIndex();

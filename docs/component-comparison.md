@@ -47,6 +47,7 @@
 ## 全库共通约束
 
 - **圆角传参**：30 个有圆角造型的组件带 `radius` prop，走 [`useNormalizedRadius`](../src/utils/radius.js:1) 按自身短边归一（`full`/`round` 药丸，`0` 直角，语义名走比例 token）。`divider`、`icon`、`shape`、`breadcrumb` 没有圆角造型，不传参；明细见[圆角归一](radius-normalization.md)。
+- **受控状态**：所有带开合 / 选中状态的组件走同一套判定（[`utils/model.js`](../src/utils/model.js:1)）。Vue 宿主上「显式传入该 prop」即受控——`:open="false"` 也算传了（Boolean prop 缺省会被 cast 成 false，所以按 vnode props 里有没有这个键判，不按值真假）；受控时组件只发 `update:*` 请求，内部视觉完全跟 prop，外部值不变就绝不收起。父级中途补传也能接管。自定义元素按 [README](../README.md) 的原生契约（`el.open = true` / 移除 attribute）继续自管并回写公开 property——`<details open>` 同款语义；受控语义只属于 Vue 宿主。
 - **弹层**：菜单、下拉、组合框、锚定气泡、拆分按钮菜单共用 `_tokens.scss` 的「高度伸缩」通道（`scaleY` 0.2→1、origin 钉锚点边、进场 240ms 弹簧采样、退场 160ms）；提示条用自己的一条常驻 transition。
 - **表单**：原生 `input`/`select`/`textarea`/`dialog` 承担提交、校验与焦点；隐藏原生控件保证 `FormData` 与 `reset` 语义。
 - **宿主边界**：路由、数据请求、服务端校验、鉴权、存储、时区/DST 策略、商业模板都不在组件范围内，不能因同名入口宣传支持。

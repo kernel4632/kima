@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 受控 / 非受控双形态回归页（Issue #20）：Vue SFC 与自定义元素同页。
+     所有用例都真实挂载组件，不用桩件。 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA 受控模式回归页</title>
+    <style>
+      body { margin: 24px; font-family: system-ui, sans-serif; background: var(--kima-color-surface); color: var(--kima-color-on-surface); }
+      #fixture { display: grid; gap: 32px; max-width: 760px; }
+      .case { display: grid; gap: 12px; margin-block-end: 24px; }
+      .case > h2 { font-size: 14px; margin: 0; }
+      .controls { display: flex; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <main id="fixture">
+      <section id="vue-root"></section>
+      <section id="ce-root">
+        <div class="case"><h2>collapsible · CE 受控（外部 property）</h2><kima-collapsible id="ce-claimed" label="CE 受控折叠">CE 受控内容</kima-collapsible></div>
+        <div class="case"><h2>collapsible · CE 非受控</h2><kima-collapsible id="ce-free" label="CE 折叠">CE 内容</kima-collapsible></div>
+        <div class="case"><h2>popover · CE 非受控</h2><kima-popover id="ce-pop" label="CE 弹层" content-label="CE 弹层内容">CE 弹层内容</kima-popover></div>
+        <div class="case"><h2>menu · CE 非受控</h2><kima-menu id="ce-menu" label="CE 菜单"></kima-menu></div>
+        <div class="case"><h2>morph-field · CE 非受控</h2><kima-morph-field id="ce-morph" label="搜索"></kima-morph-field></div>
+      </section>
+    </main>
+    <script type="module" src="/tests/controlled-fixture.js"></script>
+  </body>
+</html>

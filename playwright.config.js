@@ -7,7 +7,7 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["**/smoke.spec.js", "**/list-item.spec.js", "**/table-sort.spec.js", "**/noselect.spec.js", "**/button-hit.spec.js", "**/menu-icon.spec.js", "**/menu-longword.spec.js", "**/readme-examples.spec.js", "**/emit-declarations.spec.js", "**/morph-composer.spec.js"],
+  testMatch: ["**/smoke.spec.js", "**/list-item.spec.js", "**/table-sort.spec.js", "**/noselect.spec.js", "**/button-hit.spec.js", "**/menu-icon.spec.js", "**/menu-longword.spec.js", "**/readme-examples.spec.js", "**/emit-declarations.spec.js", "**/morph-composer.spec.js", "**/collapsible-controlled.spec.js"],
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

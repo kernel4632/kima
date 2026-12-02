@@ -63,11 +63,11 @@ const emit = defineEmits(["update:modelValue", "update:open", "change", "submit"
 
 const { root, forwardedAttrs, hasNativeSlot } = useNavigationRoot();
 const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
-const [localOpen, updateOpen] = useNavigationModel(props, "open", emit);
-const internalOpen = ref(false);
-// open prop 传了（含显式 false）就走受控；没传内部自管。
-const controlled = computed(() => props.open !== null && props.open !== undefined);
-const isOpen = computed(() => (controlled.value ? localOpen.value : internalOpen.value));
+/* open=null 是「未接管」的哨兵值：props 里显式传入 true/false 才是受控。
+ * claim 把「显式传入」再收紧一层，受控时只发请求，内部视觉跟着 prop 走。 */
+const [isOpen, updateOpen] = useNavigationModel(props, "open", emit, {
+  claim: (value, declared) => declared && value !== null && value !== undefined,
+});
 // 宽度 prop：裸数值按 px（cssSize 同规则），其余原样落 CSS 变量。
 const openWidth = computed(() =>
   typeof props.width === "number" || /^\d+(\.\d+)?$/.test(String(props.width).trim())
@@ -86,14 +86,8 @@ watch(
   },
 );
 
-function setOpen(value) {
-  if (controlled.value) {
-    updateOpen(value);
-  } else {
-    internalOpen.value = value;
-    emit("update:open", value);
-  }
-}
+/* 开合请求统一走共享模型：受控时只发事件，非受控时写内部缓存。 */
+const setOpen = updateOpen;
 
 function activate() {
   if (props.disabled || isOpen.value) return;

@@ -13,6 +13,7 @@ import KimaIcon from "./icon.ce.vue";
 import KimaButton from "./button.ce.vue";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useNativeSlots } from "../../utils/native-slots.js";
+import { useModelState } from "../../utils/model.js";
 import { useNormalizedRadius } from "../../utils/radius.js";
 
 defineOptions({ inheritAttrs: false });
@@ -52,7 +53,7 @@ const panel = ref(null);
 const { hasNativeSlot, isCustomElement } = useNativeSlots(dialog);
 const forwardedAttrs = computed(() => isCustomElement ? { ...attrs, id: undefined } : attrs);
 const { radiusAttrs, radiusStyle } = useNormalizedRadius(panel, () => props.radius);
-const localOpen = ref(props.open);
+const [localOpen, setOpen] = useModelState(props, "open", emit);
 
 const dialogSize = computed(() => {
   const sizes = ["small", "medium", "large"];
@@ -64,10 +65,10 @@ const descriptionId = `kima-dialog-description-${dialogId}`;
 
 function close(reason = "close") {
   if (!localOpen.value) return;
-  localOpen.value = false;
-  if (dialog.value?.open) dialog.value.close();
-  emit("update:open", false);
-  emit("close", reason);
+  /* 受控时先只发请求：原生 dialog 的开合由 syncDialog 跟着 localOpen 走，
+   * 外部 open 仍为 true 时弹层必须留在屏幕上（Issue #20 的同款错位）。 */
+  const requested = setOpen(false);
+  if (requested) emit("close", reason);
 }
 
 function syncDialog() {
@@ -104,7 +105,6 @@ function handleKeydown(event) {
   }
 }
 
-watch(() => props.open, (open) => { localOpen.value = open; });
 watch(localOpen, syncDialog, { flush: "post" });
 onMounted(syncDialog);
 onBeforeUnmount(() => { if (dialog.value?.open) dialog.value.close(); });

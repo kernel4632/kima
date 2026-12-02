@@ -19,6 +19,7 @@ import { ArrowDown01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-fre
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
 import { register, unregister } from "../../utils/popup-manager.js";
+import { useModelState } from "../../utils/model.js";
 
 /* 模块加载即求值一次：Teleport 的 disabled 绑定在渲染期读这个常量，
  * 不会像 typeof document 那样在渲染函数里触碰全局对象（SSR 渲染会警告）。 */
@@ -88,7 +89,10 @@ const query = ref("");
 const activeIndex = ref(-1);
 // 对象值保留调用方的身份，不转换成另一个 Proxy 后导致 Object.is 失配。
 const localValue = shallowRef(props.modelValue);
-const localOpen = ref(props.open && !props.disabled);
+// 显式传入 open 即受控：只发请求，内部视觉跟着 prop 走（见 utils/model.js）。
+// disabled 叠加在模型值之上：禁用时任何来源的 open 都不展开。
+const [modelOpen, setOpen] = useModelState(props, "open", emit);
+const localOpen = computed(() => modelOpen.value && !props.disabled);
 let ownerDocument;
 let form;
 let initialValue;
@@ -141,15 +145,13 @@ function moveActive(step) {
 // --- 打开和关闭：不要求原生 HTML 的调用方每次都回写属性 ---
 function openSelect() {
   if (props.disabled || localOpen.value) return;
-  localOpen.value = true;
-  emit("update:open", true);
+  setOpen(true);
 }
 
 function closeSelect(returnToTrigger = true) {
   if (!localOpen.value) return;
   restoreFocus = returnToTrigger;
-  localOpen.value = false;
-  emit("update:open", false);
+  setOpen(false);
 }
 
 function toggleSelect() {
@@ -266,8 +268,7 @@ function handleOutside(event) {
 }
 
 watch(() => props.modelValue, (value) => { localValue.value = value; });
-watch(() => props.open, (open) => { localOpen.value = open && !props.disabled; });
-watch(() => props.disabled, (disabled) => { if (disabled) closeSelect(false); });
+watch(() => props.disabled, (disabled) => { if (disabled) { restoreFocus = false; setOpen(false); } });
 
 watch(localOpen, async (open, wasOpen) => {
   if (open) {

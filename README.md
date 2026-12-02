@@ -61,6 +61,18 @@ const savedName = ref('');
 
 文本框的可访问名不会渲染为可见标签，标签文字由应用自行排版。具名导入支持构建工具移除未使用的组件与内容引擎。
 
+带开合状态的组件（`KimaCollapsible`、`KimaPopover`、`KimaMenu`、`KimaSplitButton`、`KimaFabMenu`、`KimaMorphField`、`KimaSelect`、`KimaCombobox`、`KimaDialog`）传了 `open` 就是受控：组件只发 `update:open` 表达意图，开合完全跟随 `open`——父级值不变就绝不收起。不传 `open` 时组件自管，`v-model:open` 两边写法都可用：
+
+```vue
+<!-- 受控：点触发钮只发请求，父级三态切换时 open 不变，内容不会被误收 -->
+<KimaCollapsible :open="mode !== 'closed'" @update:open="mode = $event ? 'preview' : 'closed'">…</KimaCollapsible>
+
+<!-- 非受控 / 双向：不传 open 就是自管，v-model 让父级跟着走 -->
+<KimaCollapsible v-model:open="open">…</KimaCollapsible>
+```
+
+同一个组件的不同状态量（例如 `KimaMenu` 的 `open` 与 `modelValue`）分别判定，互不影响。
+
 样式入口使用组件的短横线名称，例如按钮与文本框分别对应：
 
 ```js
@@ -130,6 +142,8 @@ import '@kernel4632/kima/elements';
 ### 属性与事件
 
 字符串和布尔值可通过 HTML 属性传入；布尔属性存在即表示启用，关闭时移除属性或通过 JavaScript 赋值。数组与对象使用 JavaScript 属性赋值，并在元素完成注册后设置。
+
+自定义元素没有 `v-model` 闭环：`open` 这类开关按原生惯例当初始值 / 可写属性（`<details open>` 同款），`el.open = true`、移除 `open` 属性都会立即生效，组件自己也能继续开合，同时派发 `update:open` 供宿主观察。两条路都不会分叉——组件写回的公开属性与视觉始终同向。要「父级独占决定权」的受控语义，用 Vue 宿主写法传 `:open`。
 
 Select 的选项弹层会传送到 `body`，并根据视口上下空间自动翻转和限制高度，因此放在滚动容器底部时不会被容器裁切。原生表单用的隐藏 `select` 仍会保留，但不会显示为第二个控件。
 

@@ -1,6 +1,9 @@
 /* 导航组共用：原生插槽、CE id 去重、本地交互同步和滚动目标解析。 */
-import { computed, getCurrentInstance, ref, shallowRef, useAttrs, useHost, watch } from "vue";
+import { computed, ref, useAttrs } from "vue";
 import { useNativeSlots } from "./native-slots.js";
+import { useModelState } from "./model.js";
+
+export { useModelState } from "./model.js";
 
 export function useNavigationRoot() {
   const root = ref(null);
@@ -10,20 +13,11 @@ export function useNavigationRoot() {
   return { root, forwardedAttrs, hasNativeSlot, isCustomElement };
 }
 
-export function useNavigationModel(props, key, emit) {
-  const host = getCurrentInstance()?.ce ? useHost() : null;
-  const local = shallowRef(props[key]);
-  watch(() => props[key], (value) => { local.value = value; });
-  function update(value) {
-    if (Object.is(value, local.value)) return;
-    local.value = value;
-    // CE 的公开 property 跟随交互，确保外部重新写入初始值也能触发更新。
-    // 普通 Vue 不修改 props，仍通过 update 事件交由父组件同步。
-    if (host) host[key] = value;
-    emit(`update:${key}`, value);
-    emit("change", value);
-  }
-  return [local, update];
+export function useNavigationModel(props, key, emit, options) {
+  // 受控判定与写入策略共用 utils/model.js：显式传入的 open 永远权威。
+  // change 是导航组约定（open / 导航状态变化时附带），共享核心不掺业务语义。
+  const [value, update] = useModelState(props, key, emit, options);
+  return [value, (next) => { if (update(next)) emit("change", next); }];
 }
 
 export function scrollTarget(target) {

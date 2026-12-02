@@ -1,6 +1,7 @@
 // 交互组的轻量共用：CE 属性回写、根属性去重、碰撞定位与列表键盘游标。
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, useHost, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
 import { useNativeSlots } from "./native-slots.js";
+import { useModelState } from "./model.js";
 
 export function useInteractionRoot() {
   const root = ref(null);
@@ -11,18 +12,11 @@ export function useInteractionRoot() {
 }
 
 export function useInteractionModel(props, key, emit) {
-  const host = getCurrentInstance()?.ce ? useHost() : null;
-  const copy = (value) => Array.isArray(value) ? [...value] : value;
-  const local = shallowRef(copy(props[key]));
-  watch(() => props[key], (value) => { local.value = copy(value); }, { deep: true });
-  function update(value) {
-    if (Object.is(local.value, value)) return;
-    local.value = copy(value);
-    // CE 不需要调用者回写事件；公开属性也同步，允许之后重新写入初始值。
-    if (host) host[key] = copy(value);
-    emit(`update:${key}`, copy(value));
-  }
-  return [local, update];
+  // 与导航组同一套受控语义：显式传入的值权威，数组按值复制。
+  return useModelState(props, key, emit, {
+    clone: (value) => (Array.isArray(value) ? [...value] : value),
+    deep: true,
+  });
 }
 
 export function usePlacement(props) {
