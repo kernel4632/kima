@@ -9,7 +9,7 @@
   <kima-button shape="square"><template #leading>...</template>添加</kima-button>
 -->
 <script setup>
-import { computed, ref, useAttrs } from "vue";
+import { computed, onBeforeUnmount, ref, useAttrs } from "vue";
 import { useNativeSlots } from "../../utils/native-slots.js";
 import { useNormalizedRadius } from "../../utils/radius.js";
 import { useRipple } from "../../utils/ripple.js";
@@ -59,6 +59,71 @@ const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radiu
 // 点击时整块亮一下。
 useRipple(root);
 
+/* ---- 按下不丢命中区（Issue #14）----
+ * kima-press 的 scale 会等比缩小整个边框盒（40px 高按到 0.97 时上下各少 0.6px）。
+ * 指针正好压在下缘那几个像素上时，pointerup 的命中测试已经落到垫底元素，
+ * 浏览器于是把 click 重定向到两者的公共祖先——弹层触发钮就表现成「点了不开」。
+ *
+ * 按下时用浏览器原生的指针捕获把整个按压手势锁在本按钮上：pointerup 仍归本按钮，
+ * click 的归属随之正确。指针一移出「未缩放的布局盒」就立刻释放捕获，交回原生语义——
+ * 按下后拖出去再松开，跟原生按钮一样不产生 click。
+ * 捕获只改指针归属：缩放、涟漪、状态层、焦点环、视觉几何一个都不动。
+ *
+ * 不选「加不缩放覆盖层」：覆盖层是按钮的子元素，父级的 transform 照样作用在它身上，
+ * 反缩放只能抵消静止档的 0.97，中间帧（0.995…0.97）对不上，还会被 overflow 裁掉。
+ * 布局盒取 offsetWidth/offsetHeight（布局尺寸，不受 transform 影响），
+ * 中心取按下瞬间的 rect 中心——缩放原点居中，两者一致。 */
+let pressPointer = null;
+let pressBox = null;
+
+function releasePressPointer() {
+  const pointerId = pressPointer;
+  const node = root.value;
+  pressPointer = null;
+  pressBox = null;
+  if (pointerId !== null && node?.hasPointerCapture?.(pointerId)) node.releasePointerCapture(pointerId);
+}
+
+function onPressStart(event) {
+  // 只跟主指针：多指同时按下一个按钮时，先按的那根负责这个手势。
+  if (event.button !== 0 || !event.isPrimary || pressPointer !== null) return;
+  if (props.disabled || props.loading) return;
+  const node = root.value;
+  if (!node?.setPointerCapture) return;
+  const rect = node.getBoundingClientRect();
+  pressPointer = event.pointerId;
+  // 半像素容差：命中图按设备像素取整，边缘带不能因为取整抖一下就提前放掉。
+  pressBox = {
+    left: (rect.left + rect.right - node.offsetWidth) / 2 - 0.5,
+    right: (rect.left + rect.right + node.offsetWidth) / 2 + 0.5,
+    top: (rect.top + rect.bottom - node.offsetHeight) / 2 - 0.5,
+    bottom: (rect.top + rect.bottom + node.offsetHeight) / 2 + 0.5,
+  };
+  try {
+    node.setPointerCapture(event.pointerId);
+  } catch {
+    pressPointer = null;
+    pressBox = null;
+  }
+}
+
+function onPressMove(event) {
+  if (event.pointerId !== pressPointer || !pressBox) return;
+  const { left, right, top, bottom } = pressBox;
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) releasePressPointer();
+}
+
+/* 松开交给浏览器隐式释放捕获：在 pointerup 里主动 release 会让 click
+ * 重新按命中测试选目标，正好把这里要修的 bug 放回来。 */
+function onPressEnd(event) {
+  if (event.pointerId !== pressPointer) return;
+  pressPointer = null;
+  pressBox = null;
+}
+
+// 卸载时把还握在手上的捕获交回去，否则捕获会跟着已移除的节点悬着。
+onBeforeUnmount(releasePressPointer);
+
 const buttonVariant = computed(() => {
   // standard：透明底 + hover wash——纯图标钮的默认肤（原 icon-button 的 standard）。
   const variants = ["filled", "tonal", "outlined", "text", "standard"];
@@ -83,6 +148,11 @@ const isRound = computed(() => props.round || props.shape !== "square");
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
     :aria-label="label || undefined"
+    @pointerdown="onPressStart"
+    @pointermove="onPressMove"
+    @pointerup="onPressEnd"
+    @pointercancel="onPressEnd"
+    @lostpointercapture="onPressEnd"
   >
     <Transition name="kima-fade" mode="out-in">
       <span v-if="loading" key="loading" class="kima-button__indicator" aria-hidden="true"><span class="kima-button__spinner" /></span>
