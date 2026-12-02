@@ -131,7 +131,7 @@ watch(localOpen, (open) => {
   @include kima-focus-ring; @include kima-disabled;
   /* Grok 官方菜单项一比一（证据：docs/grok-component-reference.md 四）：
    * 视觉行 32（--grok-control-height-lg 档）、radius-control 10。
-   * 触摸靠 ::before 外扩到 44（官方 data-touch-target 模式）。 */
+   * 触摸靠 ::before 纵向补到 --kima-touch-target（官方 data-touch-target 模式）。 */
   display: flex;
   box-sizing: border-box;
   width: 100%;
@@ -149,12 +149,22 @@ watch(localOpen, (open) => {
    * 加在行上、不加在弹层上——弹层里若嵌了可复制的说明/详情仍能自己 opt-in 回来。
    * 行会继承给标签、快捷键、嵌套子菜单触发器（同一个类名，子菜单也吃这条）。 */
   user-select: none;
-  /* 触摸外扩：视觉 32，命中补到 44+。::after 是状态层（z1），::before 管命中不画东西。 */
+  /* 触摸外扩：视觉 32，纵向补到 --kima-touch-target，横轴与行等宽。
+   * ::after 是状态层（z1），::before 管命中不画东西。
+   * 横向那 -8px 的收益为零：行本身就有 300+ 宽，远超 44 触达下限；它只会让
+   * 行的可滚动溢出区比自身宽 16px（issue #15 量到的 scrollWidth 328 > clientWidth 320），
+   * 在滚动容器里是纯粹的风险。弹层的 8px padding 恰好接住这 16px，所以现在
+   * 还没真出横向滚动条——但这条依赖是隐式的：padding 一旦变小（宿主覆写
+   * --kima-space-2），溢出的那截就会变成真滚动条，把行推出可视区。
+   * 官方证据（docs/grok-component-reference.md 二）：
+   *   --grok-touch-target-outset-inline-start: min(0px, (100% - 40px) / 2)
+   * 全宽行代入得 0——官方的横向 outset 只在控件本身窄于触摸下限时才为负；
+   * 菜单行天生全宽，官方横向外扩就是 0，命中靠纵向外扩补足。 */
   &::before {
     content: "";
     position: absolute;
     inset-block: calc((var(--kima-touch-target) - var(--kima-control-height-lg)) / -2);
-    inset-inline: calc(-1 * var(--kima-space-2));
+    inset-inline: 0;
     z-index: 0;
   }
   transition: background-color var(--kima-duration-effects) var(--kima-curve-standard), color var(--kima-duration-effects) var(--kima-curve-standard);
