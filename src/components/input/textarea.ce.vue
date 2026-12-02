@@ -138,7 +138,7 @@ useContentMotion(messageWrap, () => [props.error || props.hint, Boolean(props.er
 defineExpose({ focus: () => input.value?.focus() });
 </script>
 <template>
-  <div :class="['kima-textarea', { 'kima-textarea--error': !!error, 'kima-textarea--clearable': clearable }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
+  <div :class="['kima-textarea', { 'kima-textarea--error': !!error }, attrs.class]" :style="attrs.style" :aria-disabled="disabled || undefined">
     <div ref="surface" v-bind="radiusAttrs" :style="radiusStyle" class="kima-textarea__surface" :aria-disabled="disabled || undefined">
       <textarea ref="input" class="kima-textarea__input" v-bind="controlAttrs" :value="local" :aria-label="controlAttrs['aria-label'] || label" :aria-invalid="!!error || controlAttrs['aria-invalid']" :aria-describedby="describedBy" :name="name" :disabled="disabled" :readonly="readonly" :required="required" :placeholder="placeholder" :rows="rows" :minlength="minlength" :maxlength="maxlength" :style="{ resize: resizeMode }" @input.stop="onInput" @change.stop="emit('change', local)" @compositionstart="composing = true" @compositionend="composing = false; onInput($event)" />
     </div>
