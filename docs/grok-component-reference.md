@@ -93,17 +93,19 @@ padding-block: calc((var(--grok-control-height-lg) - var(--grok-line-height-comp
 - 拇指色 = **页面底色**（--background，与 primary 反色）+ shadow-lg 大柔焦（强证据）
 - focus：ring-2 ring-offset-2 ring-primary/30（强证据）
 
-### KIMA 复刻（取全站唯一 switch 皮肤类，一比一）
-| 维度 | 官方 | KIMA 复刻值 |
+### KIMA 复刻（结构与多态取自 M3E，皮肤色取 Grok 语义）
+> 2026-11 起 switch 按 M3E Switch 全源码重构：轨道 52×32、球 16/24/28 三态。下表是上一轮「纯 Grok 皮肤」的复刻记录，轨道几何与行程已被 M3E 结构取代，仅皮肤色映射仍然成立。现行值以 [`_tokens.scss`](../src/styles/_tokens.scss:117) 的 `--kima-switch-*` 为准。
+
+| 维度 | 官方 Grok 皮肤类 | 现行 KIMA |
 |---|---|---|
-| 轨道尺寸 | 44×24（w-11/h-6） | `--kima-switch-width: 44px / height: 24px` |
+| 轨道尺寸 | 44×24（w-11/h-6） | `--kima-switch-width: 52px / height: 32px`（M3E） |
 | 轨道边框 | border-2 透明占位（无边框视觉） | `border: 2px solid transparent` |
 | 未选底 | bg-primary/20 | `color-mix(primary 20%, transparent)` |
 | 选中底 | bg-primary 实色 | `var(--kima-color-primary)` |
 | hover | opacity-90（轨道整体） | `opacity: 0.9` |
-| 拇指 | 20px 页面底色 + shadow-lg | `var(--kima-color-surface)` + 官方 shadow-lg 编译值 |
-| 行程 | 20px（translate-x-5） | `--kima-switch-travel`（44−2×2−20 = 20 精确） |
-| 过渡 | thumb duration-150 ease-out | `transform 150ms ease-out` |
+| 拇指 | 20px 页面底色 + shadow-lg | 未选 16 / 选中 24 / 按压 28，`var(--kima-color-surface)` + 官方 shadow-lg 编译值 |
+| 行程 | 20px（translate-x-5） | `--kima-switch-travel`（52 − 24 − 4×2 = 20） |
+| 过渡 | thumb duration-150 ease-out | M3E `--_switch-handle-position-effect` / `spring.fastEffects` |
 | focus | ring-2 offset-2 primary/30 | 双层 box-shadow 等价实现 |
 
 ## 四、Menu / MenuItem（官方 web 版，实锤）
@@ -215,8 +217,8 @@ pill: rounded-full（药丸）
 
 ### KIMA 映射
 - 官方 `--grok-control-height-*` = KIMA 同名 token（已对齐）
-- 官方 h-10(40)/h-11(44) 是按钮主力档——**KIMA 按钮 s 档 48 高于官方 2xl(44)**：按钮默认档取官方 xl-2xl（40/44）
-- rounded-lg(8)=radius-md、rounded-xl(12)=radius-lg、rounded-md(6)=radius-sm——按钮圆角是 **md/lg 档**，不是 radius-control(10)！⚠️ 前两轮把按钮改到 radius-control 是**误对齐**（10px 是菜单项/输入框档），官方按钮 rounded-lg/xl = 8/12
+- 官方 h-10(40)/h-11(44) 是按钮主力档——KIMA 按钮 `min-height` 取 `--kima-button-height-s` = 40（`_tokens.scss`），落在官方 xl 档
+- rounded-lg(8)=radius-md、rounded-xl(12)=radius-lg、rounded-md(6)=radius-sm——按钮圆角是 **md/lg 档**，不是 radius-control(10)！⚠️ 前两轮把按钮改到 radius-control 是**误对齐**（10px 是菜单项/输入框档），官方按钮 rounded-lg/xl = 8/12。现行代码：基座 `--kima-radius-lg`，默认 `shape="round"` 覆盖为药丸，`shape="square"` 回到 12
 - transition-colors duration-100——KIMA 按钮 hover 过渡对齐 100ms
 - ghost hover = wash-secondary 档（官方 button-secondary-fill-hover）、文字 fg-secondary→fg-primary
 
@@ -237,4 +239,10 @@ pill: rounded-full（药丸）
 ## 九、官方「伪元素外扩命中区」模式（KIMA 落地）
 
 官方：`[data-touch-target]` 标记 + `--grok-touch-target-outset-*` + `::before` 扩展。
-KIMA 落地：菜单项视觉 32px，`::before { inset: -6px }`（补到 44）——与 kima-state-layer 的 ::after 结构同栖（一个管命中一个管高亮）。
+KIMA 落地：菜单项视觉 32px，`::before` 只用 `inset-block` 纵向补到 `--kima-touch-target`（48px），横向 `inset-inline: 0`——行本身已远超 44 下限，横向外扩只会让滚动容器的 `scrollWidth` 溢出；与 `kima-state-layer` 的 `::after` 结构同栖（一个管命中一个管高亮）。
+
+## 十、浮层伸缩与提示条（2026-12 现行实现）
+
+小浮层（menu / select / combobox / popover / split-button 菜单）的进出场在 `_tokens.scss` 末尾统一：`scaleY` 从 `--kima-popup-stretch-from`（0.2）到 1，`transform-origin` 由 Reka 写入的 `data-side` 钉住锚点边（`bottom`→`top`，`top`→`bottom`，左右同理），左右开时改走 `scaleX`；进场 `--kima-popup-enter`（240ms，ζ=0.65 欠阻尼弹簧的 `linear()` 采样，峰值 6.8%），退场 `--kima-popup-exit`（160ms 加速）。全部走 `transition` + `@starting-style`，无动画库，中途改主意从当前帧反向。旧的 `scale(.96)` 整块淡入放大与 `translateY ±8px` 位移都已删除——位移会让起点离开锚点边，把方向感搞反。
+
+Snackbar 不走这条通道：它有自己的常驻 `transition`（进场 240ms / 退场 160ms），底距由 `--kima-snackbar-offset` 驱动（桌面 24、窄屏 16、`fab` 88、`offset` 覆盖），同屏最多 3 条由 [`snackbar-stack.js`](../src/utils/snackbar-stack.js:1) 分配槽位。视觉是「弹层实色 + `radius-alert` 14 + menu 阴影」，不是 M3 反色条。详见 [Snackbar v2](snackbar-v2.md)。
