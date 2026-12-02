@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA emit 声明回归页</title>
+    <style>
+      body { margin: 24px; font-family: system-ui, sans-serif; background: var(--kima-color-surface); color: var(--kima-color-on-surface); }
+      .case { display: grid; gap: 12px; margin-block-end: 32px; }
+      #vue-table, #ce-table { display: block; width: 640px; max-width: 100%; }
+      kima-morph-field { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <!-- 回归页：table 列宽拖拽与 morph-field 开合都走真实组件。
+         两种形态同页：Vue 直接消费 SFC，自定义元素走 /src/elements.js。
+         事件声明遗漏只在 Vue 形态报警告（CE 的 emit 被 defineCustomElement 接管），
+         但两种形态的事件载荷都要核对。 -->
+    <section class="case"><h2>table · Vue</h2><div id="vue-table"></div></section>
+    <section class="case"><h2>table · 自定义元素</h2><kima-table id="ce-table"></kima-table></section>
+    <section class="case"><h2>morph-field · Vue</h2><div id="vue-morph"></div></section>
+    <section class="case"><h2>morph-field · 自定义元素</h2><kima-morph-field id="ce-morph" open label="搜索"></kima-morph-field></section>
+    <script type="module">
+      const warnings = [];
+      const originalWarn = console.warn;
+      console.warn = (...args) => {
+        warnings.push(args.map((value) => String(value)).join(" "));
+        originalWarn.apply(console, args);
+      };
+      const events = [];
+      const { createApp, h, nextTick, ref } = await import("vue");
+      await import("../src/styles/_tokens.scss");
+      const Table = (await import("../src/components/data/table.ce.vue")).default;
+      const MorphField = (await import("../src/components/core/morph-field.ce.vue")).default;
+      await import("../src/elements.js");
+
+      const columns = [
+        { key: "name", label: "姓名", resizable: true },
+        { key: "amount", label: "金额", resizable: true },
+      ];
+      const rows = [
+        { id: 1, name: "甲", amount: 10 },
+        { id: 2, name: "乙", amount: 20 },
+      ];
+
+      createApp({
+        render: () => h(Table, {
+          id: "vue-table",
+          resizable: true,
+          rowKey: "id",
+          columns,
+          rows,
+          onColumnResize: (payload) => events.push({ form: "vue-table", type: "column-resize", ...payload }),
+        }),
+      }).mount("#vue-table");
+
+      createApp({
+        setup() {
+          const open = ref(true);
+          return () => h(MorphField, {
+            id: "vue-morph",
+            open: open.value,
+            label: "搜索",
+            "onUpdate:open": (value) => {
+              events.push({ form: "vue-morph", type: "update:open", value });
+              open.value = value;
+            },
+            onChange: (value) => events.push({ form: "vue-morph", type: "change", value }),
+          });
+        },
+      }).mount("#vue-morph");
+
+      const table = document.getElementById("ce-table");
+      table.resizable = true;
+      table.rowKey = "id";
+      table.columns = columns;
+      table.rows = rows;
+      table.addEventListener("column-resize", (event) => events.push({ form: "ce-table", type: "column-resize", ...event.detail[0] }));
+
+      const morph = document.getElementById("ce-morph");
+      morph.addEventListener("update:open", (event) => events.push({ form: "ce-morph", type: "update:open", value: event.detail[0] }));
+      morph.addEventListener("change", (event) => events.push({ form: "ce-morph", type: "change", value: event.detail[0] }));
+
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      async function waitFor(selector) {
+        for (let attempt = 0; attempt < 120; attempt += 1) {
+          const node = document.querySelector(selector);
+          if (node) return node;
+          await frame();
+        }
+        throw new Error(`等不到 ${selector}`);
+      }
+
+      window.harness = {
+        warnings,
+        events,
+        async ready() {
+          await waitFor("#vue-table .kima-table__resize");
+          await waitFor("#ce-table .kima-table__resize");
+          await waitFor("#vue-morph input");
+          await waitFor("#ce-morph input");
+          await frame();
+        },
+        async drag(side, index, delta) {
+          const root = side === "vue" ? "#vue-table" : "#ce-table";
+          const handle = document.querySelectorAll(`${root} .kima-table__resize`)[index];
+          const header = handle.closest("th");
+          const before = Number(header.getBoundingClientRect().width.toFixed(2));
+          const rect = handle.getBoundingClientRect();
+          const start = { clientX: rect.left + 2, clientY: rect.top + 2 };
+          const common = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0 };
+          handle.dispatchEvent(new PointerEvent("pointerdown", { ...common, buttons: 1, ...start }));
+          document.dispatchEvent(new PointerEvent("pointermove", { ...common, buttons: 1, ...start, clientX: start.clientX + delta }));
+          document.dispatchEvent(new PointerEvent("pointerup", { ...common, buttons: 0, ...start, clientX: start.clientX + delta }));
+          await nextTick();
+          await frame();
+          return { before, after: Number(header.getBoundingClientRect().width.toFixed(2)) };
+        },
+        async toggleMorph(side) {
+          const selector = side === "vue" ? "#vue-morph" : "#ce-morph";
+          // 自定义元素把组件根渲染成宿主内的第一层，点击要落到真正的根按钮上。
+          const root = document.querySelector(`${selector} .kima-morph-field`) || document.querySelector(selector);
+          root.click();
+          await nextTick();
+          await frame();
+          return document.querySelector(`${selector}.kima-morph-field--active, ${selector} .kima-morph-field--active`) !== null;
+        },
+        warningCount(keyword) {
+          return warnings.filter((line) => line.includes(keyword)).length;
+        },
+      };
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>

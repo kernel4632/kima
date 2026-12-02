@@ -8,6 +8,7 @@ sortKey/sortDirection 传入时排序受控：组件仍发出 sort-change，但�
 sortDirection 取 'asc' | 'desc' | null（空字符串等同默认）；sort-change 也按这三态发出 direction。
 三态都带 aria-sort：none / ascending / descending；升序、降序箭头用强调色，默认态是极淡的双向箭头。
 列可设置 sortable、resizable、width、minWidth、hidden、sorter 和 summary(rows, context)；table 的 sortable/resizable 作为默认开关。
+列宽拖拽或键盘调整后发出 column-resize，载荷 { key, width }，与 sort-change 的 { key, direction } 同形。
 summary 返回 footer 单元格内容，组件不自动分页，也不改变传入 rows/items。
 row-click 返回 row 和原始事件；Enter 激活行，空格选择行，方向键移动焦点。
 Vue 支持 cell-字段名插槽；原生自定义元素用 slot="empty" / slot="loading"。
@@ -70,7 +71,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   "update:modelValue", "row-click", "sort-change", "update:filterValues", "filter-change",
-  "update:expandedRows", "expand", "cell-edit",
+  "update:expandedRows", "expand", "cell-edit", "column-resize",
 ]);
 const attrs = useAttrs();
 const host = getCurrentInstance().ce ? useHost() : null;

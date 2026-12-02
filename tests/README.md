@@ -6,6 +6,9 @@
 
 [`smoke.spec.js`](smoke.spec.js:1) 验证四件事：入口注册、按钮只发一次真实点击、原生 dialog 能打开并 Escape 关闭、选择器写入一个原生表单值。只加载 `button`、`dialog`、`select` 三个组件，不编译全库。
 
+[`emit-declarations.spec.js`](emit-declarations.spec.js:1) 盯事件声明：table 拖列宽、morph-field 开合，Vue 形态不能出现「emitted event … but it is neither declared」警告，自定义元素形态的载荷要一致。
+全库静态审计用 `node scripts/audit-emits.mjs`（`tests/emit-declarations.ssr.test.js` 同源），有遗漏时退出码 1。
+
 ```powershell
 pnpm test
 ```

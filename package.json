@@ -56,6 +56,7 @@
     "build:lib": "node scripts/build-lib.js",
     "verify:lib": "node scripts/verify-package.js",
     "verify:install": "node scripts/verify-install.js",
+    "audit:emits": "node scripts/audit-emits.mjs",
     "release:check": "pnpm build:lib && pnpm verify:lib && pnpm verify:install",
     "prepublishOnly": "pnpm release:check",
     "shots": "playwright test --config playwright.shots.config.js",

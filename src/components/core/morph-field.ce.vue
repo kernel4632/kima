@@ -9,6 +9,7 @@ morph 搜索字段：图标钮 → 搜索框的原地形变（LAB 三态验收�
 调用示例：
   <kima-morph-field v-model="query" placeholder="搜索…" />
   <kima-morph-field v-model:open="open" v-model="query" label="搜索" :width="360px" />
+  受控 open（v-model:open）时开合同步发出 update:open 与 change，载荷都是布尔值。
 -->
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
@@ -58,7 +59,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["update:modelValue", "update:open", "submit", "focus", "blur"]);
+const emit = defineEmits(["update:modelValue", "update:open", "change", "submit", "focus", "blur"]);
 
 const { root, forwardedAttrs, hasNativeSlot } = useNavigationRoot();
 const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
