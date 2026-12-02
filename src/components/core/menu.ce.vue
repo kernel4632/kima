@@ -192,6 +192,16 @@ watch(localOpen, (open) => {
   align-items: center;
   gap: var(--kima-space-1-5);
   min-width: 0;
+  /* 超长不可断词（Issue #19）：无空格标识符 / URL 没有断点，以 min-content 撑开整行，
+   * 弹层量出 1735/360 的横向溢出（item 435/344）。
+   * 断行策略必须放在内容级、不能放行级：行级会连快捷键 <small> 一起继承，
+   * ⌘⇧K 被断成两行（实测 32.5 → 22 宽）。content 是快捷键/子菜单箭头的兄弟节点，
+   * 只命中图标与文字，快捷键与箭头天然免疫。
+   * 用 anywhere 而不是 break-word：Chrome 只有 anywhere 把断点计入 min-content，
+   * flex 才肯收缩；break-word 不影响 min-content，加上后溢出一分不少（实测 1735）。
+   * word-break: break-word 在 Chrome 里等同 anywhere，但该值已废弃，不用。
+   * 只在空间不足时断行：正常中英文标签仍单行 32（实测）。 */
+  overflow-wrap: anywhere;
 }
 :deep(.kima-shell-menu__content--described) {
   align-items: flex-start;
