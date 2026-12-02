@@ -70,7 +70,7 @@ test("every component accepts the radius prop and stays silent without it", asyn
       menu: {}, "morph-field": {}, progress: {}, select: {}, slider: {}, "split-button": {},
       switch: {}, tabs: {}, "text-field": {}, tooltip: {}, tree: {}, table: {}, image: {},
       skeleton: {}, "radio-group": {}, textarea: {}, popover: {}, "breadcrumb-item": {},
-      collapsible: {}, "nav-item": {},
+      collapsible: {}, "nav-item": {}, "morph-composer": {},
     };
     /* 这些组件的造型件只在弹层打开时才挂载（SSR 默认关闭）：不要求首屏带钩子，
      * 但必须保证"不传参完全无痕"。其余组件首屏即应带钩子。 */
@@ -94,7 +94,7 @@ test("every component accepts the radius prop and stays silent without it", asyn
       if (/--kima-radius-ratio/.test(plain)) failures.push(`${slug}: ratio leaks without radius`);
     }
     assert.deepEqual(failures, []);
-    assert.equal(Object.keys(cases).length, 30);
+    assert.equal(Object.keys(cases).length, 31);
   } finally {
     await server.close();
   }

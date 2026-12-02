@@ -1,10 +1,11 @@
 <!-- 组件实时示例：component 指定当前组件卡；component="*" 平铺全部六分类演示。
      分组结构严格按 m3e-canvas 六分类（操作/导航/容器/输入/内容/进度）。 -->
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   Add01Icon,
   AiChat02Icon,
+  ArrowUp02Icon,
   Attachment01Icon,
   Delete02Icon,
   FavouriteIcon,
@@ -40,6 +41,7 @@ import {
   KimaDivider,
   KimaIcon,
   KimaMenu,
+  KimaMorphComposer,
   KimaMorphField,
   KimaProgress,
   KimaRadioGroup,
@@ -181,6 +183,33 @@ function handleSnackbarAction() {
 }
 const collapsibleOpen = ref(true);
 const listItemSelected = ref("item-1");
+
+/* 聊天输入区：原生 textarea + 附件钮 + 发送钮，全部由宿主提供；
+ * 展开/收起交给 kima-morph-composer 按实际排版判断（空行、折行、附件）。
+ * 这里不写两态宽高，也不在切换时挪动 textarea 节点。 */
+const composerDraft = ref("");
+const composerFiles = ref([]);
+const composerSent = ref("");
+const composerInput = ref(null);
+let composerFileIndex = 0;
+const composerFileNames = ["设计稿.pdf", "会议纪要.md", "截图.png"];
+function addComposerFile() {
+  composerFiles.value = [
+    ...composerFiles.value,
+    composerFileNames[composerFileIndex++ % composerFileNames.length],
+  ];
+}
+function removeComposerFile(index) {
+  composerFiles.value = composerFiles.value.filter((_, current) => current !== index);
+}
+function sendComposer() {
+  const text = composerDraft.value.trim();
+  if (!text && !composerFiles.value.length) return;
+  composerSent.value = text || `已发送 ${composerFiles.value.length} 个附件`;
+  composerDraft.value = "";
+  composerFiles.value = [];
+  nextTick(() => composerInput.value?.focus());
+}
 const listItems = [
   { value: "item-1", label: "默认列表项", supporting: "一行内容" },
   { value: "item-2", label: "带图标与尾注", supporting: "两行内容" },
@@ -421,7 +450,7 @@ const progressValue = ref(65);
         </section>
 
         <!-- ============ 容器 Containment ============ -->
-        <section v-show="visible('containment', 'list-item', 'dialog', 'snackbar', 'badge', 'collapsible')" id="section-containment" class="kima-gallery__section">
+        <section v-show="visible('containment', 'list-item', 'dialog', 'snackbar', 'badge', 'collapsible', 'morph-composer')" id="section-containment" class="kima-gallery__section">
           <h2 class="kima-gallery__title">容器 Containment</h2>
 
           <article v-show="visible('list-item', '列表项')" class="kima-gallery__demo">
@@ -503,6 +532,59 @@ const progressValue = ref(65);
             <kima-collapsible v-model:open="collapsibleOpen" label="详情">
               <p>展开的内容区。收起时高度过渡为 0，不会一帧跳到位。</p>
             </kima-collapsible>
+          </article>
+
+          <article v-show="visible('morph-composer', '聊天输入区')" id="demo-morph-composer" class="kima-gallery__demo">
+            <header>
+              <h3 class="kima-gallery__name">Morph Composer 聊天输入区</h3>
+              <small class="kima-gallery__caption">
+                原生 textarea，始终可输入。单行时附件与发送在两侧；实际排版超过一行（含 Shift + Enter
+                空行）或加入附件时，正文吃掉整行、按钮落到下方，清空后收回。外壳、正文、按钮同一段过渡；尺寸全由排版撑出。
+              </small>
+            </header>
+            <div class="kima-chat-demo">
+              <kima-morph-composer label="消息输入">
+                <textarea
+                  ref="composerInput"
+                  v-model="composerDraft"
+                  rows="1"
+                  class="kima-chat-demo__input"
+                  placeholder="输入消息，Shift + Enter 换行"
+                  aria-label="消息"
+                  @keydown.enter.exact.prevent="sendComposer"
+                ></textarea>
+                <template #attachments>
+                  <div v-if="composerFiles.length" class="kima-chat-demo__files">
+                    <span v-for="(name, index) in composerFiles" :key="`${name}-${index}`" class="kima-chat-demo__file">
+                      <kima-icon :icon="Attachment01Icon" :size="14" aria-hidden="true" />
+                      <span>{{ name }}</span>
+                      <button
+                        type="button"
+                        class="kima-chat-demo__remove"
+                        :aria-label="`移除 ${name}`"
+                        @click="removeComposerFile(index)"
+                      >×</button>
+                    </span>
+                  </div>
+                </template>
+                <template #leading>
+                  <kima-button variant="standard" icon-only label="添加附件" @click="addComposerFile">
+                    <kima-icon :icon="Attachment01Icon" :size="20" />
+                  </kima-button>
+                </template>
+                <template #actions>
+                  <kima-button
+                    icon-only
+                    label="发送"
+                    :disabled="!composerDraft.trim() && !composerFiles.length"
+                    @click="sendComposer"
+                  >
+                    <kima-icon :icon="ArrowUp02Icon" :size="20" />
+                  </kima-button>
+                </template>
+              </kima-morph-composer>
+              <output v-if="composerSent" class="kima-chat-demo__sent">已发送：{{ composerSent }}</output>
+            </div>
           </article>
         </section>
 
@@ -743,6 +825,89 @@ const progressValue = ref(65);
 }
 
 .kima-list-item__meta {
+  color: var(--kima-color-on-surface-variant);
+  font-size: var(--kima-font-size-label-small);
+}
+
+/* 聊天输入区示例：外壳由 morph-composer 提供，正文是宿主原生 textarea。
+ * field-sizing: content 让原生 textarea 自己跟随内容长高（Chrome 129+，
+ * 与库内 interpolate-size 的浏览器基线一致）；组件不替宿主写高度。 */
+.kima-chat-demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kima-space-3);
+  width: min(100%, 620px);
+  min-width: 0;
+}
+
+.kima-chat-demo__input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-height: 176px;
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--kima-font-size-chrome);
+  line-height: 20px;
+  field-sizing: content;
+  resize: none;
+  overflow-y: auto;
+
+  &::placeholder {
+    color: var(--kima-color-on-surface-variant);
+    opacity: 1;
+  }
+}
+
+.kima-chat-demo__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kima-space-1-5);
+  width: 100%;
+  min-width: 0;
+}
+
+.kima-chat-demo__file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kima-space-1-5);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px 4px 8px;
+  border-radius: var(--kima-radius-full);
+  color: var(--kima-color-on-surface-variant);
+  background: var(--kima-color-layer-3);
+  font-size: var(--kima-font-size-label-small);
+  line-height: 20px;
+}
+
+.kima-chat-demo__remove {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kima-radius-full);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  place-items: center;
+
+  &:focus-visible {
+    outline: var(--kima-focus-ring-width) solid var(--kima-color-focus-ring);
+    outline-offset: var(--kima-focus-ring-offset);
+  }
+}
+
+.kima-chat-demo__sent {
   color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-label-small);
 }

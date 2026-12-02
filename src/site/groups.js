@@ -25,7 +25,7 @@ export const SECTION_ORDER = [
 export const SECTIONS = {
   actions: ['button', 'fab', 'split-button', 'fab-menu', 'menu', 'shape', 'morph-field'],
   navigation: ['nav-item', 'tabs', 'breadcrumb', 'breadcrumb-item'],
-  containment: ['list-item', 'dialog', 'snackbar', 'badge', 'collapsible'],
+  containment: ['list-item', 'dialog', 'snackbar', 'badge', 'collapsible', 'morph-composer'],
   inputs: ['text-field', 'textarea', 'select', 'switch', 'checkbox', 'radio-group', 'slider', 'combobox', 'popover', 'tooltip'],
   content: ['image', 'divider', 'icon', 'skeleton', 'tree', 'table'],
   progress: ['loading-indicator', 'progress'],

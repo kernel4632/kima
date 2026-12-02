@@ -18,6 +18,7 @@ export const componentPaths = {
   "list-item": "/src/components/containment/list-item.ce.vue",
   "loading-indicator": "/src/components/core/loading-indicator.ce.vue",
   "menu": "/src/components/core/menu.ce.vue",
+  "morph-composer": "/src/components/containment/morph-composer.ce.vue",
   "morph-field": "/src/components/core/morph-field.ce.vue",
   "nav-item": "/src/components/navigation/nav-item.ce.vue",
   "popover": "/src/components/interaction/popover.ce.vue",

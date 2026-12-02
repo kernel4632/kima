@@ -2,7 +2,7 @@
 
 ## 当前事实
 
-当前 [组件目录](../src/components/)实际有 **34 个组件入口**，完整清单见[入口索引](component-index.md)（由 `scripts/components.js` 生成），逐项能力边界见[能力矩阵](component-comparison.md)，删除记录见[删减与迁移](component-pruning.md)。数量是源码事实（`git ls-files "src/components/*.ce.vue"`），不是与任一参考库 API 等价或公开发布的证明。
+当前 [组件目录](../src/components/)实际有 **35 个组件入口**，完整清单见[入口索引](component-index.md)（由 `scripts/components.js` 生成），逐项能力边界见[能力矩阵](component-comparison.md)，删除记录见[删减与迁移](component-pruning.md)。数量是源码事实（`git ls-files "src/components/*.ce.vue"`），不是与任一参考库 API 等价或公开发布的证明。
 
 ## 维护分层
 
@@ -11,7 +11,7 @@
 | 档位 | 数量 | 维护水位 | 注册方式 |
 | --- | --- | --- | --- |
 | core | 34 | 逐页视觉审查、跨浏览器、键盘与读屏、动画中间帧 | `/elements/core` 默认注册 |
-| extras | 0 | 渲染、键盘可达、有交互反馈；不做逐页视觉打磨 | 按需 |
+| extras | 1 | 渲染、键盘可达、有交互反馈；不做逐页视觉打磨 | 按需 |
 | experimental | 0 | 能渲染、有状态反馈；接口可能调整 | 按需 |
 
 文档站组件页会显示当前组件所属档位。新增 `.ce.vue` 必须在分档表里选一档，`scripts/components.js` 会校验，漏了构建直接失败。
@@ -34,6 +34,7 @@
 | 操作 | [menu](../src/components/core/menu.ce.vue:1) | 已实现 | 搜索、单值、子菜单、checkbox/radio、`items[].icon` 四种条目通用；触发器 `icon-only`/`variant="icon"` |
 | 操作 | [shape](../src/components/core/shape.ce.vue:1) | 已实现 | 35 形状构建期固化、0.3s 慢弹簧 morph、容器语义（a11y 中性，焦点环由宿主叠加） |
 | 操作 | [morph-field](../src/components/core/morph-field.ce.vue:1) | 已实现 | 图标钮 → 搜索框原地形变，宽度由内容派生与 `width` 端点配对 |
+| 输入 | [morph-composer](../src/components/containment/morph-composer.ce.vue:1) | 已实现 | 宿主编辑器 + 操作区的布局过渡；单行横排 ↔ 多行堆叠，尺寸由排版撑出；自动/受控开合；extras 档 |
 | 导航 | [nav-item](../src/components/navigation/nav-item.ce.vue:1) | 已实现 | 竖向图标胶囊 56×32、选中 accent-secondary、反馈只落胶囊、外框保 ≥44 命中 |
 | 导航 | [tabs](../src/components/core/tabs.ce.vue:1) | 已实现 | 横/竖、方向键、滑动指示条、关联面板 |
 | 导航 | [breadcrumb](../src/components/navigation/breadcrumb.ce.vue:1) + [breadcrumb-item](../src/components/navigation/breadcrumb-item.ce.vue:1) | 已实现 | M3E 双元素、末项 current 追踪、分隔符克隆、role 三态、icon-only、单行省略；官方无溢出折叠 |
@@ -67,10 +68,10 @@
 
 | 项 | 本次状态 |
 | --- | --- |
-| 索引与源码一致 | `node scripts/components.js` 生成 `docs/component-index.md` 无 diff，34 项与 `src/components` 一一对应 |
+| 索引与源码一致 | `node scripts/components.js` 生成 `docs/component-index.md` 无 diff，35 项与 `src/components` 一一对应 |
 | 站点构建 | `pnpm build` 通过 |
 | 浏览器测试 | `pnpm test` 通过（冒烟、列表项、表格三态排序、禁选、按钮命中、菜单图标） |
 | 组件库构建与产物 | 本轮未运行 `pnpm build:lib` / `pnpm verify:lib` / `pnpm verify:install`，不代表这些检查失败或通过 |
-| 逐页视觉审查 / 读屏 / 跨浏览器 | 本轮未运行；`docs/visual-audit.md`、`docs/final-regression.md` 是历史证据，不覆盖当前 34 项 |
+| 逐页视觉审查 / 读屏 / 跨浏览器 | 本轮未运行；`docs/visual-audit.md`、`docs/final-regression.md` 是历史证据，不覆盖当前 35 项 |
 
-历史验收记录（145 项时代的全量回归、SSR 计数、tarball 消费者）保留在 [最终回归记录](final-regression.md) 与 [发布产物验收](final-package-verification.md)，口径是当时的入口集合，不能直接套到当前 34 项。
+历史验收记录（145 项时代的全量回归、SSR 计数、tarball 消费者）保留在 [最终回归记录](final-regression.md) 与 [发布产物验收](final-package-verification.md)，口径是当时的入口集合，不能直接套到当前 35 项。
