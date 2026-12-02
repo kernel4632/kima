@@ -6,6 +6,7 @@ import {
   Add01Icon,
   AiChat02Icon,
   Attachment01Icon,
+  Delete02Icon,
   FavouriteIcon,
   Folder01Icon,
   HeartIcon,
@@ -16,11 +17,13 @@ import {
   Search01Icon,
   Settings01Icon,
   Settings02Icon,
+  Share08Icon,
   SparklesIcon,
   StarIcon,
   TextBoldIcon,
   TextItalicIcon,
   TextUnderlineIcon,
+  Upload01Icon,
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
 import {
@@ -114,6 +117,23 @@ const menuItems = [
   { value: "starred", label: "已收藏" },
   { value: "archived", label: "归档", disabled: true },
 ];
+/* 图标位演示：普通 / 子菜单 / 复选 / 单选四种条目各放一颗，外加一条无图标项
+ * 直接对比——无图标不占缩进。icons 走 Hugeicons 数据对象，与 KimaIcon 同源。 */
+const iconMenuItems = [
+  { value: "upload", label: "上传文件", icon: Upload01Icon, shortcut: "⌘U" },
+  { value: "share", label: "分享链接", icon: Share08Icon },
+  { value: "more", label: "更多操作", icon: Settings01Icon, children: [{ value: "prefs", label: "偏好设置", icon: Settings01Icon }] },
+  { type: "separator" },
+  { value: "notify", label: "通知", type: "checkbox", icon: FavouriteIcon, checked: true },
+  { value: "advanced", label: "高级项目", type: "checkbox", icon: StarIcon },
+  { type: "separator" },
+  { value: "auto", label: "自动排序", type: "radio", group: "sort", icon: SparklesIcon },
+  { value: "manual", label: "手动排序", type: "radio", group: "sort", icon: MoreHorizontalIcon },
+  { type: "separator" },
+  { value: "delete", label: "删除", icon: Delete02Icon },
+  { value: "plain", label: "无图标条目" },
+];
+const iconMenuChecked = ref({ notify: true, sort: "auto" });
 const tabValue = ref("overview");
 const tabItems = [
   { value: "overview", label: "概览" },
@@ -308,6 +328,7 @@ const progressValue = ref(65);
             <header><h3 class="kima-gallery__name">Menu 菜单（Chip 位）</h3><small class="kima-gallery__caption">M3E Actions 组的 chip 由菜单承担：可搜索的单选菜单。已选：{{ menuValue }}</small></header>
             <div class="kima-gallery__row">
               <kima-menu v-model="menuValue" v-model:open="menuOpen" :items="menuItems" label="排序" searchable />
+              <kima-menu :items="iconMenuItems" v-model:checked="iconMenuChecked" label="文件操作" />
             </div>
           </article>
 

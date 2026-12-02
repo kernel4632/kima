@@ -1,5 +1,9 @@
 <!-- 菜单：保留搜索/单选，children 递归子菜单；type=checkbox/radio，checked 按 value / radio group 存储。
-调用示例：<kima-menu :items="[{value:'file',label:'文件',children:[{value:'save',label:'保存'}]}]" label="操作" />
+items 条目：{ value, label, icon?, description?, shortcut?, disabled?, checked?, group?, children? }
+  icon = Hugeicons 图标数据对象（与 KimaIcon 的 :icon 同格式），渲染在文字前；不传则不占位。
+  四种条目（普通 / 复选 / 单选 / 子菜单触发器）都吃 icon。
+#item 插槽可整体替换条目内容（拿到 { item, index, selected }），子菜单递归沿用。
+调用示例：<kima-menu :items="[{value:'file',label:'文件',icon:Folder01Icon,children:[{value:'save',label:'保存'}]}]" label="操作" />
 -->
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
@@ -108,7 +112,7 @@ watch(localOpen, (open) => {
           @open-auto-focus="(e) => { if (searchable) { e.preventDefault(); nextTick(() => searchInput?.focus()); } }"
         >
             <div v-if="searchable" class="kima-menu__search-wrap"><KimaIcon :icon="Search01Icon" :size="18" aria-hidden="true" /><input ref="searchInput" v-model="query" type="search" class="kima-menu__search" role="searchbox" aria-label="搜索菜单项" @input.stop @change.stop @keydown.stop="searchKey"></div>
-            <MenuItems :items="visibleItems" :checked="checked" :model-value="localValue" selection :disabled="disabled" @select="select" @check="check" /><div v-if="!visibleItems.length" role="status">没有匹配项目</div>
+            <MenuItems :items="visibleItems" :checked="checked" :model-value="localValue" selection :disabled="disabled" @select="select" @check="check"><template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template></MenuItems><div v-if="!visibleItems.length" role="status">没有匹配项目</div>
           </div>
         </DropdownMenuContent>
     </DropdownMenuRoot>
@@ -174,6 +178,28 @@ watch(localOpen, (open) => {
   &[aria-checked='true'] { color: var(--kima-color-on-accent-secondary); background: var(--kima-color-accent-secondary); &:hover, &[data-highlighted] { background: var(--kima-color-accent-secondary-hover); } }
   &[data-disabled] { opacity: var(--kima-opacity-disabled); cursor: not-allowed; }
 }
+/* 条目图标位（Issue #17）：官方 Grok 菜单项图标证据（grok 生产 CSS/JS 明文）：
+ * 项类 `--grok-icon-size: 16px`（.grok-xtiftr）、`column-gap: var(--grok-space-1-5)` = 6px
+ * （.grok-g6j77e）；选中标记 selectionIndicator 同为 16×16、flex-shrink 0、居中。
+ * 故图标取 16、图标-文字间距取 6（不用 18/8：18 是官方 icon-size-lg 档，菜单项未消费，
+ * 官方项只把 --grok-icon-size 收到 16）。
+ * 图标是 currentColor（KimaIcon 默认），随行文字颜色走，选中态自动跟 on-accent-secondary。
+ * 无 icon 时整颗节点不渲染，content 只有文字，不产生空白缩进（实测 text left 恒等）。
+ * 带 description 时官方是 grid：图标在 row1/第 1 列，描述在 row2/第 2 列——
+ * 所以 described 行改为顶对齐，图标按首行行高居中，不跟两行整体居中。 */
+:deep(.kima-shell-menu__content) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kima-space-1-5);
+  min-width: 0;
+}
+:deep(.kima-shell-menu__content--described) {
+  align-items: flex-start;
+}
+:deep(.kima-shell-menu__content--described .kima-shell-menu__icon) {
+  margin-block-start: calc((1lh - 16px) / 2);
+}
+:deep(.kima-shell-menu__icon) { color: currentColor; }
 :deep(.kima-shell-menu__copy) { display: grid; gap: var(--kima-space-1); }
 :deep(.kima-shell-menu__item) small { font-size: var(--kima-font-size-label-medium); opacity: .8; }
 :deep(.kima-shell-menu__separator) { height: 1px; margin-block: var(--kima-space-2); background: var(--kima-color-outline-variant); }
