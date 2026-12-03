@@ -3,10 +3,13 @@
 两态共用同一棵节点树：原生 textarea 不在两态间重建，焦点、选区与输入法全程保持。
   横排：正文两侧让出「+」与「发送」的实测宽度，操作行压在首行；
   堆叠：正文吃满整行，操作行落到正文下方。
+高度分两段：正文行数（打字，必须瞬时）由 textarea 自然高度承担；
+模式切换的底部内衬（48px）走弹簧。操作行顶边永远跟着 field 底边，
+模式行程只由 translate 承担——按钮与外壳底边逐帧同轨，不会先落到底部。
 自动规则由本演示的 auto 回调提供：换行数 > 1 或实际折行 → 展开；清空 → 收起。
 -->
 <script setup>
-import { nextTick, ref } from "vue";
+import { nextTick, ref, watch } from "vue";
 import { KimaMorph } from "../../index.js";
 
 const morph = ref(null);
@@ -37,6 +40,21 @@ function autoExpand({ expanded }) {
   const wrapped = element.scrollHeight > singleLineHeight(element) + 1;
   return multiline || wrapped ? true : null;
 }
+
+/* 清空时允许宽度变化也保留高度补间（正文少掉的行跟着收），
+ * 打字途中撤掉 ignore：宽度一变就放弃高度补间，
+ * 避免「缩到一半又被下一次按键打断」的来回跳。
+ * 用 sync watcher 在 v-model 写入的同一拍改属性，measure 永远读到新值。 */
+watch(
+  draft,
+  (value) => {
+    const editor = textarea.value?.closest(".composer__editor");
+    if (!editor) return;
+    if (value === "") editor.setAttribute("data-morph-reflow", "ignore");
+    else editor.removeAttribute("data-morph-reflow");
+  },
+  { flush: "sync" },
+);
 
 /* 内容变化不一定改变尺寸（空行 → 字符），主动补一次测量让 auto 立刻判定。 */
 function measure() {
@@ -175,7 +193,9 @@ async function send() {
 }
 
 /* 根节点就是输入岛：内衬里留出操作行的位置，展开时底部让位。
- * 高度通道 = 底部内衬补间 + 正文实际高度；宽度与按钮位移共用同一颗弹簧。 */
+ * 高度 = 正文实际高度（增长瞬时跟随）+ 底部内衬补间；宽度与模式位移共用同一颗弹簧。
+ * 正文保留 data-morph-height：增长不补间（打字不能等），收缩补间
+ * 让清空时少掉的那一行也平滑收起，而不是一帧塌下去。 */
 .morph-demo__island {
   --kima-morph-spring: var(--composer-spring);
 
@@ -259,16 +279,20 @@ async function send() {
   }
 }
 
-/* 操作行压在正文首行；展开时落到正文下方。两个端点都来自实测：
- * 首行中线（根坐标）− field 的 y = field 局部坐标，再减半行高对齐中线。 */
+/* 操作行压在正文首行；展开时落到正文下方。
+ * 按钮顶边永远从 field 底边起算（100% + gap），只让 translate 承担模式行程：
+ *   收起 = translate 负向抵消「一行控件高 + gap」，视觉位置回到首行；
+ *   展开 = translate 归零，落到正文下方。
+ * 这样正文行数变化（field 高度）与按钮同一帧到位，
+ * 模式切换的 48px 与底部内衬共用同一条弹簧，按钮和外壳底边始终同轨。
+ * 清空时正文收缩补间 20/40px、内衬与 translate 同曲线，
+ * 三条通道一起收，不会先塌一截再追。 */
 .composer__actions {
   position: absolute;
   z-index: 2;
   inset-inline: 0;
-  inset-block-start: calc(
-    var(--kima-morph-editor-line-center, var(--composer-line)) - var(--kima-morph-field-y, 0px) -
-      var(--kima-morph-row-height, 0px) / 2
-  );
+  inset-block-start: calc(100% + var(--composer-gap));
+  translate: 0 calc(-1 * (var(--composer-row) + var(--composer-gap)));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -277,11 +301,11 @@ async function send() {
   pointer-events: none;
 
   .morph-demo__island[data-morph-ready] & {
-    transition: inset-block-start var(--kima-morph-spring);
+    transition: translate var(--kima-morph-spring);
   }
 
   .morph-demo__island[data-morph-expanded="true"] & {
-    inset-block-start: calc(100% + var(--composer-gap));
+    translate: 0 0;
   }
 }
 
