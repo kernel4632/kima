@@ -946,6 +946,9 @@ $kima-bounce-popup: ".kima-menu__popup, .kima-select__popup, .kima-split-button_
  * 命中不到；tokens 是全库唯一不做 scoped 后缀的原样输出文件。
  * 全部规则挂在 [data-kima-morph] 作用域下，不污染宿主页面其他元素。
  *
+ * block 的 CSS 只负责「收起态 0 ↔ 展开态 auto」；
+ * 展开态内部内容增删由 utils/morph.js 用同一条高度补间接住，不在这里声明。
+ *
  * data-morph-hidden 取值（收起时收敛哪个轴）：
  *   inline  行内轴收敛（按钮/文字：宽度 → 0 + margin/padding 归零）
  *   block   块轴收敛（整行内容：高度 → 0）

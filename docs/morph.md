@@ -130,7 +130,7 @@ auto({ root, expanded, parts, setExpanded, syncHeight }) {
 ```
 
 原语**不知道任何业务语义**：多行、空行、附件、搜索词长度都是宿主的事。
-聊天输入区那类规则就是这样注入的（见 §10）。
+聊天输入区那类规则就是这样注入的（见 §11）。
 
 ---
 
@@ -141,8 +141,8 @@ auto({ root, expanded, parts, setExpanded, syncHeight }) {
 | `data-morph-part="name"` | 被测量的部件。原语写 `--kima-morph-<name>-width/height/x/y/visible` 到根节点，同时写同名局部变量到部件自身 |
 | `data-morph-anchor` | 该部件按内部文本控件（`textarea` / `input` / `contenteditable`）的首行中线测量，输出 `--kima-morph-<name>-line-center` |
 | `data-morph-when="expanded" \| "collapsed"` | 显隐通道成员；原语写 `data-morph-visible` 与 `--kima-morph-visible`，并同步 `inert` |
-| `data-morph-hidden="inline" \| "block" \| "fade"` | 收起时收敛哪个轴（见下） |
-| `data-morph-height` | 高度宿主：自身高度做一次性补间，内容取第一个元素子节点 |
+| `data-morph-hidden="inline" \| "block" \| "fade"` | 收起时收敛哪个轴（见下）；`block` 可见期间内容增删也会补间（见 §5） |
+| `data-morph-height` | 高度宿主：自身高度做一次性补间，内容增删自动从当前帧接上；内容取第一个元素子节点 |
 | `data-morph-height-source` | 指定自然高度来源（默认第一个元素子节点） |
 | `data-morph-grow="instant" \| "animate"` | 覆盖组件级 `grow` |
 | `data-morph-reflow="ignore"` | 宽度变化时仍保留高度补间（宽度与高度同属设计通道时用） |
@@ -153,15 +153,61 @@ auto({ root, expanded, parts, setExpanded, syncHeight }) {
 | 值 | 收起时 | 适合 |
 |---|---|---|
 | `inline` | 宽度 → 0，`margin/padding-inline` 归零，常驻单行 | 按钮文字、标签、侧边操作 |
-| `block` | 高度 → 0，`margin/padding-block` 归零 | 页脚、筛选栏、整行内容 |
+| `block` | 高度 → 0，`margin/padding-block` 归零 | 页脚、筛选栏、整行内容；展开态内容增删也连续 |
 | `fade` | 只淡出，占位保留 | 固定尺寸图标位 |
 
 三个通道都带过渡：显隐不是 `display: none` 一帧消失，而是宽度/高度真的在收敛。
 `0 ↔ max-content` 的插值由 tokens 顶部的 `interpolate-size: allow-keywords` 接管。
+`block` 的收起态固定为 0，展开态固定为内容自然高；可见期间内容增删由 §5 的同一条高度通道补间，
+`data-morph-grow="instant"` 可显式退回瞬变。
 
 ---
 
-## 5. CSS 变量契约
+## 5. 两条高度通道怎么选
+
+| 通道 | 什么时候用 | 谁负责过渡 | 内容增删 |
+|---|---|---|---|
+| `data-morph-height` | 同一块内容在原位改变高度：正文变长、附件增删、列表加行 | 原语 WAAPI，起点是上一次实测高度 | 原语自动从当前帧接上，调用方不用手动钉高 |
+| `data-morph-when` + `data-morph-hidden="block"` | 整块出现 / 消失：页脚、筛选栏、详情区 0 ↔ auto | CSS transition（tokens 显隐契约） | 可见期间内容增删也自动补间；`data-morph-grow="instant"` 可关 |
+
+判据：
+
+- **元素本身在不在排版里** → 用 `block`。收起时高度归零，`margin/padding-block` 一起收；展开时整块回来。
+- **元素一直在，只是内容变高 / 变矮** → 用 `data-morph-height`。它承载「内容自然高度」，不负责出现 / 消失。
+- 两者可以嵌套：外层 `block` 管出现 / 消失，内层 `data-morph-height` 管内容增删。
+  原语只让最内层高度宿主补间，外层随内容自然生长，不会两层抢同一条动画。
+
+### 内容增删时原语做了什么
+
+1. DOM 改动。
+2. `MutationObserver` 在同一个微任务里拿到通知（早于本次绘制），
+   用**上一次实测的自然高度**作为起点，同步起一次 WAAPI。
+3. 第一次绘制就是旧高度；`fill: both` 把新高度接管到动画结束。
+4. 同一次改动仍会调度一次 `measure()` 更新部件变量；高度补间本身不再逐帧跑 JS。
+
+所以调用方不需要再写这种兜底：
+
+```js
+element.style.height = `${element.getBoundingClientRect().height}px`;
+// 改 DOM
+await nextTick();
+morph.measure();
+requestAnimationFrame(() => requestAnimationFrame(() => { element.style.height = ""; }));
+```
+
+原语会在改动后的微任务里自己接住，调用方只负责改内容。
+
+### ResizeObserver 的一帧滞后是固有特性
+
+`data-morph-part` 写出的 `--kima-morph-<name>-*` 变量来自 `measure()`：
+它在布局完成后读取，再写回 CSS 变量。RO 通知在布局后、绘制前，但原语把测量合并到下一次 rAF，
+所以变量值比 DOM 晚一帧是正常现象。高度通道不走这条链：`MutationObserver` 先同步起补间，
+`measure()` 只负责更新部件变量。需要「读变量立刻用于同一帧排版」的场景，晚一帧不是 bug；
+如果布局依赖 DOM 当前高度，请直接读 `getBoundingClientRect()` 或等下一次 `measure()`。
+
+---
+
+## 6. CSS 变量契约
 
 根节点（`name` 是部件的 `data-morph-part` 值）：
 
@@ -192,7 +238,7 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 
 ---
 
-## 6. 无障碍
+## 7. 无障碍
 
 | 项 | 谁负责 |
 |---|---|
@@ -207,7 +253,7 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 
 ---
 
-## 7. 四个真实场景
+## 8. 四个真实场景
 
 演示在 `src/site/base-examples.vue` 的「Morph 原语」展示群，各自独立一张卡。
 
@@ -216,31 +262,34 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 | 工具栏紧凑 ↔ 宽松 | 宽度 + 高度 + 显隐 | 文字标签 `data-morph-when` + `data-morph-hidden="inline"`；工具栏 `min-height` 44 → 56 |
 | 卡片摘要 ↔ 详情 | 高度 + 位移 | 正文 `data-morph-height data-morph-grow="animate"`；同一个箭头钮在 `inset-block-start` 两态间插值 |
 | 搜索框 ↔ 筛选面板 | 宽度 + 高度 + 位移 | 容器 320px → 100%；筛选栏 `data-morph-when` + `block` + `--kima-morph-hide-shift` 滑入；输入框全程同一节点 |
-| 聊天输入区 | 全部四通道 | 宿主用原语包住原生 textarea：附件条走显隐、正文走高度、按钮走位移；聊天语义写在 `auto` 回调（见 §10） |
+| 聊天输入区 | 全部四通道 | 宿主用原语包住原生 textarea：附件条走显隐、正文走高度、按钮走位移；聊天语义写在 `auto` 回调（见 §11） |
 
 这四张卡没有为原语源码写一行场景代码——场景差异全在宿主 CSS 和回调里。
 
 ---
 
-## 8. 实现要点
+## 9. 实现要点
 
 | 机制 | 做法 |
 |---|---|
-| 测量 | `ResizeObserver` + `requestAnimationFrame` 合并；根节点只关心宽度变化（高度动画自己会改高度） |
+| 测量 | `ResizeObserver` + `requestAnimationFrame` 合并；根节点只关心宽度变化；高度补间期间 RO 回报不再驱动测量（补间自己会改高度） |
 | 写变量 | 每个部件一份缓存，值没变就不写 `setProperty`；不在测量回调里轮询 |
 | 首帧门控 | 挂载后两帧才加 `data-morph-ready`；此前所有部件 `transition: none` |
+| 内容增删 | `MutationObserver` 在改动后的微任务里同步起补间，起点是上一次实测高度；首帧绘制仍是旧高 |
 | 高度增长 | 默认瞬时（打字不能延迟）；`data-morph-grow="animate"` 改成 WAAPI 补间 |
 | 高度收缩 | 总是补一段 WAAPI；`fill: both`，动画结束交给 `auto` |
+| `block` 内容增删 | 可见期间与 `data-morph-height` 同一条补间；默认 `animate`，`data-morph-grow="instant"` 可关 |
 | 换宽重排 | 内容宽度变了就放弃高度补间（否则宽度与高度互相打架）；`data-morph-reflow="ignore"` 可关 |
 | 中断 | 状态是 CSS 过渡的当前计算值，反向时浏览器自动从当前帧接上，不需要脚本记账 |
 | 减少动态效果 | CSS 通道 `transition-duration: 0s`；WAAPI 通道由 `prefersReducedMotion()` 跳过 |
 | 节点同一性 | 原语不移动、不重建任何插槽节点；只改 class / attribute / CSS 变量 |
 
-**零 JS 帧机**：JS 只在「测量」和「状态翻转」两个时刻跑，中间帧全部由浏览器驱动。
+**零 JS 帧机**：JS 只在「测量」「状态翻转」「DOM 内容改动」三个时刻跑，中间帧全部由浏览器驱动。
+内容增删的那一次 JS 只负责起动画，不会在补间期间逐帧写样式。
 
 ---
 
-## 9. 什么时候不该用它
+## 10. 什么时候不该用它
 
 | 场景 | 该用什么 |
 |---|---|
@@ -248,13 +297,13 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 | 元素数量增减、需要进出场编排 | FLIP（`useLayoutFlip`） |
 | 元素跨容器移动 | 不适用（节点必须重建，失去同一性） |
 | 单行搜索框 ↔ 图标按钮（含图标淡出/旋转编排） | `kima-morph-field` |
-| 纯聊天输入区（要附件语义、多行规则） | 仍用本原语 + 宿主 `auto` 回调（见 §10） |
+| 纯聊天输入区（要附件语义、多行规则） | 仍用本原语 + 宿主 `auto` 回调（见 §11） |
 
 判据：**两态能不能共用同一棵节点树**。能，就用原语；不能，换工具。
 
 ---
 
-## 10. 用它组合聊天输入区
+## 11. 用它组合聊天输入区
 
 聊天输入区不需要专用组件：把正文、附件条、操作区的排版写进宿主 CSS，
 把「多行 / 空行 / 有附件就展开」写进 `auto` 回调即可。
@@ -289,11 +338,13 @@ function autoComposer() {
 
 ---
 
-## 11. 测试与验收
+## 12. 测试与验收
 
 | 文件 | 覆盖 |
 |---|---|
 | `tests/morph-primitive.spec.js` | 三场景逐帧、四通道、节点同一性、受控/非受控、中断、reduced-motion、自定义元素 |
+| `tests/morph-pin.spec.js` | `data-morph-height` 内容增删首帧旧高、`grow="instant"` 仍瞬变、`block` 内容增删与 0 ↔ auto、真实演示件不改源码 |
+| `tests/morph-pin.html` / `tests/morph-demos.html` | 上面两组用例的复现页；演示页直接挂载 `settings` / `tablerow` / `attachments` |
 | `tests/morph-primitive.ssr.test.js` | SSR 渲染结构、无 label 不声明 group |
 
 逐帧数据在测试输出里直接打印（`console.log("... frames", ...)`），

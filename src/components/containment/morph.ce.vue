@@ -32,6 +32,8 @@ const props = defineProps({
     default: null,
   },
   // 高度通道的增长策略：instant = 内容变高立即跟随（默认，打字不等）；animate = 补间。
+  // 只作用于 data-morph-height；block 通道的可见内容增删默认补间，
+  // 需要瞬变时在该元素上写 data-morph-grow="instant"。
   grow: {
     type: String,
     default: "instant",

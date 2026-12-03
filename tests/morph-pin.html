@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA morph 高度钉帧回归页</title>
+    <style>
+      body {
+        margin: 24px;
+        font-family: system-ui, sans-serif;
+        background: var(--kima-color-surface);
+        color: var(--kima-color-on-surface);
+      }
+      #stage { display: grid; gap: 24px; width: 560px; max-width: 100%; }
+      .case { display: grid; gap: 8px; min-width: 0; }
+      .case h2 { margin: 0; font-size: 13px; color: var(--kima-color-on-surface-variant); }
+      .panel {
+        box-sizing: border-box;
+        padding: 12px;
+        border-radius: 16px;
+        background: var(--kima-color-layer-1);
+      }
+      .pin-head { min-height: 32px; font-weight: 600; }
+      .pin-body { overflow: clip; }
+      .pin-list { display: grid; }
+      .pin-row {
+        display: flex;
+        align-items: center;
+        height: 24px;
+        font-size: 13px;
+        color: var(--kima-color-on-surface-variant);
+      }
+      .pin-block { overflow: clip; }
+      .pin-block__inner { display: grid; }
+      .pin-block__row { height: 24px; }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <section class="case">
+        <h2>data-morph-height · 内容增删（grow=animate）</h2>
+        <div id="height-case"></div>
+      </section>
+      <section class="case">
+        <h2>data-morph-hidden="block" · 展开态内容增删</h2>
+        <div id="block-case"></div>
+      </section>
+      <section class="case">
+        <h2>data-morph-height · 内容增删（grow=instant）</h2>
+        <div id="instant-case"></div>
+      </section>
+    </main>
+
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import { createApp, h, nextTick, ref } from "vue";
+      import Morph from "../src/components/containment/morph.ce.vue";
+
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+      let heightRoot = null;
+      const heightRows = ref(3);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { ref: (value) => { heightRoot = value; }, class: "height-morph", label: "高度增删", grow: "animate" },
+              {
+                default: () =>
+                  h("div", { class: "panel" }, [
+                    h("div", { class: "pin-head" }, "标题行"),
+                    h(
+                      "div",
+                      { id: "height-body", class: "pin-body", "data-morph-height": "", "data-morph-grow": "animate" },
+                      [
+                        h(
+                          "div",
+                          { class: "pin-list", id: "height-list" },
+                          Array.from({ length: heightRows.value }, (_, index) =>
+                            h("div", { class: "pin-row" }, `第 ${index + 1} 行内容`),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ]),
+              },
+            );
+        },
+      }).mount("#height-case");
+
+      let instantRoot = null;
+      const instantRows = ref(3);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { ref: (value) => { instantRoot = value; }, class: "instant-morph", label: "即时增删", grow: "instant" },
+              {
+                default: () =>
+                  h("div", { class: "panel" }, [
+                    h("div", { class: "pin-head" }, "标题行"),
+                    h(
+                      "div",
+                      { id: "instant-body", class: "pin-body", "data-morph-height": "", "data-morph-grow": "instant" },
+                      [
+                        h(
+                          "div",
+                          { class: "pin-list", id: "instant-list" },
+                          Array.from({ length: instantRows.value }, (_, index) =>
+                            h("div", { class: "pin-row" }, `第 ${index + 1} 行内容`),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ]),
+              },
+            );
+        },
+      }).mount("#instant-case");
+
+      let blockRoot = null;
+      const blockRows = ref(2);
+      const blockExpanded = ref(true);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { ref: (value) => { blockRoot = value; }, class: "block-morph", label: "显隐块", expanded: blockExpanded.value },
+              {
+                default: () =>
+                  h("div", { class: "panel" }, [
+                    h("div", { class: "pin-head" }, "标题行"),
+                    h(
+                      "div",
+                      {
+                        id: "block-body",
+                        class: "pin-block",
+                        "data-morph-when": "expanded",
+                        "data-morph-hidden": "block",
+                      },
+                      [
+                        h(
+                          "div",
+                          { class: "pin-block__inner", id: "block-list" },
+                          Array.from({ length: blockRows.value }, (_, index) =>
+                            h("div", { class: "pin-block__row" }, `块内第 ${index + 1} 行`),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ]),
+              },
+            );
+        },
+      }).mount("#block-case");
+
+      function box(element) {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          top: +rect.top.toFixed(2),
+          height: +rect.height.toFixed(2),
+        };
+      }
+
+      function read(caseName) {
+        const host = document.querySelector(`#${caseName}-body`);
+        return {
+          t: 0,
+          h: box(host)?.height ?? null,
+          root: box(document.querySelector(`.${caseName}-morph`))?.height ?? null,
+          styleH: host ? +getComputedStyle(host).height.replace("px", "") : null,
+          inline: host?.style.height ?? "",
+          anim: host?.getAnimations().length ?? 0,
+          rows: document.querySelectorAll(`#${caseName}-list > *`).length,
+        };
+      }
+
+      async function settle() {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        await frame();
+        await frame();
+      }
+
+      async function sample(caseName, start, next) {
+        const setter =
+          caseName === "height" ? (value) => { heightRows.value = value; }
+          : caseName === "instant" ? (value) => { instantRows.value = value; }
+          : (value) => { blockRows.value = value; };
+        setter(start);
+        await nextTick();
+        await settle();
+        const startTime = performance.now();
+        const frames = [];
+        setter(next);
+        await nextTick();
+        const afterPatch = read(caseName);
+        frames.push({ t: +(performance.now() - startTime).toFixed(1), phase: "patch", ...afterPatch });
+        for (let index = 0; index < 36; index += 1) {
+          await frame();
+          frames.push({ t: +(performance.now() - startTime).toFixed(1), phase: `raf${index + 1}`, ...read(caseName) });
+        }
+        return frames;
+      }
+
+      async function sampleBlockToggle(next, { growRows = 0 } = {}) {
+        blockExpanded.value = !next;
+        await nextTick();
+        await settle();
+        const startTime = performance.now();
+        const frames = [];
+        const action = () => {
+          if (growRows) blockRows.value += growRows;
+          blockExpanded.value = next;
+        };
+        action();
+        await nextTick();
+        frames.push({ t: +(performance.now() - startTime).toFixed(1), phase: "patch", ...read("block") });
+        for (let index = 0; index < 36; index += 1) {
+          await frame();
+          frames.push({ t: +(performance.now() - startTime).toFixed(1), phase: `raf${index + 1}`, ...read("block") });
+        }
+        return frames;
+      }
+
+      window.harness = {
+        read,
+        frames: { height: heightRows, instant: instantRows, block: blockRows },
+        measureHeight() { heightRoot?.measure?.(); },
+        measureInstant() { instantRoot?.measure?.(); },
+        measureBlock() { blockRoot?.measure?.(); },
+        sampleHeight(start, next) { return sample("height", start, next); },
+        sampleInstant(start, next) { return sample("instant", start, next); },
+        sampleBlock(start, next) { return sample("block", start, next); },
+        sampleBlockToggle(next) { return sampleBlockToggle(next); },
+        sampleBlockExpandWithRows(next) { return sampleBlockToggle(next, { growRows: 2 }); },
+        blockRoot,
+      };
+
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>

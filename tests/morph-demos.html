@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA morph 演示件不改源码回归页</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--kima-color-surface);
+        color: var(--kima-color-on-surface);
+      }
+      #stage { display: grid; gap: 32px; max-width: 720px; margin: 0 auto; }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <div id="settings"></div>
+      <div id="tablerow"></div>
+      <div id="attachments"></div>
+    </main>
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import "../src/site/gallery.scss";
+      import { createApp, h } from "vue";
+      import Settings from "../src/site/morph-demos/settings.vue";
+      import TableRow from "../src/site/morph-demos/tablerow.vue";
+      import Attachments from "../src/site/morph-demos/attachments.vue";
+
+      createApp({ render: () => h(Settings) }).mount("#settings");
+      createApp({ render: () => h(TableRow) }).mount("#tablerow");
+      createApp({ render: () => h(Attachments) }).mount("#attachments");
+
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      const height = (element) => +element.getBoundingClientRect().height.toFixed(2);
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function sample(element, action, count = 30) {
+        action();
+        const frames = [];
+        for (let index = 0; index < count; index += 1) {
+          await frame();
+          frames.push(height(element));
+        }
+        return frames;
+      }
+
+      window.harness = {
+        height,
+        async sampleSettingsExpand() {
+          const body = document.querySelector("#settings .morph-demo__detail");
+          const trigger = document.querySelector("#settings .morph-demo__row");
+          await wait(120);
+          return sample(body, () => trigger.click());
+        },
+        async sampleTablerowExpand() {
+          const body = document.querySelector("#tablerow .tablerow__details");
+          const trigger = document.querySelector("#tablerow .tablerow__summary");
+          await wait(120);
+          return sample(body, () => trigger.click());
+        },
+        async sampleAttachmentsExpand() {
+          const body = document.querySelector("#attachments .attach__reveal");
+          const trigger = document.querySelector("#attachments .attach__summary");
+          await wait(120);
+          return sample(body, () => trigger.click(), 34);
+        },
+        async settleAttachmentsExpanded() {
+          const trigger = document.querySelector("#attachments .attach__summary");
+          if (trigger.getAttribute("aria-expanded") !== "true") trigger.click();
+          await wait(700);
+        },
+        async sampleAttachmentsAdd() {
+          const body = document.querySelector("#attachments .attach__body");
+          const add = document.querySelector("#attachments .attach__add");
+          await wait(120);
+          return sample(body, () => add.click(), 30);
+        },
+        async sampleAttachmentsRemove() {
+          const body = document.querySelector("#attachments .attach__body");
+          const row = document.querySelector("#attachments .attach__row");
+          const actions = row.querySelectorAll(".attach__action");
+          const remove = actions[actions.length - 1];
+          await wait(120);
+          return sample(body, () => remove.click(), 30);
+        },
+      };
+
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>

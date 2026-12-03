@@ -3,8 +3,12 @@
  * 这一层只做「测量 → 写 CSS 变量 → 状态 / 首帧门控 / 高度通道 / 显隐语义」，
  * 不逐帧改样式：
  *   - 位移、宽度、显隐交给宿主 CSS 的 transition（同一颗弹簧 token）；
- *   - 高度只在「内容原位消失」时补一段一次性 WAAPI（浏览器驱动帧），
+ *   - 高度只在「内容原位增删」时补一段一次性 WAAPI（浏览器驱动帧）。
+ *     增删由 MutationObserver 在改动后的微任务里捕获，早于这次绘制，
+ *     起点是上一次实测高度，所以首帧不会先跳到新高度；
  *     增长默认瞬时（打字不能等），可用 data-morph-grow="animate" 或组件 grow 改成补间。
+ *   - data-morph-hidden="block" 的 0 ↔ auto 仍由 CSS 过渡；可见期间内容增删
+ *     也走同一条高度补间（默认 animate，可用 data-morph-grow="instant" 关掉）。
  *
  * DOM 契约（详见 docs/morph.md）：
  *   [data-morph-part="name"]   被测量的部件，引擎写宽度/高度/位置/首行中线变量
@@ -12,8 +16,10 @@
  *                              的首行中线测量，给「按钮对齐首行」这类布局用
  *   [data-morph-when]          "expanded" | "collapsed"：显隐通道，写 data-morph-visible
  *   [data-morph-hidden]        "fade"（默认）| "block" | "inline" | "collapse"：
- *                              隐藏时收起哪个轴，过渡由全局契约 CSS 提供
- *   [data-morph-height]        高度宿主：自身高度做一次性补间，内容取第一个元素子节点
+ *                              隐藏时收起哪个轴，过渡由全局契约 CSS 提供；
+ *                              可见的 block 也接内容增删的高度补间
+ *   [data-morph-height]        高度宿主：自身高度做一次性补间，内容取第一个元素子节点；
+ *                              内容增删由原语自动从当前帧接上，调用方不用手动钉高
  *   [data-morph-height-source] 高度宿主的自然高度来源（默认第一个元素子节点）
  *   [data-morph-grow]          "instant" | "animate"：高度增长策略（默认 instant）
  *   [data-morph-reflow]        "ignore"：宽度变化时仍保留高度补间（宽度与高度同属设计通道）
@@ -128,6 +134,7 @@ export function useMorphLayout(rootRef, options = {}) {
   const growDefault = options.grow === "animate" ? "animate" : "instant";
 
   let observer = null;
+  let mutationObserver = null;
   let scheduled = 0;
   let readyFrame = 0;
   let unmounted = false;
@@ -251,6 +258,84 @@ export function useMorphLayout(rootRef, options = {}) {
     host.style.overflow = state.overflow;
   }
 
+  function heightState(host) {
+    let state = heightStates.get(host);
+    if (!state) {
+      state = { natural: -1, width: -1, animation: null, overflow: "" };
+      heightStates.set(host, state);
+    }
+    return state;
+  }
+
+  /* 只记状态、不起动画：用于显隐通道的 block。
+   * 0 ↔ auto 由 CSS 过渡负责；状态只需要知道「当前可见内容有多高」，
+   * 后续内容增删才能从这一帧接上。 */
+  function seedHeight(host, natural) {
+    const state = heightState(host);
+    stopHeight(host, state);
+    const source = heightSource(host);
+    state.natural = natural;
+    state.width = source.getBoundingClientRect().width;
+  }
+
+  /* block 的 0 ↔ auto 由 CSS 过渡驱动；展开/收起途中内容又变时，
+   * 起点必须取当前过渡帧，而不是上一次的自然高。 */
+  function heightTransitionRunning(host) {
+    return Boolean(host.getAnimations?.().some((animation) => animation.transitionProperty === "height"));
+  }
+
+  /* 内容在原位增删时，ResizeObserver 要等到布局之后才发、measure 再等一帧，
+   * 浏览器就会先把新自然高度画出来——观测到的那一刻已经晚了。
+   * MutationObserver 在 DOM 改动后的微任务里同步跑，早于这次绘制：
+   * 在这里直接用「上一次实测高度」起补间，首帧仍然是旧高度。
+   * 起点取 state.natural（上一次 measure 的实测值）；已有补间则取当前动画帧。 */
+  function syncHeightNow(host) {
+    if (!host?.isConnected) return;
+    const source = heightSource(host);
+    syncHeight(host, naturalHeight(host, source));
+  }
+
+  const BLOCK_SELECTOR = `[${WHEN_ATTRIBUTE}][data-morph-hidden="block"]`;
+
+  function handleMutations(records) {
+    const rootElement = rootRef.value;
+    if (!rootElement) return;
+    /* 嵌套 morph 各管各的：外层不能替内层的高度宿主起动画。 */
+    const owns = (element) => element?.closest("[data-kima-morph]") === rootElement;
+    const touched = new Set();
+    for (const record of records) {
+      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      if (!target || !rootElement.contains(target)) continue;
+      /* 最内层的高度宿主优先：block 里再挂 data-morph-height 时，
+       * 内容增删只让内层补间，外层随内容自然生长，避免两层同轴抢动画。 */
+      const host = target.closest(`[${HEIGHT_ATTRIBUTE}]`);
+      if (host && host !== rootElement && owns(host)) {
+        if (touched.has(host)) continue;
+        touched.add(host);
+        syncHeightNow(host);
+        continue;
+      }
+      /* block 通道在展开态下内容增删同样要连续：它没有 data-morph-height，
+       * 但可见时就是一个自然高度容器，按同一套状态补间。 */
+      const block = target.closest(BLOCK_SELECTOR);
+      if (!block || !owns(block)) continue;
+      if (block.getAttribute("data-morph-visible") !== "true") continue;
+      if (touched.has(block)) continue;
+      touched.add(block);
+      syncHeightNow(block);
+    }
+    if (touched.size) schedule();
+  }
+
+  /* 补间起点：有补间时取当前动画帧；block 的 0 ↔ auto 过渡正在跑时，
+   * 取当前过渡帧；其余取上一次实测的自然高。
+   * 不能直接量宿主——DOM 已经改完，量到的是新高度，正是要避免的那一帧。 */
+  function heightStart(host, state) {
+    if (state.animation) return rectHeight(host);
+    if (host.matches(BLOCK_SELECTOR) && heightTransitionRunning(host)) return rectHeight(host);
+    return state.natural;
+  }
+
   /**
    * 高度通道的唯一入口：内容原位消失补一段；增长按 grow 策略走。
    * reflow 默认按「宿主内容宽度变了」判定——文本换行引起的高度变化不补间，
@@ -258,11 +343,7 @@ export function useMorphLayout(rootRef, options = {}) {
    */
   function syncHeight(host, natural, { reflow, grow } = {}) {
     if (!host) return;
-    let state = heightStates.get(host);
-    if (!state) {
-      state = { natural: -1, width: -1, animation: null, overflow: "" };
-      heightStates.set(host, state);
-    }
+    const state = heightState(host);
     const source = heightSource(host);
     const width = source.getBoundingClientRect().width;
     if (reflow === undefined) {
@@ -277,9 +358,14 @@ export function useMorphLayout(rootRef, options = {}) {
     }
     if (Math.abs(natural - state.natural) < 0.5) return;
 
-    const from = state.animation ? rectHeight(host) : state.natural;
+    const from = heightStart(host, state);
     state.natural = natural;
-    const policy = grow || host.getAttribute(GROW_ATTRIBUTE) || growDefault;
+    /* block 通道的显隐本身就是 0 ↔ auto 过渡；可见之后内容再增删，
+     * 默认继续补间（可用 data-morph-grow="instant" 显式改回瞬变）。 */
+    const policy =
+      grow ||
+      host.getAttribute(GROW_ATTRIBUTE) ||
+      (host.matches(BLOCK_SELECTOR) ? "animate" : growDefault);
     const instantGrowth = policy !== "animate";
     const abandon =
       !ready.value ||
@@ -323,8 +409,21 @@ export function useMorphLayout(rootRef, options = {}) {
     for (const target of element.querySelectorAll(`[${WHEN_ATTRIBUTE}]`)) {
       const visible = visibleFor(target, state);
       const attribute = visible ? "true" : "false";
+      const wasVisible = target.getAttribute("data-morph-visible") === "true";
+      const block = target.getAttribute("data-morph-hidden") === "block";
+      const changed = wasVisible !== visible;
+      if (block && changed && !visible) {
+        /* 收起前先停掉内容增删的高度补间，并把自然高度刷新到当前内容，
+         * 交给 CSS 的 auto → 0 过渡从这一帧接上。 */
+        seedHeight(target, naturalHeight(target, heightSource(target)));
+      }
       if (target.getAttribute("data-morph-visible") !== attribute) {
         target.setAttribute("data-morph-visible", attribute);
+      }
+      if (block && changed && visible) {
+        /* 展开时 CSS 从 0 过渡到 auto；高度状态先记下内容自然高，
+         * 这样展开途中内容再增删也能从当前帧接上。 */
+        seedHeight(target, naturalHeight(target, heightSource(target)));
       }
       const cache = cacheOf(visibilityCache, target);
       write(target, cache, "visible", "--kima-morph-visible", visible ? "1" : "0");
@@ -380,6 +479,17 @@ export function useMorphLayout(rootRef, options = {}) {
       syncHeight(host, naturalHeight(host, source));
     }
 
+    /* 可见的 block 也当自然高度容器：第一次出现时只登记内容高，
+     * 之后的增删由 MutationObserver 从这一帧起补间。 */
+    for (const target of rootElement.querySelectorAll(BLOCK_SELECTOR)) {
+      if (target.getAttribute("data-morph-visible") !== "true") continue;
+      const source = heightSource(target);
+      observe(source);
+      observe(target);
+      if (heightStates.has(target)) continue;
+      seedHeight(target, naturalHeight(target, source));
+    }
+
     pruneObserved(rootElement);
     parts.value = values;
     options.onMeasure?.({
@@ -408,6 +518,9 @@ export function useMorphLayout(rootRef, options = {}) {
     let needed = false;
     for (const entry of entries) {
       if (entry.target !== rootRef.value) {
+        /* 高度补间自己逐帧改尺寸；期间 RO 的回报不需要再驱动一轮测量。
+         * 内容若在这期间又变，MutationObserver 会从当前动画帧重新接上。 */
+        if (heightStates.get(entry.target)?.animation) continue;
         needed = true;
         continue;
       }
@@ -440,11 +553,19 @@ export function useMorphLayout(rootRef, options = {}) {
     element.setAttribute("data-kima-morph", "");
     syncVisibility();
     writeState();
-    measure();
     const view = element.ownerDocument.defaultView;
+    /* observer 必须先于首次 measure 建立：measure 里的 observe(host) 才真正挂上，
+     * 否则 first measure 先把节点记进 observed、observer 仍是 null，之后永远不再挂。 */
     if (view?.ResizeObserver) {
       observer = new view.ResizeObserver(handleResize);
       observe(element);
+    }
+    measure();
+    /* 高度宿主的「内容增删」由 DOM 变更同步捕获；
+     * 只监听结构/文本，属性写入（原语自己的 data-morph-visible 等）不触发。 */
+    if (view?.MutationObserver) {
+      mutationObserver = new view.MutationObserver(handleMutations);
+      mutationObserver.observe(element, { childList: true, characterData: true, subtree: true });
     }
     if (view?.requestAnimationFrame) {
       // 首帧只做无动画落位，下一帧才放开过渡，避免挂载时从 0 内衬/高度动画进来。
@@ -465,6 +586,8 @@ export function useMorphLayout(rootRef, options = {}) {
     unmounted = true;
     observer?.disconnect();
     observer = null;
+    mutationObserver?.disconnect();
+    mutationObserver = null;
     const view = rootRef.value?.ownerDocument?.defaultView;
     if (readyFrame) view?.cancelAnimationFrame(readyFrame);
     if (scheduled) view?.cancelAnimationFrame(scheduled);
