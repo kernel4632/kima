@@ -88,6 +88,12 @@ function save() {
 
 <style scoped lang="scss">
 .morph-demo--settings {
+  /* 设置项是「展开一段表单」，不是弹性控件：高度和箭头必须收在同一点。
+   * 默认空间弹簧在 43.75% 处峰值 1.0285，0 ↔ auto 会先长到 220.56 再回落 214；
+   * 收起时高度被 0 截断，箭头却继续转到 -5° 才回正，读作「塌到底再回弹」。
+   * 换成同族的无过冲曲线，箭头共用 --kima-morph-spring，两条通道逐帧同轨。 */
+  --kima-morph-spring: var(--kima-duration-spring) var(--kima-ease-spring);
+
   width: min(100%, 560px);
   color: var(--kima-color-on-surface);
   font-family: var(--kima-font-family);
@@ -162,7 +168,7 @@ function save() {
   background: var(--kima-color-layer-3);
   place-items: center;
   transition:
-    rotate var(--kima-spring-spatial-m3-close),
+    rotate var(--kima-morph-spring),
     color var(--kima-duration-effects) var(--kima-curve-standard),
     background-color var(--kima-duration-effects) var(--kima-curve-standard);
 }
