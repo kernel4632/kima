@@ -54,6 +54,7 @@ const toneIcon = computed(() => content.value.icon);
 const reviewedText = computed(() => `已查看 · ${content.value.files} 个文件`);
 
 let closeTimer = 0;
+let closeFrame = 0;
 
 /* 语气切换会换正文，行数可能变；DOM 已经重排后再补一次测量，
  * 让高度宿主从旧高度接上补间，而不是先画一帧目标高度再跳回来。 */
@@ -74,7 +75,10 @@ function markReviewed() {
 }
 
 /* 关闭不是形变的两态之一：它没有反向状态。先把 stage 高度收到 0（内容留着，
- * 由 overflow: clip 逐帧裁掉），transitionend 后再从 DOM 移除整条通知。
+ * 由 overflow: clip 逐帧裁掉），再从 DOM 移除整条通知。
+ * 弹簧会在 450ms 窗口的中段冲过终点后被 0 夹住：视觉上早已收完，transitionend
+ * 却要等到名义时长结束。这里逐帧看实际高度，一贴到 0 就移除，焦点不用在
+ * 已经看不见的关闭钮上多等两百多毫秒。
  * 直接 display: none 会让周围内容一帧跳上去，正好丢掉这个演示要展示的高度连续性。 */
 function dismiss() {
   if (closing.value || closed.value) return;
@@ -85,6 +89,29 @@ function dismiss() {
     return;
   }
   closeTimer = window.setTimeout(finishClose, 560);
+  closeFrame = window.requestAnimationFrame(watchStageHeight);
+}
+
+/* stage 的高度和行距用同一颗弹簧收：两轴都贴到 0 才移除，
+ * 否则 stage 已经不可见、8px 行距还在，移除那一帧页脚会补跳一次。 */
+function watchStageHeight() {
+  if (!closing.value || closed.value || !root.value) return;
+  const height = stage.value?.getBoundingClientRect().height ?? 0;
+  const gap = Number.parseFloat(getComputedStyle(root.value).rowGap) || 0;
+  if (height <= 0.5 && gap <= 0.5) {
+    finishClose();
+    return;
+  }
+  closeFrame = window.requestAnimationFrame(watchStageHeight);
+}
+
+function stopCloseClock() {
+  window.clearTimeout(closeTimer);
+  closeTimer = 0;
+  if (closeFrame) {
+    window.cancelAnimationFrame(closeFrame);
+    closeFrame = 0;
+  }
 }
 
 function onStageTransitionEnd(event) {
@@ -94,8 +121,7 @@ function onStageTransitionEnd(event) {
 
 function finishClose() {
   if (closed.value) return;
-  window.clearTimeout(closeTimer);
-  closeTimer = 0;
+  stopCloseClock();
   closed.value = true;
   closing.value = false;
   expanded.value = false;
@@ -112,7 +138,7 @@ function restore() {
   nextTick(() => root.value?.querySelector("[data-morph-toggle]")?.focus());
 }
 
-onBeforeUnmount(() => window.clearTimeout(closeTimer));
+onBeforeUnmount(stopCloseClock);
 </script>
 
 <template>
@@ -261,13 +287,26 @@ onBeforeUnmount(() => window.clearTimeout(closeTimer));
 .banner-demo__stage {
   width: 100%;
   min-width: 0;
+  /* 不让网格把 stage 拉伸到行高：关闭时行高要跟着实测高度一起落到 0，
+   * stretch 会让行继续按内容撑住，页脚吊在半空，等 DOM 移除才落下。 */
+  align-self: start;
   /* stage 不在 .kima-morph 作用域里，自己开一次关键字插值：
    * 关闭时 auto → 0 才能逐帧插值，而不是一帧跳到 0。 */
   interpolate-size: allow-keywords;
-  transition: height var(--kima-spring-spatial-m3-close);
+  /* 关闭通道的高度跨度是整个展开态（约 200px 以上），close 弹簧中段单帧
+   * 会超过 25% 的跳变预算；morph 弹簧同为 450ms 窗口、起速更缓，
+   * 收起仍是连续的，只是不把整段距离压在最初 100ms 里。 */
+  transition: height var(--kima-spring-spatial-m3-morph);
 }
 
-/* 关闭通道：stage 收到 0，内容仍按原排版绘制，由 clip 逐帧裁掉。 */
+/* 关闭通道：stage 收到 0，内容仍按原排版绘制，由 clip 逐帧裁掉。
+ * 行距也一起收到 0，否则 stage 归零后还留着 8px 空档，
+ * 等 DOM 移除的那一帧页脚会再补跳 8px。 */
+.morph-demo--closing {
+  row-gap: 0;
+  transition: row-gap var(--kima-spring-spatial-m3-morph);
+}
+
 .morph-demo--closing .banner-demo__stage {
   height: 0;
   overflow: clip;
@@ -283,8 +322,12 @@ onBeforeUnmount(() => window.clearTimeout(closeTimer));
   transition: background-color var(--kima-duration-effects) var(--kima-curve-standard);
 }
 
-.banner__head {
+/* LAB 平铺模式给所有演示卡 header 写了 flex-direction: column（站点排版），
+ * 通知条自己的 header 是单行。多一层 .banner 压过站点规则，不然图标、
+ * 摘要和操作会各占一行，高度凭空多出两行。 */
+.morph-demo--banner .banner .banner__head {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: var(--kima-space-2);
   min-width: 0;
