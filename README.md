@@ -13,7 +13,7 @@ KIMA 适合希望控件密度统一、交互反馈准确、深浅主题跟随系
 - **两种接入方式**：Vue 中按需导入，或使用自定义元素接入其他 Web 项目。
 - **深浅主题零 JS**：`color-scheme: light dark` + `light-dark()` 跟随系统；成功、警告、危险色语义固定，不跟主题漂移。
 - **交互反馈**：状态层、焦点环、涟漪与按下回弹，兼顾鼠标、触屏和键盘；控件命中区 ≥44×44。
-- **原语而非模板**：36 个入口覆盖操作、导航、容器、输入、内容与进度，组合用法在文档站演示。
+- **原语而非模板**：35 个入口覆盖操作、导航、容器、输入、内容与进度，组合用法在文档站演示。
 - **统一视觉**：颜色、字体、形状、间距全部由 `--kima-*` CSS 变量控制。
 
 ## 安装
@@ -237,10 +237,10 @@ body {
 
 | 入口 | 用途 |
 | --- | --- |
-| 主入口 | 36 个 Vue 组件的具名导出与 `componentNames` |
+| 主入口 | 35 个 Vue 组件的具名导出与 `componentNames` |
 | [Vue 样式](https://www.npmjs.com/package/@kernel4632/kima?activeTab=code) | 按组件、`styles/core.css` 核心组合或 `style.css` 全量样式，包含设计 token |
-| [核心元素入口](https://github.com/kernel4632/kima/blob/main/src/elements-core.js) | 34 个 core 档组件（`morph-composer` 是 extras 档，只进全量入口），自带运行时和样式 |
-| [全量元素入口](https://github.com/kernel4632/kima/blob/main/src/elements.js) | 全部 36 个自定义元素，自带运行时和样式 |
+| [核心元素入口](https://github.com/kernel4632/kima/blob/main/src/elements-core.js) | 34 个 core 档组件，自带运行时和样式 |
+| [全量元素入口](https://github.com/kernel4632/kima/blob/main/src/elements.js) | 全部 35 个自定义元素，自带运行时和样式 |
 
 对应导入路径：
 
@@ -255,7 +255,7 @@ import '@kernel4632/kima/elements';
 
 ## 文档
 
-- [组件索引](https://github.com/kernel4632/kima/blob/main/docs/component-index.md)：36 个入口的标签、Vue 导出与档位。
+- [组件索引](https://github.com/kernel4632/kima/blob/main/docs/component-index.md)：35 个入口的标签、Vue 导出与档位。
 - [Morph 形变原语](https://github.com/kernel4632/kima/blob/main/docs/morph.md)：同一节点树在两种布局之间过渡的通用能力、DOM 契约与四场景。
 - [能力与边界](https://github.com/kernel4632/kima/blob/main/docs/component-comparison.md)：逐组件源码事实与限制。
 - [路线图](https://github.com/kernel4632/kima/blob/main/docs/component-roadmap.md)：能力缺口与验证状态。

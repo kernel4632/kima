@@ -34,7 +34,6 @@
 | 操作 | [menu](../src/components/core/menu.ce.vue:1) | 已实现 | 搜索、单值、子菜单、checkbox/radio、`items[].icon` 四种条目通用；触发器 `icon-only`/`variant="icon"` |
 | 操作 | [shape](../src/components/core/shape.ce.vue:1) | 已实现 | 35 形状构建期固化、0.3s 慢弹簧 morph、容器语义（a11y 中性，焦点环由宿主叠加） |
 | 操作 | [morph-field](../src/components/core/morph-field.ce.vue:1) | 已实现 | 图标钮 → 搜索框原地形变，宽度由内容派生与 `width` 端点配对 |
-| 输入 | [morph-composer](../src/components/containment/morph-composer.ce.vue:1) | 已实现 | 宿主编辑器 + 操作区的布局过渡；单行横排 ↔ 多行堆叠，尺寸由排版撑出；自动/受控开合；extras 档 |
 | 导航 | [nav-item](../src/components/navigation/nav-item.ce.vue:1) | 已实现 | 竖向图标胶囊 56×32、选中 accent-secondary、反馈只落胶囊、外框保 ≥44 命中 |
 | 导航 | [tabs](../src/components/core/tabs.ce.vue:1) | 已实现 | 横/竖、方向键、滑动指示条、关联面板 |
 | 导航 | [breadcrumb](../src/components/navigation/breadcrumb.ce.vue:1) + [breadcrumb-item](../src/components/navigation/breadcrumb-item.ce.vue:1) | 已实现 | M3E 双元素、末项 current 追踪、分隔符克隆、role 三态、icon-only、单行省略；官方无溢出折叠 |
@@ -43,6 +42,7 @@
 | 容器 | [snackbar](../src/components/containment/snackbar.ce.vue:1) | 已实现 | 四语义变体、动作/关闭、同屏 3 条堆叠、悬停与聚焦暂停、`fab` 抬升 |
 | 容器 | [badge](../src/components/core/badge.ce.vue:1) | 已实现 | 8 变体、`max` 上限、圆点、前后插槽 |
 | 容器 | [collapsible](../src/components/navigation/collapsible.ce.vue:1) | 已实现 | 单块受控展开、内容保留挂载；多项联动不在范围内 |
+| 容器 | [morph](../src/components/containment/morph.ce.vue:1) | 已实现 | 两态同树布局过渡：位移/宽度/高度/显隐四通道、实测变量驱动、受控或 `auto` 自管；场景语义留给宿主回调 |
 | 输入 | [text-field](../src/components/core/text-field.ce.vue:1) | 已实现 | 1px 描边 + 输入底、密码显隐、hint/error；清除按钮已删，无可见标签 |
 | 输入 | [textarea](../src/components/input/textarea.ce.vue:1) | 已实现 | `autoResize` 默认开启，176px 封顶后内部滚动，增长瞬时/收缩 150ms；`resize` 一给就交回原生手柄 |
 | 输入 | [select](../src/components/core/select.ce.vue:1) | 已实现 | 搜索、清除、可选 loader（防抖/取消/乱序/重试）、弹层传送并按视口翻转限高、隐藏原生 select 保表单 |

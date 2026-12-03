@@ -6,7 +6,7 @@
 - 组件标签：`<kima-morph>`
 - Vue 导出：`KimaMorph`（从包根 `@kernel4632/kima` 具名导入）
 - 档位：**extras**（`/elements/core` 不含它，原生用法请用 `/elements` 全量入口）
-- 同源引擎：`src/utils/morph.js` 的 `useMorphLayout()`；`<kima-morph-composer>` 内部用的就是它
+- 同源引擎：`src/utils/morph.js` 的 `useMorphLayout()`；组件外壳只负责状态与测量，场景差异全在宿主
 
 ---
 
@@ -130,7 +130,7 @@ auto({ root, expanded, parts, setExpanded, syncHeight }) {
 ```
 
 原语**不知道任何业务语义**：多行、空行、附件、搜索词长度都是宿主的事。
-`morph-composer` 的自动规则就是这样注入的。
+聊天输入区那类规则就是这样注入的（见 §10）。
 
 ---
 
@@ -216,7 +216,7 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 | 工具栏紧凑 ↔ 宽松 | 宽度 + 高度 + 显隐 | 文字标签 `data-morph-when` + `data-morph-hidden="inline"`；工具栏 `min-height` 44 → 56 |
 | 卡片摘要 ↔ 详情 | 高度 + 位移 | 正文 `data-morph-height data-morph-grow="animate"`；同一个箭头钮在 `inset-block-start` 两态间插值 |
 | 搜索框 ↔ 筛选面板 | 宽度 + 高度 + 位移 | 容器 320px → 100%；筛选栏 `data-morph-when` + `block` + `--kima-morph-hide-shift` 滑入；输入框全程同一节点 |
-| 聊天输入区 | 全部四通道 | `morph-composer` 内部走同一引擎，聊天语义（附件强制展开、多行规则）留在组件里 |
+| 聊天输入区 | 全部四通道 | 宿主用原语包住原生 textarea：附件条走显隐、正文走高度、按钮走位移；聊天语义写在 `auto` 回调（见 §10） |
 
 这四张卡没有为原语源码写一行场景代码——场景差异全在宿主 CSS 和回调里。
 
@@ -248,26 +248,44 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 | 元素数量增减、需要进出场编排 | FLIP（`useLayoutFlip`） |
 | 元素跨容器移动 | 不适用（节点必须重建，失去同一性） |
 | 单行搜索框 ↔ 图标按钮（含图标淡出/旋转编排） | `kima-morph-field` |
-| 纯聊天输入区（要附件语义、多行规则） | `kima-morph-composer` |
+| 纯聊天输入区（要附件语义、多行规则） | 仍用本原语 + 宿主 `auto` 回调（见 §10） |
 
 判据：**两态能不能共用同一棵节点树**。能，就用原语；不能，换工具。
 
 ---
 
-## 10. 与 `kima-morph-composer` 的关系
+## 10. 用它组合聊天输入区
 
-`morph-composer` 是原语的第一个消费者，不是平行实现：
+聊天输入区不需要专用组件：把正文、附件条、操作区的排版写进宿主 CSS，
+把「多行 / 空行 / 有附件就展开」写进 `auto` 回调即可。
 
-```text
-<kima-morph>            <kima-morph-composer>
-     │                        │
-     └──── useMorphLayout() ──┘   src/utils/morph.js
-              测量 / 变量 / 高度通道 / 首帧门控 / 减动效
+```vue
+<KimaMorph :auto="autoComposer" label="消息输入">
+  <div class="composer" data-morph-part="field">
+    <div data-morph-when="expanded" data-morph-hidden="block"><!-- 附件条 --></div>
+    <div data-morph-height>
+      <textarea v-model="draft" rows="1" class="composer__input"></textarea>
+    </div>
+    <div data-morph-part="row">
+      <button type="button" data-morph-part="leading">附件</button>
+      <button type="button" data-morph-part="actions">发送</button>
+    </div>
+  </div>
+</KimaMorph>
 ```
 
-composer 保留的只有聊天语义：正文两侧让位的具体公式、附件强制展开、
-「多行或空行即展开」的自动规则、输入法组合期不切布局。
-这些在原语里都是宿主回调，不是原语的一部分。
+```js
+function autoComposer() {
+  if (attachments.value.length) return true;      // 有附件强制展开
+  if (draft.value === "") return false;           // 清空就收起
+  if (draft.value.includes("\n")) return true;    // 空行 / 多行即展开
+  return null;                                    // 其余交给实际排版
+}
+```
+
+正文两侧让位、按钮落到下方、附件条出现，全部是宿主 CSS 读
+`--kima-morph-leading-width`、`--kima-morph-actions-width`、`--kima-morph-row-height`
+的结果；聊天语义、编辑器类型、附件规则都留在宿主，原语一行不改。
 
 ---
 
@@ -277,7 +295,6 @@ composer 保留的只有聊天语义：正文两侧让位的具体公式、附�
 |---|---|
 | `tests/morph-primitive.spec.js` | 三场景逐帧、四通道、节点同一性、受控/非受控、中断、reduced-motion、自定义元素 |
 | `tests/morph-primitive.ssr.test.js` | SSR 渲染结构、无 label 不声明 group |
-| `tests/morph-composer.spec.js` | composer 43 项零退化（同一引擎替换后全部照旧） |
 
 逐帧数据在测试输出里直接打印（`console.log("... frames", ...)`），
 断言不只看首尾，还统计中间帧数量（`moving().middle > 2`）。

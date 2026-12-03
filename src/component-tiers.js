@@ -27,6 +27,9 @@
  * 2026-11 第二批裁员：calendar / time-picker / typography / carousel / camera / map
  * 六件按用户裁决移除——交互不对、排版不该是组件、平台件（相机/地图）无可靠底座。
  * 45 → 36（本轮再删 card / box / link 三件）。
+ *
+ * 2026-12 第三批：专用聊天输入外壳移除——聊天输入区用通用 morph 原语 + 宿主 CSS 组合表达，
+ * 不再保留专用外壳。36 → 35，extras 只剩 morph。
  */
 export const componentTiers = {
   core: [
@@ -67,7 +70,6 @@ export const componentTiers = {
   ],
   extras: [
     "morph",
-    "morph-composer",
   ],
   experimental: [],
 };

@@ -22,8 +22,8 @@
  * 根节点 CSS 变量（部件名 name）：--kima-morph-<name>-width|height|x|y|line-center|visible。
  * 部件自身 CSS 变量：--kima-morph-width|height|x|y|line-center|visible（同名，供通用 CSS 复用）。
  *
- * 组件 kima-morph 与 morph-composer 共用这一个引擎：宿主差异（聊天语义、自动规则）
- * 只通过 expanded getter / onMeasure 回调注入，场景变化不需要改本文件。
+ * 组件 kima-morph 是这套引擎的外壳：宿主差异（聊天语义、自动规则）只通过
+ * expanded getter / auto 回调注入，换场景不需要改本文件。
  */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { prefersReducedMotion } from "./motion.js";

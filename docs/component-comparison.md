@@ -24,8 +24,8 @@
 | [list-item](../src/components/containment/list-item.ce.vue:1) | 列表项 | M3E 单/双/三行（56/72/88）、leading/trailing 48 列、`selectable` 选中态；只是条目，不是列表容器（`list` 已删） |
 | [loading-indicator](../src/components/core/loading-indicator.ce.vue:1) | 加载指示器 | M3E 全源码：七形 clip-path 形变、contained/uncontained 互斥、`pull-progress` 生命周期；无语义进度值，确定进度用 `progress` |
 | [menu](../src/components/core/menu.ce.vue:1) | 动作 / 选择菜单 | 搜索、单值选择、递归子菜单、checkbox/radio、`items[].icon`（四种条目通用，无图标不占位）；触发器支持 `icon-only` / `variant="icon"`、`size` small/default；不是路由或 Mega Menu |
+| [morph](../src/components/containment/morph.ce.vue:1) | 布局形变原语 | 两态共用一棵节点树，位移/宽度/高度/显隐四通道由实测 CSS 变量驱动；`expanded` 受控或 `auto` 回调自管；尺寸全部来自实际排版，聊天输入区等多行规则由宿主回调提供，原语不含场景语义 |
 | [morph-field](../src/components/core/morph-field.ce.vue:1) | 图标钮 → 搜索框形变 | 静息宽由 padding + 图标派生、激活宽由 `width` 决定、`submit`/`focus`/`blur` 事件；宽度过渡靠变量端点配对 |
-| [morph-composer](../src/components/containment/morph-composer.ce.vue:1) | 随排版形变的聊天输入区外壳 | 宿主插默认插槽放原生编辑器、`leading`/`actions`/`attachments` 放操作区；单行横排 ↔ 多行堆叠由 `v-model:expanded` 控制或按实际排版自动切换；尺寸全由内容与 `ResizeObserver` 实测撑出，过渡期间不移动插槽节点，焦点/选区/输入法不中断；`prefers-reduced-motion` 直接到位 |
 | [nav-item](../src/components/navigation/nav-item.ce.vue:1) | 竖向导航条目 | 图标胶囊 56×32 在上、文字在下；选中走 accent-secondary 胶囊；涟漪/回弹/状态层/焦点环只落胶囊，外框负责 ≥44 命中；`show-label` 收起文字 |
 | [popover](../src/components/interaction/popover.ce.vue:1) | 非模态锚定面板 | 自动翻转、焦点进入/返回、Escape 与外点关闭、`placement` 四向 + start/end；传送门关闭以兼容原生 dialog 顶层；触发器固定为按钮（`label` 文案），交互内容放默认插槽 |
 | [progress](../src/components/core/progress.ce.vue:1) | 线性 / 环形进度 | linear 四模式（determinate/indeterminate/buffer/query）+ `mode="circular"`；`flat`/`wavy` 两造型；确定值切换带 260ms 平滑过渡（初值不播）；不做任务调度，也不代替 spinner |

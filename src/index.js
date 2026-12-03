@@ -22,7 +22,6 @@ export { default as KimaListItem } from "./components/containment/list-item.ce.v
 export { default as KimaLoadingIndicator } from "./components/core/loading-indicator.ce.vue";
 export { default as KimaMenu } from "./components/core/menu.ce.vue";
 export { default as KimaMorph } from "./components/containment/morph.ce.vue";
-export { default as KimaMorphComposer } from "./components/containment/morph-composer.ce.vue";
 export { default as KimaMorphField } from "./components/core/morph-field.ce.vue";
 export { default as KimaNavItem } from "./components/navigation/nav-item.ce.vue";
 export { default as KimaPopover } from "./components/interaction/popover.ce.vue";
@@ -60,7 +59,6 @@ export const componentNames = [
   "KimaLoadingIndicator",
   "KimaMenu",
   "KimaMorph",
-  "KimaMorphComposer",
   "KimaMorphField",
   "KimaNavItem",
   "KimaPopover",

@@ -47,13 +47,3 @@ test("morph 原语中间帧", async ({ browser }) => {
   await page.locator("#demo-morph-search").screenshot({ path: "shots/morph-primitive-search-midframe.png" });
   await page.close();
 });
-
-test("morph composer 八卡未退化", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 1200 }, deviceScaleFactor: 1 });
-  await page.goto(base + "/");
-  await page.waitForTimeout(1000);
-  await page.locator("#morph-composer-gallery").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
-  await page.locator("#demo-morph-composer").screenshot({ path: "shots/morph-primitive-composer-card.png" });
-  await page.close();
-});
