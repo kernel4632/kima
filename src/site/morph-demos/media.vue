@@ -10,7 +10,6 @@
 import { ref, useId } from "vue";
 import {
   ChevronDownIcon,
-  ChevronUpIcon,
   Clock01Icon,
   PauseIcon,
   PlayIcon,
@@ -48,7 +47,9 @@ const panelId = useId();
               :aria-label="expanded ? '收起媒体卡' : '展开媒体卡'"
               :aria-controls="panelId"
             >
-              <KimaIcon :icon="expanded ? ChevronUpIcon : ChevronDownIcon" :size="18" />
+              <span class="media-card__chevron" :class="{ 'is-open': expanded }">
+                <KimaIcon :icon="ChevronDownIcon" :size="18" />
+              </span>
             </KimaButton>
           </div>
 
@@ -72,9 +73,27 @@ const panelId = useId();
                     @click="playing = !playing"
                   >
                     <template #leading>
-                      <KimaIcon :icon="playing ? PauseIcon : PlayIcon" :size="18" />
+                      <span class="media-card__play-icon" aria-hidden="true">
+                        <span class="media-card__play-glyph" :class="{ 'is-active': !playing }">
+                          <KimaIcon :icon="PlayIcon" :size="18" />
+                        </span>
+                        <span class="media-card__play-glyph" :class="{ 'is-active': playing }">
+                          <KimaIcon :icon="PauseIcon" :size="18" />
+                        </span>
+                      </span>
                     </template>
-                    {{ playing ? "暂停" : "播放" }}
+                    <span class="media-card__play-label">
+                      <span
+                        class="media-card__play-text"
+                        :class="{ 'is-active': !playing }"
+                        :aria-hidden="playing ? 'true' : undefined"
+                      >播放</span>
+                      <span
+                        class="media-card__play-text"
+                        :class="{ 'is-active': playing }"
+                        :aria-hidden="playing ? undefined : 'true'"
+                      >暂停</span>
+                    </span>
                   </KimaButton>
                 </div>
               </div>
@@ -87,6 +106,17 @@ const panelId = useId();
 </template>
 
 <style scoped lang="scss">
+/* 描述区底部渐隐：0 ↔ auto 的高度过渡只在展开/收起时裁切，
+ * 裁切边缘若直接压到字上，中间帧就是一刀切。这个长度随展开/收起状态变化：
+ * 收起时 16px（遮住裁切边），展开完成时归零（最后一行不再发灰）。
+ * 注册成可插值长度，才能在 .media-card 上走 transition；
+ * 未注册的自定义属性只能整帧跳变，中间帧仍会硬切。 */
+@property --media-desc-fade {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 /* 尺寸以缩略图边长为唯一源头：改 --media-thumb，正文让位和收起高度一起跟着变。 */
 .morph-demo--media {
   --media-thumb: 72px;
@@ -107,6 +137,12 @@ const panelId = useId();
 }
 
 .media-card {
+  /* 收起态保留一圈底部渐隐，展开完成时归零；过渡挂在卡片上，
+   * 避免覆盖 [data-morph-when] 的显隐轨道（高度/透明度由 tokens 统一驱动）。
+   * 展开时延迟 120ms 再收掉渐隐：高度弹簧前半段跑得最快，
+   * 遮罩必须留在原位，等最后几行露出来再退场，否则中间帧仍是硬切。 */
+  --media-desc-fade: 16px;
+
   box-sizing: border-box;
   container-type: inline-size;
   overflow: clip;
@@ -116,6 +152,7 @@ const panelId = useId();
   /* 页面内组件用半透明叠层，不给自己上实色底。 */
   background: var(--kima-color-layer-2);
   color: var(--kima-color-on-surface);
+  transition: --media-desc-fade var(--kima-duration-slow) var(--kima-curve-standard);
 }
 
 /* ---- 缩略图 / 大图 ---------------------------------------------------- */
@@ -256,16 +293,33 @@ const panelId = useId();
   flex: none;
 }
 
+/* 同一个箭头节点旋转，不在 Down / Up 两个图标之间换节点：
+ * 换节点是一帧跳变，旋转才能跟上卡片展开的同一颗弹簧。 */
+.media-card__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  transition: rotate var(--media-spring);
+}
+
+.media-card__chevron.is-open {
+  rotate: 180deg;
+}
+
 .media-card__desc {
-  display: -webkit-box;
   overflow: hidden;
   margin: var(--kima-space-3) 0 0;
   color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-chrome);
   line-height: var(--kima-line-height-normal);
   text-wrap: pretty;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* 不再用 line-clamp 截断：展开态要看到全文，尤其窄卡里 2 行放不下时。
+   * 展开/收起仍由 [data-morph-when][data-morph-hidden="block"] 的高度轨道裁切，
+   * 这里只把裁切边缘做成渐隐，中间帧不会切在字形中间。 */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--media-desc-fade)), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--media-desc-fade)), transparent);
 }
 
 .media-card__footer {
@@ -317,6 +371,45 @@ const panelId = useId();
   flex: none;
 }
 
+/* 播放 ↔ 暂停：图标和文字都保留两个节点叠在同一格，靠透明度交叉淡入。
+ * 换节点（v-if / 三元表达式）会让图标和“播放/暂停”在按下瞬间整块跳掉。 */
+.media-card__play-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.media-card__play-glyph {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.media-card__play-glyph.is-active {
+  opacity: 1;
+}
+
+.media-card__play-label {
+  display: inline-grid;
+}
+
+.media-card__play-text {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.media-card__play-text.is-active {
+  opacity: 1;
+}
+
 /* ---- 展开态：目标布局只写差异 ----------------------------------------- */
 /* 宽度 100%、高度按卡片内容区宽度算 16:9；高度从 72px 插值到这里，不是一帧换档。 */
 .media-morph[data-morph-expanded="true"] .media-card__stage {
@@ -335,11 +428,20 @@ const panelId = useId();
   margin-block-start: var(--kima-space-3);
 }
 
+.media-morph[data-morph-expanded="true"] .media-card {
+  --media-desc-fade: 0px;
+  transition: --media-desc-fade var(--kima-duration-slow) var(--kima-curve-standard) var(--kima-duration-fast);
+}
+
 /* 减速动效：图片由原语统一关过渡；正文的 margin 是本演示自己的通道，这里补一刀。
  * 显隐通道由 tokens 里的全局契约处理。 */
 @media (prefers-reduced-motion: reduce) {
+  .media-card,
   .media-card__body,
-  .media-card__footer {
+  .media-card__footer,
+  .media-card__chevron,
+  .media-card__play-glyph,
+  .media-card__play-text {
     transition-duration: 0s;
     transition-delay: 0s;
   }
