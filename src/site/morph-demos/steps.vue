@@ -4,6 +4,8 @@
   展开态长出完整四步：编号圆点、名称、连接线，当前步高亮、已完成打勾。
   两个形态共用同一棵节点树，高度由 data-morph-when + data-morph-hidden="block"
   的 block 轴收敛驱动，逐帧连续；步骤切换只改数据，不重建节点。
+  两套内容不是同帧交叉淡化：退场先走完、进场再起（opacity 分段交接），
+  各自 overflow: clip 在自己的当前高度内显示，展开途中不会把整棵树提前摊到操作区上。
 -->
 <script setup>
 import { computed, ref, useId } from "vue";
@@ -127,6 +129,39 @@ function goNext() {
   display: block;
   width: 100%;
   min-width: 0;
+  /* 两态布局互换是形变，弹簧取 morph 档：起始比 close 档缓，单帧步长约减半，
+   * 过冲也从 2.85% 降到 1.78%（与 media 演示同一颗）。 */
+  --kima-morph-spring: var(--kima-spring-spatial-m3-morph);
+}
+
+/* 两态内容的交接规则（两块共用）：
+ * - overflow: clip 让内容只在自己的当前高度内出现。缺了它，展开时完整态一拿到
+ *   data-morph-visible="true" 就恢复 overflow: visible，高度还是 0 时整棵树已经
+ *   全部画出来，压在下面的操作区上——那不是淡化，是重叠。
+ * - opacity 分段交接：退场 fast + 加速曲线，进场 delay 一个 fast + base + 减速曲线。
+ *   任何一帧最多只有一套内容处于半透明，交接点不靠瞬间替换。
+ * - 高度 / 内外边距继续走显隐契约的同一颗弹簧，两套通道同一时钟。 */
+.steps-demo__morph .steps-demo__compact,
+.steps-demo__morph .steps-demo__full {
+  overflow: clip;
+  transition:
+    opacity var(--kima-duration-fast) var(--kima-curve-accelerate),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
+}
+
+.steps-demo__morph .steps-demo__compact[data-morph-visible="true"],
+.steps-demo__morph .steps-demo__full[data-morph-visible="true"] {
+  transition:
+    opacity var(--kima-duration-base) var(--kima-curve-decelerate) var(--kima-duration-fast),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
 }
 
 /* 标题行常驻两态：只有下面的 block 参与高度变化。 */
