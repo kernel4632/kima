@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA morph 收起首帧回归页</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--kima-color-surface);
+        color: var(--kima-color-on-surface);
+      }
+      #stage { display: grid; gap: 32px; max-width: 720px; margin: 0 auto; }
+
+      .mini-panel {
+        box-sizing: border-box;
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--kima-color-layer-1);
+      }
+      .mini-head { margin-bottom: 8px; font-weight: 600; }
+      .mini-copy {
+        display: -webkit-box;
+        overflow: hidden;
+        margin: 0;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        font-size: 13px;
+        line-height: 20px;
+      }
+      .mini-morph[data-morph-expanded="true"] .mini-copy {
+        display: block;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+      }
+      .mini-fade {
+        height: 0;
+        margin-block-start: 0;
+        overflow: clip;
+      }
+      .mini-morph[data-morph-expanded="true"] .mini-fade {
+        height: auto;
+        margin-block-start: 8px;
+      }
+      .mini-toggle {
+        margin-top: 8px;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--kima-color-layer-3);
+        color: inherit;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      /* 换宽用例：宽度过渡会让正文换行，高度自然高随之变化；
+       * 原语必须判定 reflow 并放弃高度补间，避免宽高两条通道互相打架。 */
+      .reflow-panel {
+        width: 240px;
+        transition: width var(--kima-spring-spatial-m3-close);
+      }
+      .reflow-morph[data-morph-expanded="true"] .reflow-panel {
+        width: 100%;
+      }
+      .reflow-copy {
+        margin: 0;
+        font-size: 13px;
+        line-height: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <div id="mini"></div>
+      <div id="instant"></div>
+      <div id="reflow"></div>
+      <div id="card"></div>
+      <div id="tags"></div>
+      <div id="settings"></div>
+    </main>
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import "../src/site/gallery.scss";
+      import { createApp, h, ref } from "vue";
+      import Morph from "../src/components/containment/morph.ce.vue";
+      import Card from "../src/site/morph-demos/card.vue";
+      import Tags from "../src/site/morph-demos/tags.vue";
+      import Settings from "../src/site/morph-demos/settings.vue";
+
+      /* 最小用例：一个高度宿主 + 一个 fade 子块。
+       * 收起时正文先按两行截断、子块同时高度归零——原语必须在状态翻转前
+       * 钉住高度宿主，否则首帧会先落到「两块都收完」的新自然高。 */
+      const miniOpen = ref(false);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { id: "mini-morph", class: "mini-morph", expanded: miniOpen.value, "onUpdate:expanded": (value) => { miniOpen.value = value; }, label: "最小用例" },
+              {
+                default: () =>
+                  h("div", { class: "mini-panel" }, [
+                    h("div", { class: "mini-head" }, "最小用例"),
+                    h("div", { class: "mini-body", "data-morph-height": "", "data-morph-grow": "animate" }, [
+                      h(
+                        "p",
+                        { class: "mini-copy" },
+                        "第一行摘要。第二行摘要。第三行只在展开态出现。" +
+                          "第四行继续加长正文，让两态之间有足够的高度差可供逐帧采样。" +
+                          "第五行用来确认收起首帧不会先塌到最终高度以下。" +
+                          "第六行继续填充，确保展开态至少比收起态多出四行正文。" +
+                          "第七行把高度差拉得更明显，逐帧采样才能看清首帧是不是接住了点击高度。" +
+                          "第八行是最后一行，收起后不会出现在界面里。",
+                      ),
+                    ]),
+                    h(
+                      "div",
+                      { class: "mini-fade", "data-morph-when": "expanded", "data-morph-hidden": "fade" },
+                      "展开态才出现的标签行",
+                    ),
+                    h(
+                      "button",
+                      { type: "button", class: "mini-toggle", "data-morph-toggle": "" },
+                      miniOpen.value ? "收起" : "展开",
+                    ),
+                  ]),
+              },
+            );
+        },
+      }).mount("#mini");
+
+      const reflowOpen = ref(false);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { id: "reflow-morph", class: "reflow-morph mini-morph", expanded: reflowOpen.value, "onUpdate:expanded": (value) => { reflowOpen.value = value; }, label: "换宽放弃补间" },
+              {
+                default: () =>
+                  h("div", { class: "mini-panel reflow-panel" }, [
+                    h("div", { class: "mini-head" }, "换宽"),
+                    h("div", { class: "reflow-body", "data-morph-height": "", "data-morph-grow": "animate" }, [
+                      h(
+                        "p",
+                        { class: "reflow-copy" },
+                        "宽度从 240 长到整行，正文会重新换行，自然高度随之变化。" +
+                          "这条用例只关心原语有没有在宽度过渡期间放弃高度补间，" +
+                          "否则两条设计通道会互相追着对方改尺寸。",
+                      ),
+                      h(
+                        "button",
+                        { type: "button", class: "mini-toggle", "data-morph-toggle": "" },
+                        reflowOpen.value ? "收起" : "展开",
+                      ),
+                    ]),
+                  ]),
+              },
+            );
+        },
+      }).mount("#reflow");
+
+      createApp({ render: () => h(Card) }).mount("#card");
+      createApp({ render: () => h(Tags) }).mount("#tags");
+      createApp({ render: () => h(Settings) }).mount("#settings");
+
+      /* grow=instant：状态翻转也不能把「瞬时」变成补间。 */
+      const instantOpen = ref(false);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              { id: "instant-morph", class: "mini-morph", expanded: instantOpen.value, "onUpdate:expanded": (value) => { instantOpen.value = value; }, label: "瞬时增删" },
+              {
+                default: () =>
+                  h("div", { class: "mini-panel" }, [
+                    h("div", { class: "mini-head" }, "grow=instant"),
+                    h(
+                      "div",
+                      { class: "mini-body", "data-morph-height": "", "data-morph-grow": "instant" },
+                      [
+                        h(
+                          "p",
+                          { class: "mini-copy" },
+                          "第一行。第二行。第三行只在展开态出现。" +
+                            "第四行继续加长，让两态之间有高度差。" +
+                            "第五行确认瞬时策略不会被状态翻转改成补间。" +
+                            "第六行继续填充，保证展开态明显高于两行截断。" +
+                            "第七行让高度差足够大，能看清是否一帧到位。" +
+                            "第八行是最后一行。",
+                        ),
+                      ],
+                    ),
+                    h(
+                      "button",
+                      { type: "button", class: "mini-toggle", "data-morph-toggle": "" },
+                      instantOpen.value ? "收起" : "展开",
+                    ),
+                  ]),
+              },
+            );
+        },
+      }).mount("#instant");
+
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      const height = (element) => +element.getBoundingClientRect().height.toFixed(2);
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      const cases = {
+        mini: {
+          root: () => document.querySelector("#mini-morph"),
+          trigger: () => document.querySelector("#mini-morph [data-morph-toggle]"),
+          body: () => document.querySelector("#mini-morph .mini-body"),
+        },
+        reflow: {
+          root: () => document.querySelector("#reflow-morph"),
+          trigger: () => document.querySelector("#reflow-morph [data-morph-toggle]"),
+          body: () => document.querySelector("#reflow-morph .reflow-body"),
+        },
+        instant: {
+          root: () => document.querySelector("#instant-morph"),
+          trigger: () => document.querySelector("#instant-morph [data-morph-toggle]"),
+          body: () => document.querySelector("#instant-morph .mini-body"),
+        },
+        card: {
+          root: () => document.querySelector("#card .kima-morph"),
+          trigger: () => document.querySelector("#card .kima-morph [data-morph-toggle]"),
+          body: () => document.querySelector("#card .card__body"),
+        },
+        tags: {
+          root: () => document.querySelector("#tags .kima-morph"),
+          trigger: () => document.querySelector("#tags .morph-demo--tags > .kima-morph [data-morph-toggle]"),
+          body: () => document.querySelector("#tags .tags-demo__body"),
+        },
+        settings: {
+          root: () => document.querySelector("#settings .kima-morph"),
+          trigger: () => document.querySelector("#settings [data-morph-toggle]"),
+          body: () => document.querySelector("#settings .morph-demo__detail"),
+        },
+      };
+
+      function read(name) {
+        const entry = cases[name];
+        const root = entry.root();
+        const body = entry.body();
+        const animations = body?.getAnimations?.() ?? [];
+        const heightAnimations = animations.filter((animation) => {
+          const frames = animation.effect?.getKeyframes?.() ?? [];
+          return frames.some((frame) => frame.height !== undefined);
+        }).length;
+        return {
+          w: +root.getBoundingClientRect().width.toFixed(2),
+          h: +root.getBoundingClientRect().height.toFixed(2),
+          body: body ? +body.getBoundingClientRect().height.toFixed(2) : null,
+          bodyWidth: body ? +body.getBoundingClientRect().width.toFixed(2) : null,
+          expanded: root.getAttribute("data-morph-expanded"),
+          animations: animations.length,
+          heightAnimations,
+          inlineHeight: body?.style.height ?? "",
+        };
+      }
+
+      // 展开后稳定，再采样收起：点击前、点击同步后、逐 rAF。
+      async function sampleCollapse(name, count = 36) {
+        const entry = cases[name];
+        const trigger = entry.trigger();
+        if (entry.root().getAttribute("data-morph-expanded") !== "true") {
+          trigger.click();
+          await wait(700);
+          await frame();
+        }
+        const before = read(name);
+        const frames = [];
+        const start = performance.now();
+        const mark = (phase) => frames.push({ phase, t: +(performance.now() - start).toFixed(1), ...read(name) });
+
+        trigger.click();
+        mark("click");
+        for (let index = 0; index < count; index += 1) {
+          await frame();
+          mark(`raf${index + 1}`);
+        }
+        return { before, frames };
+      }
+
+      async function sampleExpand(name, count = 36) {
+        const entry = cases[name];
+        const trigger = entry.trigger();
+        if (entry.root().getAttribute("data-morph-expanded") === "true") {
+          trigger.click();
+          await wait(700);
+          await frame();
+        }
+        const before = read(name);
+        const frames = [];
+        const start = performance.now();
+        const mark = (phase) => frames.push({ phase, t: +(performance.now() - start).toFixed(1), ...read(name) });
+
+        trigger.click();
+        mark("click");
+        for (let index = 0; index < count; index += 1) {
+          await frame();
+          mark(`raf${index + 1}`);
+        }
+        return { before, frames };
+      }
+
+      // 60ms 中断：展开 60ms 后立刻点收起，验证高度从当前帧接上。
+      async function sampleReverse(name, reverseAfter = 60, count = 40) {
+        const entry = cases[name];
+        const trigger = entry.trigger();
+        if (entry.root().getAttribute("data-morph-expanded") === "true") {
+          trigger.click();
+          await wait(700);
+          await frame();
+        }
+        const frames = [];
+        const start = performance.now();
+        const mark = (phase) => frames.push({ phase, t: +(performance.now() - start).toFixed(1), ...read(name) });
+        trigger.click();
+        mark("click");
+        let reversed = false;
+        for (let index = 0; index < count; index += 1) {
+          await frame();
+          mark(`raf${index + 1}`);
+          if (!reversed && performance.now() - start >= reverseAfter) {
+            reversed = true;
+            trigger.click();
+            mark("reverse");
+          }
+        }
+        return frames;
+      }
+
+      async function pause(name) {
+        const entry = cases[name];
+        if (entry.root().getAttribute("data-morph-expanded") !== "false") {
+          entry.trigger().click();
+          await wait(700);
+        }
+      }
+
+      window.harness = {
+        wait,
+        read,
+        sampleCollapse,
+        sampleExpand,
+        sampleReverse,
+        async reset(name) {
+          await pause(name);
+        },
+      };
+
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>

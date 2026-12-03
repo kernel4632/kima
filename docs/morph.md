@@ -197,6 +197,26 @@ requestAnimationFrame(() => requestAnimationFrame(() => { element.style.height =
 
 原语会在改动后的微任务里自己接住，调用方只负责改内容。
 
+### 状态翻转时原语做了什么
+
+收起 / 展开不是内容增删，但布局同样会在属性落下的瞬间变化。如果高度补间等到
+下一次 `measure()` 才起跑，首帧就会先按新内容排版——收起时看起来是「先塌到底、
+再跳回旧高补间」。原语在翻转前先把高度宿主钉住：
+
+1. `watch(expanded)` 里、写 `data-morph-visible` / `data-morph-expanded` 之前，
+   把所有 `data-morph-height` 宿主的内联高度设成**当前渲染高度**；
+   内容若已经先于状态翻转离开排版，就用上一次实测的自然高（点击瞬间的高度）。
+2. 状态属性落下，显隐子块与内容布局开始变化；这一步不再是高度宿主的首帧。
+3. 同一次微任务里调度的 `measure()` 读到新自然高，WAAPI 从钉住的高度起跑，
+   随即还原内联值。补间全程仍由浏览器驱动，原语不逐帧写样式。
+4. 如果内容已经先于状态翻转离开排版（`v-if`、文本重排），钉高用的仍是旧实测高，
+   并继续由 `MutationObserver` 起补间；两者不会互相抢终点。
+5. 换宽（reflow）、`prefers-reduced-motion`、`data-morph-grow="instant"` 的增长
+   仍按原规则直接还原，不补间。
+
+所以显隐通道（`fade`）和高度通道是同轨的：先锁高度，再让内容淡出 / 收起，
+最后落位；不会出现 fade 已经收完、高度宿主还没起跑的错位帧。
+
 ### ResizeObserver 的一帧滞后是固有特性
 
 `data-morph-part` 写出的 `--kima-morph-<name>-*` 变量来自 `measure()`：
@@ -277,7 +297,7 @@ CSS 通道和高度通道（WAAPI）读的是同一个 token，换一处就同�
 | 首帧门控 | 挂载后两帧才加 `data-morph-ready`；此前所有部件 `transition: none` |
 | 内容增删 | `MutationObserver` 在改动后的微任务里同步起补间，起点是上一次实测高度；首帧绘制仍是旧高 |
 | 高度增长 | 默认瞬时（打字不能延迟）；`data-morph-grow="animate"` 改成 WAAPI 补间 |
-| 高度收缩 | 总是补一段 WAAPI；`fill: both`，动画结束交给 `auto` |
+| 高度收缩 | 总是补一段 WAAPI；翻转前先把当前渲染高度钉成内联高，`measure()` 起好补间再还原，首帧不会先塌到新自然高；`fill: both`，动画结束交给 `auto` |
 | `block` 内容增删 | 可见期间与 `data-morph-height` 同一条补间；默认 `animate`，`data-morph-grow="instant"` 可关 |
 | 换宽重排 | 内容宽度变了就放弃高度补间（否则宽度与高度互相打架）；`data-morph-reflow="ignore"` 可关 |
 | 中断 | 状态是 CSS 过渡的当前计算值，反向时浏览器自动从当前帧接上，不需要脚本记账 |
@@ -344,7 +364,8 @@ function autoComposer() {
 |---|---|
 | `tests/morph-primitive.spec.js` | 三场景逐帧、四通道、节点同一性、受控/非受控、中断、reduced-motion、自定义元素 |
 | `tests/morph-pin.spec.js` | `data-morph-height` 内容增删首帧旧高、`grow="instant"` 仍瞬变、`block` 内容增删与 0 ↔ auto、真实演示件不改源码 |
-| `tests/morph-pin.html` / `tests/morph-demos.html` | 上面两组用例的复现页；演示页直接挂载 `settings` / `tablerow` / `attachments` |
+| `tests/morph-collapse.spec.js` | 状态翻转收起首帧接住点击高度、展开首帧不超前、card / tags / settings 零修改、60ms 中断、instant / reflow / reduced-motion |
+| `tests/morph-pin.html` / `tests/morph-demos.html` / `tests/morph-collapse.html` | 上面用例的复现页；演示页直接挂载真实演示件，不改它们一行源码 |
 | `tests/morph-primitive.ssr.test.js` | SSR 渲染结构、无 label 不声明 group |
 
 逐帧数据在测试输出里直接打印（`console.log("... frames", ...)`），

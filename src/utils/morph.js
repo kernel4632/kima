@@ -7,6 +7,8 @@
  *     增删由 MutationObserver 在改动后的微任务里捕获，早于这次绘制，
  *     起点是上一次实测高度，所以首帧不会先跳到新高度；
  *     增长默认瞬时（打字不能等），可用 data-morph-grow="animate" 或组件 grow 改成补间。
+ *     收起 / 展开本身也会改布局：翻转前先把高度宿主钉在当前渲染高，
+ *     等 measure 起好补间再还原，首帧不会先按新布局塌一下。
  *   - data-morph-hidden="block" 的 0 ↔ auto 仍由 CSS 过渡；可见期间内容增删
  *     也走同一条高度补间（默认 animate，可用 data-morph-grow="instant" 关掉）。
  *
@@ -251,7 +253,45 @@ export function useMorphLayout(rootRef, options = {}) {
     );
   }
 
+  /* 状态翻转与高度补间之间隔着一次 rAF 测量：属性一改，内容已经按新布局排版，
+   * 但在补间起跑前的那次布局读取（或绘制）会看到「新自然高」——收起时就是
+   * 先塌到底、再跳回旧高补间的那一帧。翻转前把当前渲染高度钉成内联高，
+   * 让起点从点击瞬间接住；measure 起好补间后立刻还原内联值。 */
+  function holdHeight(host) {
+    if (!host?.isConnected || !ready.value || prefersReducedMotion(host)) return;
+    const state = heightState(host);
+    if (state.animation) return;
+    /* 没有内容包裹层时「宿主高度」就是自然高度来源：钉高会把新自然高一起
+     * 藏掉，测量就看不到变化。这类场景继续交给 MutationObserver 从旧实测高接上。 */
+    const source = heightSource(host);
+    if (source === host) {
+      releaseHeight(host, state);
+      return;
+    }
+    if (state.holding) {
+      host.style.height = `${state.hold}px`;
+      return;
+    }
+    /* 内容已经先于状态翻转离开排版（v-if / 宿主 class）时，当前渲染高已经
+     * 不是点击瞬间值；用上一次实测的自然高起钉，等 MutationObserver 或
+     * measure 从这一帧接上。 */
+    const height = state.natural >= 0 ? state.natural : rectHeight(host);
+    state.holding = true;
+    state.hold = height;
+    state.holdStyle = host.style.height;
+    host.style.height = `${height}px`;
+  }
+
+  function releaseHeight(host, state) {
+    if (!state.holding) return;
+    state.holding = false;
+    state.hold = -1;
+    host.style.height = state.holdStyle;
+    state.holdStyle = "";
+  }
+
   function stopHeight(host, state) {
+    releaseHeight(host, state);
     if (!state.animation) return;
     state.animation.cancel();
     state.animation = null;
@@ -261,7 +301,7 @@ export function useMorphLayout(rootRef, options = {}) {
   function heightState(host) {
     let state = heightStates.get(host);
     if (!state) {
-      state = { natural: -1, width: -1, animation: null, overflow: "" };
+      state = { natural: -1, width: -1, animation: null, overflow: "", holding: false, hold: -1, holdStyle: "" };
       heightStates.set(host, state);
     }
     return state;
@@ -332,6 +372,9 @@ export function useMorphLayout(rootRef, options = {}) {
    * 不能直接量宿主——DOM 已经改完，量到的是新高度，正是要避免的那一帧。 */
   function heightStart(host, state) {
     if (state.animation) return rectHeight(host);
+    /* 翻转时钉下的就是点击瞬间的渲染高度，优先于上一次测量值：
+     * 上一次测量可能还没追上两帧之间的 CSS 变化。 */
+    if (state.holding) return state.hold;
     if (host.matches(BLOCK_SELECTOR) && heightTransitionRunning(host)) return rectHeight(host);
     return state.natural;
   }
@@ -354,9 +397,13 @@ export function useMorphLayout(rootRef, options = {}) {
 
     if (state.natural < 0) {
       state.natural = natural;
+      releaseHeight(host, state);
       return;
     }
-    if (Math.abs(natural - state.natural) < 0.5) return;
+    if (Math.abs(natural - state.natural) < 0.5) {
+      releaseHeight(host, state);
+      return;
+    }
 
     const from = heightStart(host, state);
     state.natural = natural;
@@ -531,7 +578,18 @@ export function useMorphLayout(rootRef, options = {}) {
     if (needed) schedule();
   }
 
+  /* 翻转前先把所有高度宿主钉在当前渲染高度。
+   * 必须在 syncVisibility / writeState 改动布局之前跑，否则量到的已经是新内容高。 */
+  function holdHeights() {
+    const element = rootRef.value;
+    if (!element) return;
+    for (const host of element.querySelectorAll(`[${HEIGHT_ATTRIBUTE}]`)) {
+      holdHeight(host);
+    }
+  }
+
   watch(expanded, () => {
+    holdHeights();
     syncVisibility();
     writeState();
     schedule();
