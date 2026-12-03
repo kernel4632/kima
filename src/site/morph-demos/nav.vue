@@ -1,9 +1,11 @@
 <!--
 形变演示：侧边导航「图标态 ↔ 图标 + 标签态」。
-宽度是唯一的显式端点通道：导航外壳 64px ↔ 200px，和标签淡入共用同一颗弹簧；
-高度不写死，由导航项与列表间距自然撑起。
+宽度是唯一的显式端点通道：导航外壳 64px ↔ 200px，和标签淡入共用同一颗弹簧
+（同一条时长 + 曲线）；高度不写死，由导航项与列表间距自然撑起。
 标签走 data-morph-when="expanded" + data-morph-hidden="fade"：只淡入淡出，
 不参与宽度分配——宽度通道是主角，标签只负责在变宽的过程中露出来。
+弹簧取库内非过冲的 ease-spring（400ms）：宽度会推动右侧面板，
+过冲会让已完全显影的标签和面板文字一起回摆，收尾变成一段无信息量的拖尾。
 -->
 <script setup>
 import { computed, ref, useId } from "vue";
@@ -103,6 +105,11 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
   /* 两态宽度端点：演示件的主角通道。高度不设限，内容撑多少就是多少。 */
   --morph-nav-rail-collapsed: 64px;
   --morph-nav-rail-expanded: 200px;
+  /* 全演示共用一颗时钟：宽度、标签淡入、箭头转向都读这一条。
+   * 原语显隐契约本身优先读 --kima-morph-spring，标签不用再重复声明。
+   * 取非过冲的 ease-spring：容器宽度会推动右侧面板，2.85% 行程
+   * （约 3.9px）的弹回会让标签显影后又横移，收尾变成一段拖尾。 */
+  --kima-morph-spring: var(--kima-duration-spring) var(--kima-spring-snappy);
 
   display: flex;
   align-items: flex-start;
@@ -123,7 +130,7 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
   border-radius: var(--kima-radius-island);
   background: var(--kima-color-layer-2);
   box-shadow: var(--kima-shadow-raised);
-  transition: width var(--kima-spring-spatial-m3-close);
+  transition: width var(--kima-morph-spring);
 }
 
 .morph-demo--nav .morph-demo__rail[data-morph-expanded="true"] {
@@ -239,7 +246,7 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
 /* 切换钮的方向指示：收起时朝右（展开），展开时转 180° 朝左（收起）。 */
 .morph-demo__chevron {
   transform-origin: center;
-  transition: transform var(--kima-spring-spatial-m3-close);
+  transition: transform var(--kima-morph-spring);
 }
 
 .morph-demo--nav .morph-demo__rail[data-morph-expanded="true"] .morph-demo__chevron {
