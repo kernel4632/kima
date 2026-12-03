@@ -1,12 +1,15 @@
 <!--
 形变演示：标签组 折叠 ↔ 展开全部。
 收起态只留前 2 个标签 +「+5」计数钮，一行；展开后 7 个标签换行铺开，计数钮淡出、右上角「收起」淡入。
-主角是高度通道：同一棵节点树，标签换行把内容从 1 行撑到多行，<kima-morph> 的高度宿主逐帧补间，
-中间帧靠 overflow: clip 把新行逐段放出来——不是一帧跳到位，也不是换一套 DOM。
+主角是高度通道：标签换行把内容从 1 行撑到多行，<kima-morph> 的高度宿主逐帧补间，
+中间帧靠 overflow: clip 把新行逐段放出来——不是一帧跳到位。
+折叠掉的 5 个标签必须真正进出 DOM：MutationObserver 在改动后的微任务里就能把高度
+钉在旧帧上，早于这次绘制。若只切 display:none，布局在同一帧先塌掉，高度补间
+要等下一帧测量才开始，中间会露出一帧最终高度（Issue：收起首帧一帧塌到底）。
 两态差异只写在本文件的 scoped CSS 与 data-morph-* 契约里，原语不掺业务语义。
 -->
 <script setup>
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { KimaIcon, KimaMorph } from "../../index.js";
 
@@ -23,6 +26,11 @@ const tags = [
 // 前两个标签收起态就可见，默认选中它们，折叠态也能看出"标签是可筛选项"。
 const selected = ref(["design", "motion"]);
 const expanded = ref(false);
+
+/* 收起态只渲染前两个标签：多出来的标签从 DOM 里移除，而不是 display:none。
+ * 结构增删会走原语的 MutationObserver 高度钉帧（改动后的微任务，早于绘制），
+ * 收起/展开的首帧都保持旧高度；display 切换不触发结构观察，会慢一帧。 */
+const visibleTags = computed(() => (expanded.value ? tags : tags.slice(0, 2)));
 
 const moreButton = ref(null);
 const collapseButton = ref(null);
@@ -76,14 +84,11 @@ async function handleChange(value) {
         <div class="tags-demo__body" data-morph-height data-morph-grow="animate">
           <div id="tags-demo-flow" class="tags-demo__flow">
             <button
-              v-for="(tag, index) in tags"
+              v-for="tag in visibleTags"
               :key="tag.id"
               type="button"
               class="tags-demo__chip"
-              :class="{
-                'tags-demo__chip--on': isSelected(tag.id),
-                'tags-demo__chip--extra': index > 1,
-              }"
+              :class="{ 'tags-demo__chip--on': isSelected(tag.id) }"
               :aria-pressed="isSelected(tag.id)"
               @click="toggleTag(tag.id)"
             >
@@ -283,15 +288,9 @@ async function handleChange(value) {
   background: var(--kima-color-layer-3);
 }
 
-/* 收起态只留前两个标签；其余五个从排版里移除，高度宿主因此看到 1 行 → 多行。
- * 默认（无 data-morph-expanded 的 SSR / 首帧）也按收起态渲染，不闪 7 个标签。 */
-.tags-demo__chip--extra {
-  display: none;
-}
-
-.tags-demo__morph[data-morph-expanded="true"] .tags-demo__chip--extra {
-  display: inline-flex;
-}
+/* 收起态只留前两个标签（visibleTags）：其余五个不在 DOM 里，
+ * 高度宿主的 MutationObserver 因此能在同一帧把高度补间接上。
+ * 默认（expanded=false）的首帧也只渲染两个标签，不闪 7 个。 */
 
 @media (prefers-reduced-motion: reduce) {
   .tags-demo__chip:not([data-morph-when]),
