@@ -222,42 +222,49 @@ function enterCancelled(element) {
                     class="attach__row"
                     :data-file-id="file.id"
                   >
-                    <span class="attach__file-icon" aria-hidden="true">
-                      <KimaIcon :icon="File01Icon" :size="18" />
-                    </span>
-                    <span class="attach__file">
-                      <span class="attach__name" :title="file.name">{{ file.name }}</span>
-                      <span class="attach__size">{{ file.size }}</span>
-                    </span>
-                    <span class="attach__actions">
-                      <KimaButton
-                        variant="standard"
-                        icon-only
-                        class="attach__action"
-                        :label="`下载 ${file.name}`"
-                        @click="downloadFile(file)"
-                      >
-                        <KimaIcon :icon="Download01Icon" :size="18" />
-                      </KimaButton>
-                      <KimaButton
-                        variant="standard"
-                        icon-only
-                        class="attach__action"
-                        :label="`移除 ${file.name}`"
-                        @click="removeFile(file)"
-                      >
-                        <KimaIcon :icon="Cancel01Icon" :size="18" />
-                      </KimaButton>
-                    </span>
+                    <!-- 行外壳只负责高度与裁切；内容放在 48px 保底的内层里。
+                         退场时外壳高度收 0，内层内容因为不参与收缩，只会被下沿
+                         干净地裁掉，不会跟着外壳居中收缩而被上下同时切掉。 -->
+                    <div class="attach__row-inner">
+                      <span class="attach__file-icon" aria-hidden="true">
+                        <KimaIcon :icon="File01Icon" :size="18" />
+                      </span>
+                      <span class="attach__file">
+                        <span class="attach__name" :title="file.name">{{ file.name }}</span>
+                        <span class="attach__size">{{ file.size }}</span>
+                      </span>
+                      <span class="attach__actions">
+                        <KimaButton
+                          variant="standard"
+                          icon-only
+                          class="attach__action"
+                          :label="`下载 ${file.name}`"
+                          @click="downloadFile(file)"
+                        >
+                          <KimaIcon :icon="Download01Icon" :size="18" />
+                        </KimaButton>
+                        <KimaButton
+                          variant="standard"
+                          icon-only
+                          class="attach__action"
+                          :label="`移除 ${file.name}`"
+                          @click="removeFile(file)"
+                        >
+                          <KimaIcon :icon="Cancel01Icon" :size="18" />
+                        </KimaButton>
+                      </span>
+                    </div>
                   </li>
 
                   <!-- 空态也当列表项：和行一样有进/退场，删到 0 时是「行退 + 空态进」
                        的交叉过渡，而不是先塌成 0 再换一块内容。 -->
                   <li v-if="!files.length" key="empty" class="attach__empty" role="status">
-                    <span class="attach__empty-icon" aria-hidden="true">
-                      <KimaIcon :icon="File01Icon" :size="18" />
+                    <span class="attach__empty-inner">
+                      <span class="attach__empty-icon" aria-hidden="true">
+                        <KimaIcon :icon="File01Icon" :size="18" />
+                      </span>
+                      暂无附件
                     </span>
-                    暂无附件
                   </li>
                 </TransitionGroup>
               </div>
@@ -458,16 +465,23 @@ function enterCancelled(element) {
 }
 
 /* 每个附件行：图标、文件名 + 大小、下载/移除。
- * 行高由内容撑起；操作钮是 40×40，行自然落在 48 上下。 */
+ * 外壳只负责高度和裁切；内容在 .attach__row-inner 里保持 48px 保底，
+ * 退场时外壳高度收 0，内层被下沿裁掉，文字不会跟着收缩变形。 */
 .attach__row {
+  display: block;
+  box-sizing: border-box;
+  min-height: 48px;
+  border-radius: var(--kima-radius-lg);
+  background: var(--kima-color-layer-1);
+}
+
+.attach__row-inner {
   display: flex;
   align-items: center;
   gap: var(--kima-space-2);
   box-sizing: border-box;
   min-height: 48px;
   padding: var(--kima-space-1) var(--kima-space-1) var(--kima-space-1) var(--kima-space-2);
-  border-radius: var(--kima-radius-lg);
-  background: var(--kima-color-layer-1);
 }
 
 .attach__file-icon {
@@ -501,6 +515,7 @@ function enterCancelled(element) {
   color: var(--kima-color-on-surface);
   font-size: var(--kima-font-size-hint);
   line-height: var(--kima-line-height-hint);
+  white-space: nowrap;
 }
 
 .attach__actions {
@@ -510,12 +525,10 @@ function enterCancelled(element) {
   gap: var(--kima-space-1);
 }
 
-/* 空态：不是把整块拿掉，而是把列表换成这一行；高度由高度通道补到这里。 */
+/* 空态：不是把整块拿掉，而是把列表换成这一行；高度由高度通道补到这里。
+ * 和附件行同一套外壳/内层：外壳收高度，内层保持 64px，文字只被下沿裁掉。 */
 .attach__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--kima-space-2);
+  display: block;
   box-sizing: border-box;
   min-height: 64px;
   margin: 0;
@@ -525,6 +538,15 @@ function enterCancelled(element) {
   font-size: var(--kima-font-size-chrome);
   font-weight: var(--kima-font-weight-medium);
   line-height: var(--kima-line-height-compact);
+}
+
+.attach__empty-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kima-space-2);
+  box-sizing: border-box;
+  min-height: 64px;
 }
 
 .attach__empty-icon {
