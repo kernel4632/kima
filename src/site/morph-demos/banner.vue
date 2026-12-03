@@ -18,7 +18,6 @@ import { KimaButton, KimaIcon, KimaMorph } from "../../index.js";
 
 const TONES = {
   info: {
-    icon: InformationCircleIcon,
     lead: "更新已完成",
     tail: "，3 个文件有变动",
     body:
@@ -28,7 +27,6 @@ const TONES = {
     files: 3,
   },
   warning: {
-    icon: Alert02Icon,
     lead: "同步遇到冲突",
     tail: "，2 个文件需要确认",
     body:
@@ -50,7 +48,6 @@ const morph = ref(null);
 const detailsId = useId();
 
 const content = computed(() => TONES[tone.value]);
-const toneIcon = computed(() => content.value.icon);
 const reviewedText = computed(() => `已查看 · ${content.value.files} 个文件`);
 
 let closeTimer = 0;
@@ -115,6 +112,9 @@ function stopCloseClock() {
 }
 
 function onStageTransitionEnd(event) {
+  /* 重新显示时 stage 也从 0 长回 auto，同一个 height transitionend 会再来一次；
+   * 只有关闭通道可以把它当作「已收完」。 */
+  if (!closing.value) return;
   if (event.target !== stage.value || event.propertyName !== "height") return;
   finishClose();
 }
@@ -147,85 +147,107 @@ onBeforeUnmount(stopCloseClock);
     class="morph-demo morph-demo--banner"
     :class="[`morph-demo--${tone}`, { 'morph-demo--closing': closing }]"
   >
-    <div
-      v-if="!closed"
-      ref="stage"
-      class="banner-demo__stage"
-      :inert="closing"
-      @transitionend="onStageTransitionEnd"
-    >
-      <KimaMorph ref="morph" v-model:expanded="expanded" label="更新通知" class="banner-demo__morph">
-        <div class="banner">
-          <header class="banner__head" data-morph-part="head">
-            <span class="banner__glyph" aria-hidden="true">
-              <KimaIcon :icon="toneIcon" :size="18" />
-            </span>
+    <Transition name="banner-restore">
+      <div
+        v-if="!closed"
+        ref="stage"
+        class="banner-demo__stage"
+        :inert="closing"
+        @transitionend="onStageTransitionEnd"
+      >
+        <KimaMorph ref="morph" v-model:expanded="expanded" label="更新通知" class="banner-demo__morph">
+          <div class="banner">
+            <header class="banner__head" data-morph-part="head">
+              <span class="banner__glyph" aria-hidden="true">
+                <KimaIcon
+                  :icon="InformationCircleIcon"
+                  :size="18"
+                  class="banner__glyph-icon"
+                  :class="{ 'banner__glyph-icon--active': tone === 'info' }"
+                />
+                <KimaIcon
+                  :icon="Alert02Icon"
+                  :size="18"
+                  class="banner__glyph-icon"
+                  :class="{ 'banner__glyph-icon--active': tone === 'warning' }"
+                />
+              </span>
 
-            <p class="banner__summary">
-              <strong>{{ content.lead }}</strong><span>{{ content.tail }}</span>
-            </p>
+              <p class="banner__summary">
+                <strong>{{ content.lead }}</strong><span>{{ content.tail }}</span>
+              </p>
 
-            <div class="banner__controls">
-              <KimaButton
-                variant="text"
-                class="banner__toggle"
-                data-morph-toggle
-                :aria-controls="detailsId"
-              >
-                {{ expanded ? "收起" : "详情" }}
-                <template #trailing>
-                  <KimaIcon
-                    :icon="ArrowDown01Icon"
-                    :size="14"
-                    class="banner__chevron"
-                    :class="{ 'banner__chevron--open': expanded }"
-                    aria-hidden="true"
-                  />
-                </template>
-              </KimaButton>
-              <KimaButton
-                variant="standard"
-                class="banner__close"
-                icon-only
-                label="关闭通知"
-                @click="dismiss"
-              >
-                <KimaIcon :icon="Cancel01Icon" :size="18" aria-hidden="true" />
-              </KimaButton>
-            </div>
-          </header>
+              <div class="banner__controls">
+                <KimaButton
+                  variant="text"
+                  class="banner__toggle"
+                  data-morph-toggle
+                  :aria-controls="detailsId"
+                >
+                  {{ expanded ? "收起" : "详情" }}
+                  <template #trailing>
+                    <KimaIcon
+                      :icon="ArrowDown01Icon"
+                      :size="14"
+                      class="banner__chevron"
+                      :class="{ 'banner__chevron--open': expanded }"
+                      aria-hidden="true"
+                    />
+                  </template>
+                </KimaButton>
+                <KimaButton
+                  variant="standard"
+                  class="banner__close"
+                  icon-only
+                  label="关闭通知"
+                  @click="dismiss"
+                >
+                  <KimaIcon :icon="Cancel01Icon" :size="18" aria-hidden="true" />
+                </KimaButton>
+              </div>
+            </header>
 
-          <div
-            :id="detailsId"
-            class="banner__details"
-            data-morph-when="expanded"
-            data-morph-hidden="block"
-          >
-            <div class="banner__details-inner" data-morph-height data-morph-grow="animate">
-              <div class="banner__details-content">
-                <p class="banner__body">{{ content.body }}</p>
-                <p class="banner__meta" aria-live="polite">
-                  {{ reviewed ? reviewedText : content.time }}
-                </p>
-                <div class="banner__actions">
-                  <KimaButton variant="tonal" @click="markReviewed">
-                    <template #leading>
-                      <KimaIcon
-                        :icon="reviewed ? CheckmarkCircle02Icon : ArrowRight01Icon"
-                        :size="16"
-                        aria-hidden="true"
-                      />
-                    </template>
-                    {{ reviewed ? "已查看" : "查看变更" }}
-                  </KimaButton>
-                  <KimaButton variant="text" @click="dismiss">忽略</KimaButton>
+            <div
+              :id="detailsId"
+              class="banner__details"
+              data-morph-when="expanded"
+              data-morph-hidden="block"
+            >
+              <div class="banner__details-inner" data-morph-height data-morph-grow="animate">
+                <div class="banner__details-content">
+                  <p class="banner__body">{{ content.body }}</p>
+                  <p class="banner__meta" aria-live="polite">
+                    {{ reviewed ? reviewedText : content.time }}
+                  </p>
+                  <div class="banner__actions">
+                    <KimaButton variant="tonal" @click="markReviewed">
+                      <template #leading>
+                        <span class="banner__action-icon" aria-hidden="true">
+                          <KimaIcon
+                            :icon="ArrowRight01Icon"
+                            :size="16"
+                            class="banner__action-glyph"
+                            :class="{ 'banner__action-glyph--active': !reviewed }"
+                          />
+                          <KimaIcon
+                            :icon="CheckmarkCircle02Icon"
+                            :size="16"
+                            class="banner__action-glyph"
+                            :class="{ 'banner__action-glyph--active': reviewed }"
+                          />
+                        </span>
+                      </template>
+                      {{ reviewed ? "已查看" : "查看变更" }}
+                    </KimaButton>
+                    <KimaButton variant="text" @click="dismiss">忽略</KimaButton>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </KimaMorph>
-    </div>
+        </KimaMorph>
+      </div>
+    </Transition>
 
     <footer class="banner-demo__footer">
       <span class="banner-demo__legend">语义</span>
@@ -255,12 +277,14 @@ onBeforeUnmount(stopCloseClock);
         </KimaButton>
       </div>
 
-      <template v-if="closed">
-        <span class="banner-demo__status" role="status">通知已关闭</span>
-        <KimaButton variant="text" class="banner-demo__restore" @click="restore">
-          重新显示
-        </KimaButton>
-      </template>
+      <Transition name="banner-footer">
+        <div v-if="closed" class="banner-demo__closed">
+          <span class="banner-demo__status" role="status">通知已关闭</span>
+          <KimaButton variant="text" class="banner-demo__restore" @click="restore">
+            重新显示
+          </KimaButton>
+        </div>
+      </Transition>
     </footer>
   </div>
 </template>
@@ -313,6 +337,29 @@ onBeforeUnmount(stopCloseClock);
   pointer-events: none;
 }
 
+/* 重新显示：v-if 把 stage 插回来时，从 0 高和透明起跑；
+ * 离场仍走上面的 closing 通道，两段共用同一颗 morph 弹簧，方向相反、节奏一致。 */
+.banner-restore-enter-active {
+  overflow: clip;
+  transition:
+    height var(--kima-spring-spatial-m3-morph),
+    opacity var(--kima-duration-morph) var(--kima-curve-standard);
+}
+
+.banner-restore-enter-from {
+  height: 0;
+  opacity: 0;
+}
+
+/* 离场已经被 closing 通道收到 0 了，这里只负责别让 stage 在留场期间
+ * 因为根类被摘掉而按 height:auto 再弹回来；不加时长，收完即移除。 */
+.banner-restore-leave-active {
+  height: 0;
+  overflow: clip;
+  pointer-events: none;
+  transition: none;
+}
+
 .banner {
   box-sizing: border-box;
   padding: var(--kima-space-2) var(--kima-space-2) var(--kima-space-2)
@@ -346,6 +393,22 @@ onBeforeUnmount(stopCloseClock);
   transition:
     color var(--kima-duration-effects) var(--kima-curve-standard),
     background-color var(--kima-duration-effects) var(--kima-curve-standard);
+}
+
+/* 语气图标用两个节点叠在同一格交叉淡入：换 tone 时路径不会一帧跳成另一个形状，
+ * 和圆底的 color/background 过渡落在同一条时间线上。 */
+.banner__glyph-icon {
+  grid-area: 1 / 1;
+  opacity: 0;
+  scale: 0.88;
+  transition:
+    opacity var(--kima-duration-morph) var(--kima-curve-standard),
+    scale var(--kima-duration-morph) var(--kima-curve-standard);
+}
+
+.banner__glyph-icon--active {
+  opacity: 1;
+  scale: 1;
 }
 
 .banner__summary {
@@ -398,6 +461,21 @@ onBeforeUnmount(stopCloseClock);
   --kima-morph-hide-shift: 4px;
 }
 
+/* 内容层单独淡入：显隐块的 opacity 跟高度共用 close 弹簧，30% 帧已接近终点；
+ * 正文晚 70ms 起跑、150ms 到场，中间帧能看见文字还在到位。收起时高度在
+ * 120ms 内基本归零，内容用同一档时长退场，不会先空出一块。 */
+.banner__details-inner {
+  opacity: 0;
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.banner__details[data-morph-visible="true"] .banner__details-inner {
+  opacity: 1;
+  transition:
+    opacity var(--kima-morph-duration-content) var(--kima-curve-standard)
+      var(--kima-morph-delay-content);
+}
+
 .banner__details-content {
   padding-block: var(--kima-space-3) var(--kima-space-1);
   padding-inline: calc(30px + var(--kima-space-2)) var(--kima-space-1);
@@ -425,6 +503,24 @@ onBeforeUnmount(stopCloseClock);
   flex-wrap: wrap;
   gap: var(--kima-space-2);
   margin-block-start: var(--kima-space-3);
+}
+
+/* 「查看变更 ↔ 已查看」的图标也在同一格里交叉淡入，按钮文字仍是即时状态反馈。 */
+.banner__action-icon {
+  display: inline-grid;
+  inline-size: 16px;
+  block-size: 16px;
+  place-items: center;
+}
+
+.banner__action-glyph {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.banner__action-glyph--active {
+  opacity: 1;
 }
 
 .banner-demo__footer {
@@ -463,16 +559,48 @@ onBeforeUnmount(stopCloseClock);
   background: var(--kima-color-warning);
 }
 
+/* 关闭后的状态组也是 v-if 插入的：和 stage 一样给一段入/出场，
+ * 不再一帧出现／消失。整组右对齐，页脚里的其他控件位置不变。 */
+.banner-demo__closed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kima-space-1);
+  margin-inline-start: auto;
+}
+
+.banner-footer-enter-active,
+.banner-footer-leave-active {
+  transition:
+    opacity var(--kima-duration-base) var(--kima-curve-standard),
+    translate var(--kima-duration-base) var(--kima-curve-standard);
+}
+
+.banner-footer-enter-from,
+.banner-footer-leave-to {
+  opacity: 0;
+  translate: 0 4px;
+}
+
 .banner-demo__status {
   color: var(--kima-color-on-surface-tertiary);
   font-size: var(--kima-font-size-hint);
   line-height: var(--kima-line-height-hint);
-  margin-inline-start: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .banner-demo__stage {
     transition-duration: 0s !important;
+  }
+
+  .banner-restore-enter-active,
+  .banner-footer-enter-active,
+  .banner-footer-leave-active,
+  .banner__glyph-icon,
+  .banner__action-glyph,
+  .banner__details-inner {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 </style>

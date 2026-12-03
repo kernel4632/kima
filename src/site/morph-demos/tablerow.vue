@@ -204,6 +204,18 @@ const member = {
   box-sizing: border-box;
   padding: var(--kima-space-4);
   background: var(--kima-color-layer-1);
+  opacity: 0;
+  /* 内容层单独淡入：高度和显隐走 close 弹簧，30% 帧已接近终点；
+   * 文字晚 70ms 起跑、150ms 到场，中间帧能看见内容还在到位，而不是跟着高度一起弹满。
+   * 收起时高度在 120ms 内基本归零，内容用同一档时长退场，不会先空出一块。 */
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.tablerow[data-morph-expanded="true"] .tablerow__details-inner {
+  opacity: 1;
+  transition:
+    opacity var(--kima-morph-duration-content) var(--kima-curve-standard)
+      var(--kima-morph-delay-content);
 }
 
 .tablerow__facts {
@@ -235,7 +247,10 @@ const member = {
   }
 }
 
-/* 窄容器里两列键值会把邮箱这类长值硬折断，改单列让每一条都有整行宽度。 */
+/* 窄容器里两列键值会把邮箱这类长值硬折断，改单列让每一条都有整行宽度。
+ * 列数只在容器跨过 420px 时随宽度重排，不参与展开/收起：两态在同一宽度下
+ * 列数相同，所以形变途中不会触发这一跳。grid-template-columns 的轨道数
+ * 不是可插值属性；固定两列会让 190px 场地把邮箱折成三行，保留按宽度单列。 */
 @container (max-width: 420px) {
   .tablerow__facts {
     grid-template-columns: 1fr;
@@ -250,8 +265,10 @@ const member = {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tablerow__chevron {
-    transition-duration: 0s;
+  .tablerow__chevron,
+  .tablerow__details-inner {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 </style>

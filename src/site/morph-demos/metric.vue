@@ -269,6 +269,18 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
 
 .metric__detail-inner {
   padding-block-start: var(--kima-space-4);
+  opacity: 0;
+  /* 内容层单独淡入：显隐块的 opacity 跟高度共用 close 弹簧，30% 帧已接近终点；
+   * 趋势条、三项拆分和报表按钮晚 70ms 起跑、150ms 到场，中间帧能看见内容还在到位。
+   * 收起时高度在 120ms 内基本归零，内容用同一档时长退场，不会先空出一块。 */
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.metric__detail[data-morph-visible="true"] .metric__detail-inner {
+  opacity: 1;
+  transition:
+    opacity var(--kima-morph-duration-content) var(--kima-curve-standard)
+      var(--kima-morph-delay-content);
 }
 
 .metric__trend-head {
@@ -388,6 +400,8 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
   margin-block-start: var(--kima-space-4);
 }
 
+/* 状态行是 aria-live 的即时反馈：换字保持瞬时，不延迟确认；行高固定，
+ * 文字变长/变短不会推动右侧按钮。两态之间的数值本身没有变化。 */
 .metric__updated {
   min-inline-size: 0;
   color: var(--kima-color-on-surface-tertiary);
@@ -401,7 +415,8 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
 }
 
 /* 三列在 360px 级卡片里放不下「数值 + 占比」时，占比统一换到下一行，
- * 不出现有的换行、有的不换行的参差。 */
+ * 不出现有的换行、有的不换行的参差。这里的 display 切换由窗口宽度触发，
+ * 不属于展开/收起两态；两态之间三列轨道不变，内容走上面的整体淡入。 */
 @media (max-width: 420px) {
   .metric__split-value {
     display: block;
@@ -414,8 +429,10 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .metric__chevron {
-    transition-duration: 0s;
+  .metric__chevron,
+  .metric__detail-inner {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
   }
 }
 </style>
