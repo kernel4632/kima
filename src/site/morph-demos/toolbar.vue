@@ -6,6 +6,13 @@
     - 工具栏内衬、按钮高度、组间距一起变大，外壳高度连续长出来。
   两态宽高都来自内容与 token，没有写死的 px 端点；触发器自己带 data-morph-toggle，
   点击与 aria-expanded 由原语接管。
+
+  宽度通道的容量约束：两列网格的场地最窄 412px，宽松态自然宽必须留在里面。
+  5 个按钮全展开文字要 487px，超出后 max-width: 100% 会把外壳钉在场地宽
+  （实测 1280 视口 446px），标签被压窄、宽度 131ms 就停住，高度却还在长——
+  两个通道看起来不同速。所以「更多」是溢出菜单，恒用图标钮不占文字；
+  宽松态按钮内衬与工具组间距也不超过紧凑档，把自然宽收到 407px。
+  这样宽度不再撞上限，和高度跑完同一颗弹簧。
 -->
 <script setup>
 import { computed, ref } from "vue";
@@ -62,7 +69,10 @@ function runTool(tool) {
             <template #leading>
               <KimaIcon :icon="tool.icon" :size="20" />
             </template>
+            <!-- 溢出菜单不是格式开关，两态都保持图标钮：文字留着会超出场地宽，
+                 把外壳顶到 max-width 上限，宽度通道提前到终点。 -->
             <span
+              v-if="tool.value !== 'more'"
               class="morph-demo__label"
               data-morph-when="expanded"
               data-morph-hidden="inline"
@@ -143,7 +153,6 @@ function runTool(tool) {
   align-items: center;
   gap: var(--kima-space-1);
   min-width: 0;
-  transition: gap var(--kima-spring-spatial-m3-close);
 }
 
 .morph-demo__divider {
@@ -159,7 +168,8 @@ function runTool(tool) {
 
 /* 紧凑态：图标钮的方形几何由 icon-only 提供；
  * 这里只把宽度的决定权交回内容（aspect-ratio:auto），让文字展开时按钮跟着变宽。
- * min-height 40 → 44、gap 0 → 8、内衬 8 → 12 全部同钟同轨。 */
+ * min-height 40 → 44、gap 0 → 8 同钟同轨。
+ * 内衬保持 8：宽松态还要再加 4px 的话，五个按钮合起来会把自然宽顶出两列场地。 */
 .morph-demo__bar :deep(.kima-button.kima-button--icon-only) {
   aspect-ratio: auto;
   min-width: var(--kima-button-height-s);
@@ -168,7 +178,6 @@ function runTool(tool) {
   transition:
     min-height var(--kima-spring-spatial-m3-close),
     gap var(--kima-spring-spatial-m3-close),
-    padding-inline var(--kima-spring-spatial-m3-close),
     transform var(--kima-duration-spring) var(--kima-ease-spring),
     background-color 100ms var(--kima-curve-standard),
     color 100ms var(--kima-curve-standard);
@@ -195,15 +204,12 @@ function runTool(tool) {
   line-height: 1.4;
 }
 
-/* 宽松态：工具栏内衬、按钮高度、组间距一起放大；
- * 文字标签由 tokens 的显隐契约从 0 宽展开，按钮宽度自动跟随标签。 */
+/* 宽松态：工具栏内衬、按钮高度、按钮内间距一起放大；
+ * 文字标签由 tokens 的显隐契约从 0 宽展开，按钮宽度自动跟随标签。
+ * 工具组间距不放大：图标本就成组，再加宽只会把外壳推出场地。 */
 .morph-demo__morph[data-morph-expanded="true"] .morph-demo__bar {
   gap: var(--kima-space-2);
   padding: var(--kima-space-2);
-}
-
-.morph-demo__morph[data-morph-expanded="true"] .morph-demo__tools {
-  gap: var(--kima-space-2);
 }
 
 .morph-demo__morph[data-morph-expanded="true"] .morph-demo__divider {
@@ -213,7 +219,6 @@ function runTool(tool) {
 
 .morph-demo__morph[data-morph-expanded="true"] .morph-demo__bar :deep(.kima-button.kima-button--icon-only) {
   min-height: var(--kima-button-height-m);
-  padding-inline: var(--kima-space-3);
   gap: var(--kima-space-2);
 }
 
@@ -223,7 +228,6 @@ function runTool(tool) {
 
 @media (prefers-reduced-motion: reduce) {
   .morph-demo__bar,
-  .morph-demo__tools,
   .morph-demo__divider,
   .morph-demo__bar :deep(.kima-button),
   .morph-demo__bar :deep(.morph-demo__chevron) {
