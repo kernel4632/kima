@@ -187,10 +187,32 @@ function runTool(tool) {
   transition: rotate var(--kima-spring-spatial-m3-close);
 }
 
-.morph-demo__label {
+.morph-demo--toolbar .morph-demo__label {
   font-size: var(--kima-font-size-label-medium);
   font-weight: var(--kima-font-weight-medium);
   line-height: 1;
+  /* 内容层交接：宽度/位移仍走显隐契约的形变弹簧，透明度单独提前收尾。
+   * 收起时先让字淡出、再让宽度收拢——宽度前段收得很快，若透明度慢慢退，
+   * 文字会先被裁成半截字；decelerate 前段掉得快，字在切到一半前就没了。
+   * 展开时等宽度张开后再淡入。与 steps 演示共用「先退后进」的交接规则。
+   * 选择器带上演示根类：token 契约是 0,2,0，这里必须稳定压过它，不能靠样式顺序。 */
+  transition:
+    opacity var(--kima-duration-fast) var(--kima-curve-decelerate),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
+}
+
+.morph-demo--toolbar .morph-demo__label[data-morph-visible="true"] {
+  transition:
+    opacity var(--kima-duration-base) var(--kima-curve-decelerate) var(--kima-duration-fast),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
 }
 
 .morph-demo__status {

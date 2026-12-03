@@ -1,17 +1,21 @@
 <!--
 形变演示：标签组 折叠 ↔ 展开全部。
-收起态只留前 2 个标签 +「+5」计数钮，一行；展开后 7 个标签换行铺开，计数钮淡出、右上角「收起」淡入。
+收起态只留前 2 个标签 +「+5」计数钮，一行；展开后 7 个标签换行铺开，计数钮退场、右上角「收起」淡入。
 主角是高度通道：标签换行把内容从 1 行撑到多行，<kima-morph> 的高度宿主逐帧补间，
 中间帧靠 overflow: clip 把新行逐段放出来——不是一帧跳到位。
 折叠掉的 5 个标签必须真正进出 DOM：MutationObserver 在改动后的微任务里就能把高度
 钉在旧帧上，早于这次绘制。若只切 display:none，布局在同一帧先塌掉，高度补间
 要等下一帧测量才开始，中间会露出一帧最终高度（Issue：收起首帧一帧塌到底）。
+结构增删之外还要补内容层：新标签淡入、旧标签先冻结原位再淡出（TransitionGroup），
+否则高度在补间、标签却整块瞬间出现/消失，两个通道看起来不同步。
 两态差异只写在本文件的 scoped CSS 与 data-morph-* 契约里，原语不掺业务语义。
 -->
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { KimaIcon, KimaMorph } from "../../index.js";
+import { freezeLeaveLayout, prefersReducedMotion, restoreLeaveLayout } from "../../utils/motion.js";
+import { springTiming } from "../../utils/morph.js";
 
 const tags = [
   { id: "design", label: "设计系统" },
@@ -34,6 +38,27 @@ const visibleTags = computed(() => (expanded.value ? tags : tags.slice(0, 2)));
 
 const moreButton = ref(null);
 const collapseButton = ref(null);
+const flow = ref(null);
+
+function flowElement() {
+  const value = flow.value;
+  return value?.nodeType === 1 ? value : value?.$el?.nodeType === 1 ? value.$el : null;
+}
+
+/* 批量退场的关键：5 个标签是同一轮更新里一起拿掉的，
+ * beforeLeave 逐个触发时，前面已经冻结的标签会让后面的位置重新排版；
+ * 那时再量 rect 会把 5 个幽灵全叠到第一行。flush: "pre" 在 DOM 改动前
+ * 一次性记住所有子项的视觉位置，冻结时按元素取原坐标。 */
+let chipRects = new Map();
+watch(
+  expanded,
+  () => {
+    const element = flowElement();
+    if (!element) return;
+    chipRects = new Map([...element.children].map((node) => [node, node.getBoundingClientRect()]));
+  },
+  { flush: "pre" },
+);
 
 function toggleTag(id) {
   const index = selected.value.indexOf(id);
@@ -51,6 +76,62 @@ async function handleChange(value) {
   await nextTick();
   if (value) collapseButton.value?.focus({ preventScroll: true });
   else moreButton.value?.focus({ preventScroll: true });
+}
+
+/* 收起/展开的标签要走两条同时发生的通道：
+ *   - 结构增删（MutationObserver 钉高度帧，早于绘制）；
+ *   - 内容层淡入淡出（这里）。
+ * 退场标签必须先冻结在原坐标并脱离排版，列表自然高才能在同一微任务里变成新值；
+ * 随后旧标签在原地淡出，被高度宿主的 overflow: clip 逐帧裁掉。
+ * 不冻结的话，退场标签会继续占着排版，高度补间要等淡出结束才开始（晚一段）。
+ * 进场只淡入：尺寸由排版立刻定稿，高度仍由原语补间，内容不抢同一条高度通道。 */
+const enterAnimations = new WeakMap();
+const leaveAnimations = new WeakMap();
+
+function fadeChip(element, keyframes, store, done) {
+  if (prefersReducedMotion(element) || !element.animate) {
+    done();
+    return;
+  }
+  const timing = springTiming(element);
+  const animation = element.animate(keyframes, {
+    duration: timing.duration,
+    easing: timing.easing,
+    fill: "both",
+  });
+  store.set(element, animation);
+  animation.finished
+    .then(() => {
+      if (store.get(element) !== animation) return;
+      store.delete(element);
+      animation.cancel();
+      done();
+    })
+    .catch(() => {});
+}
+
+function beforeChipLeave(element) {
+  freezeLeaveLayout(element, chipRects.get(element));
+}
+
+function leaveChip(element, done) {
+  fadeChip(element, [{ opacity: 1 }, { opacity: 0 }], leaveAnimations, done);
+}
+
+function cancelChipLeave(element) {
+  leaveAnimations.get(element)?.cancel();
+  leaveAnimations.delete(element);
+  /* 同一个 key 在退场结束前回来：放回排版，不能留绝对定位残影。 */
+  restoreLeaveLayout(element);
+}
+
+function enterChip(element, done) {
+  fadeChip(element, [{ opacity: 0 }, { opacity: 1 }], enterAnimations, done);
+}
+
+function cancelChipEnter(element) {
+  enterAnimations.get(element)?.cancel();
+  enterAnimations.delete(element);
 }
 </script>
 
@@ -82,7 +163,20 @@ async function handleChange(value) {
         </div>
 
         <div class="tags-demo__body" data-morph-height data-morph-grow="animate">
-          <div id="tags-demo-flow" class="tags-demo__flow">
+          <TransitionGroup
+            id="tags-demo-flow"
+            ref="flow"
+            tag="div"
+            name="tags-chip"
+            :css="false"
+            class="tags-demo__flow"
+            @before-leave="beforeChipLeave"
+            @leave="leaveChip"
+            @leave-cancelled="cancelChipLeave"
+            @before-enter="restoreLeaveLayout"
+            @enter="enterChip"
+            @enter-cancelled="cancelChipEnter"
+          >
             <button
               v-for="tag in visibleTags"
               :key="tag.id"
@@ -95,16 +189,16 @@ async function handleChange(value) {
               {{ tag.label }}
             </button>
             <button
+              v-if="!expanded"
+              key="more"
               ref="moreButton"
               type="button"
               class="tags-demo__chip tags-demo__chip--more"
-              data-morph-when="collapsed"
-              data-morph-hidden="fade"
               data-morph-toggle
               aria-controls="tags-demo-flow"
               :aria-label="`展开另外 ${tags.length - 2} 个标签`"
             >+{{ tags.length - 2 }}</button>
-          </div>
+          </TransitionGroup>
         </div>
       </div>
     </KimaMorph>
@@ -167,9 +261,10 @@ async function handleChange(value) {
   white-space: nowrap;
 }
 
-/* 计数钮与收起钮都走显隐通道的 fade：只淡出，不参与换行重排。
- * 注意别在这两个元素上写 transition——会覆盖 tokens 里 [data-morph-when] 的显隐轨道。 */
-.tags-demo__collapse {
+/* 收起钮走显隐通道的 fade：只淡出，不参与换行重排。
+ * transition 在这里重述一遍显隐轨道，只为把 hover 的底色/字色也放进同一份列表；
+ * 显隐本身仍由 tokens 的 [data-morph-when] 契约定义，不另起一套时长。 */
+.morph-demo--tags .tags-demo__collapse {
   display: inline-flex;
   align-items: center;
   gap: var(--kima-space-1);
@@ -185,6 +280,15 @@ async function handleChange(value) {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    opacity var(--kima-morph-visibility-spring),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring),
+    background-color var(--kima-duration-fast) var(--kima-curve-standard),
+    color var(--kima-duration-fast) var(--kima-curve-standard);
   --kima-morph-hide-shift: -2px;
 }
 
@@ -206,6 +310,8 @@ async function handleChange(value) {
 }
 
 .tags-demo__flow {
+  /* 退场标签会按原坐标冻结成绝对定位幽灵，flow 是它们的包含块。 */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--kima-space-1-5);
@@ -243,9 +349,9 @@ async function handleChange(value) {
   content: "";
 }
 
-/* 计数钮是 [data-morph-when] 成员，transition 交给显隐契约；
- * 其余标签自己用短过渡，别把契约轨道覆盖掉。 */
-.tags-demo__chip:not([data-morph-when]) {
+/* 所有标签（含计数钮）共用短过渡；进/退场的透明度由上面的 TransitionGroup
+ * 钩子驱动，CSS transition 只负责颜色与按压缩放，两者不抢 opacity。 */
+.tags-demo__chip {
   transition:
     background-color var(--kima-duration-fast) var(--kima-curve-standard),
     color var(--kima-duration-fast) var(--kima-curve-standard),
@@ -276,12 +382,12 @@ async function handleChange(value) {
   outline-offset: var(--kima-focus-ring-offset);
 }
 
-/* 计数钮：中性洗底 + 次要字，和可选标签区分开。 */
+/* 计数钮：中性洗底 + 次要字，和可选标签区分开。
+ * 它只在收起态存在（v-if），进/退场走 TransitionGroup，不再占展开态的排版。 */
 .tags-demo__chip--more {
   color: var(--kima-color-on-surface-variant);
   background: var(--kima-color-layer-2);
   font-variant-numeric: tabular-nums;
-  --kima-morph-hide-shift: 2px;
 }
 
 .tags-demo__chip--more:hover {
@@ -293,7 +399,7 @@ async function handleChange(value) {
  * 默认（expanded=false）的首帧也只渲染两个标签，不闪 7 个。 */
 
 @media (prefers-reduced-motion: reduce) {
-  .tags-demo__chip:not([data-morph-when]),
+  .tags-demo__chip,
   .tags-demo__collapse {
     transition: none;
   }

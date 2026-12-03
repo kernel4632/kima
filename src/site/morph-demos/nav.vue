@@ -18,6 +18,7 @@ import {
   Settings01Icon,
 } from "@hugeicons/core-free-icons";
 import { KimaIcon, KimaMorph } from "../../index.js";
+import { presenceTransition } from "../../utils/motion.js";
 
 const items = [
   { id: "home", label: "首页", icon: Home01Icon },
@@ -87,7 +88,11 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
 
     <section class="morph-demo__view" aria-live="polite">
       <span class="morph-demo__eyebrow">当前页面</span>
-      <h3 class="morph-demo__title">{{ activeItem.label }}</h3>
+      <h3 class="morph-demo__title">
+        <Transition name="morph-title" v-bind="presenceTransition">
+          <span :key="activeItem.id" class="morph-demo__title-text">{{ activeItem.label }}</span>
+        </Transition>
+      </h3>
       <p class="morph-demo__copy">
         点击导航项切换当前页；底部按钮把图标栏展开成完整标签。
         宽度与标签淡入由同一颗弹簧驱动，逐帧连续。
@@ -222,14 +227,36 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
 }
 
 /* 标签：宽度由行内剩余空间分配，不反向撑宽外壳。
- * data-morph-hidden="fade" 只动 opacity；收起时 flex 收缩到 0 并被裁掉。 */
-.morph-demo__label {
+ * data-morph-hidden="fade" 只动 opacity；收起时 flex 收缩到 0 并被裁掉。
+ * 但透明度不能和宽度跑同一颗弹簧：宽度在前 30% 就收得只剩一条缝，
+ * 字还接近全不透明，会在收起途中露出被裁掉一半的字形。
+ * 所以透明度提前收尾（收起 fast + decelerate 前段掉得快；展开等宽度张开后再淡入），
+ * 宽度/位移继续走 --kima-morph-spring。
+ * 选择器带上演示根类：token 契约是 0,2,0，这里必须稳定压过它，不能靠样式顺序。 */
+.morph-demo--nav .morph-demo__label {
   flex: 1 1 auto;
   min-width: 0;
   margin-inline-start: 0;
   overflow: clip;
   white-space: nowrap;
   text-overflow: clip;
+  transition:
+    opacity var(--kima-duration-fast) var(--kima-curve-decelerate),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
+}
+
+.morph-demo--nav .morph-demo__label[data-morph-visible="true"] {
+  transition:
+    opacity var(--kima-duration-base) var(--kima-curve-decelerate) var(--kima-duration-fast),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
 }
 
 /* 展开态给图标与文字之间让出间距；收起时归零，不占 64px 的任何宽度。 */
@@ -272,11 +299,36 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
 }
 
 .morph-demo__title {
+  position: relative;
   margin: 0;
   font-size: var(--kima-font-size-title-medium);
   font-weight: var(--kima-font-weight-semi-bold);
   line-height: var(--kima-line-height-tight);
   letter-spacing: var(--kima-letter-spacing-tight);
+}
+
+/* 当前页标题是点导航项后换的内容：新标题占位、旧标题脱流交叉淡出，
+ * 不在排版里叠出第二行。退场的一侧还会被 presenceTransition 挂上 inert/aria-hidden。 */
+.morph-demo__title-text {
+  display: block;
+  white-space: nowrap;
+}
+
+.morph-title-enter-active,
+.morph-title-leave-active {
+  transition: opacity var(--kima-duration-fast) var(--kima-curve-standard);
+}
+
+.morph-title-enter-from,
+.morph-title-leave-to {
+  opacity: 0;
+}
+
+.morph-title-leave-active {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: none;
 }
 
 .morph-demo__copy {
@@ -310,7 +362,9 @@ const activeItem = computed(() => items.find((item) => item.id === active.value)
 
 @media (prefers-reduced-motion: reduce) {
   .morph-demo--nav .morph-demo__rail,
-  .morph-demo__chevron {
+  .morph-demo__chevron,
+  .morph-title-enter-active,
+  .morph-title-leave-active {
     transition-duration: 0s !important;
   }
 }
