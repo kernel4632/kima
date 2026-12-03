@@ -168,7 +168,8 @@ const member = {
   background: var(--kima-color-fg-success);
 }
 
-/* 箭头是同一个节点：只转 90°，不换图标。弹簧和详情区高度同一条，观看时是一段动作。 */
+/* 箭头是同一个节点：只转 90°，不换图标。弹簧和详情区高度共用同一条链：
+   宿主覆盖 --kima-morph-spring 时箭头跟着换挡，退回显隐契约默认的 close 弹簧。 */
 .tablerow__chevron {
   display: grid;
   flex: none;
@@ -179,7 +180,7 @@ const member = {
   rotate: 0deg;
   place-items: center;
   transition:
-    rotate var(--kima-spring-spatial-m3-close),
+    rotate var(--kima-morph-spring, var(--kima-spring-spatial-m3-close)),
     color var(--kima-duration-effects) var(--kima-curve-standard);
 }
 
