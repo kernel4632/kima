@@ -66,6 +66,7 @@ export const componentTiers = {
     "tree",
   ],
   extras: [
+    "morph",
     "morph-composer",
   ],
   experimental: [],

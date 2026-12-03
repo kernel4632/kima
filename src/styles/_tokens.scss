@@ -937,3 +937,78 @@ $kima-bounce-popup: ".kima-menu__popup, .kima-select__popup, .kima-split-button_
     transition-delay: 0ms !important;
   }
 }
+
+/* ====================================================================
+ * 形变原语显隐契约（<kima-morph> / utils/morph.js 共用）
+ * --------------------------------------------------------------------
+ * 只声明「收起态长什么样 + 哪些属性参与过渡」，展开态交还宿主 CSS。
+ * 为什么放在 tokens：插槽内容是宿主 light DOM，scoped 样式带 data-v 属性
+ * 命中不到；tokens 是全库唯一不做 scoped 后缀的原样输出文件。
+ * 全部规则挂在 [data-kima-morph] 作用域下，不污染宿主页面其他元素。
+ *
+ * data-morph-hidden 取值（收起时收敛哪个轴）：
+ *   inline  行内轴收敛（按钮/文字：宽度 → 0 + margin/padding 归零）
+ *   block   块轴收敛（整行内容：高度 → 0）
+ *   fade    只淡出，占位保留（图标位这类固定尺寸件）
+ * 0 ↔ auto 的插值由 interpolate-size 接管（tokens 顶部已全局开启）；
+ * 不支持的老浏览器整条退化瞬变，布局语义不变。
+ * 显隐只走 CSS：JS 只写 data-morph-visible / --kima-morph-visible，
+ * 不逐帧改样式，也不负责重建节点。
+ * ==================================================================== */
+[data-kima-morph] [data-morph-when] {
+  --kima-morph-visibility-spring: var(--kima-morph-spring, var(--kima-spring-spatial-m3-close));
+  /* 显隐通道要 0 ↔ auto 插值；原语不能假设宿主类名以 kima- 开头，
+   * 这里在作用域内自己开一次，宿主不需要额外声明。 */
+  interpolate-size: allow-keywords;
+  transition:
+    opacity var(--kima-morph-visibility-spring),
+    width var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
+}
+
+[data-kima-morph] [data-morph-when][data-morph-visible="false"] {
+  opacity: 0;
+  pointer-events: none;
+  /* 位移通道：宿主用 --kima-morph-hide-shift 声明收起态要偏移多少，
+   * 展开时归零，内容「滑进来」而不是原地变长。默认 0 = 只做宽高。 */
+  translate: 0 var(--kima-morph-hide-shift, 0);
+}
+
+[data-kima-morph] [data-morph-when][data-morph-visible="false"][data-morph-hidden="inline"] {
+  width: 0;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  overflow: clip;
+}
+
+/* 行内轴收敛：可见目标用 max-content（Chrome 实测 width:auto 不插值，
+ * max-content 逐帧插值），并常驻单行，宽度过渡中不会先折行。
+ * display: inline-block 是 width 生效的前提；作为 flex 子项会自动块化，不改宿主意图。 */
+[data-kima-morph] [data-morph-when][data-morph-hidden="inline"] {
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  overflow: clip;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+[data-kima-morph] [data-morph-when][data-morph-visible="false"][data-morph-hidden="block"] {
+  height: 0;
+  min-height: 0;
+  margin-block: 0;
+  padding-block: 0;
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kima-morph] [data-morph-when] {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+

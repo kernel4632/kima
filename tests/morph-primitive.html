@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KIMA morph 原语回归页</title>
+    <style>
+      body {
+        margin: 24px;
+        font-family: system-ui, sans-serif;
+        background: var(--kima-color-surface);
+        color: var(--kima-color-on-surface);
+      }
+      #stage { display: grid; gap: 24px; width: 720px; max-width: 100%; }
+      .case { display: grid; gap: 8px; min-width: 0; }
+      .case h2 { margin: 0; font-size: 13px; color: var(--kima-color-on-surface-variant); }
+
+      /* 场景 1：工具栏紧凑 / 宽松。 */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 4px;
+        border-radius: 16px;
+        background: var(--kima-color-layer-2);
+        transition: min-height var(--kima-spring-spatial-m3-close);
+      }
+      .toolbar button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-sizing: border-box;
+        min-width: 40px;
+        height: 40px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 999px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .toolbar button span { display: inline-block; }
+      .morph-toolbar[data-morph-expanded="true"] .toolbar { min-height: 56px; gap: 8px; }
+      .morph-toolbar[data-morph-expanded="true"] .toolbar button { padding-inline: 12px; }
+
+      /* 场景 2：卡片摘要 / 详情。 */
+      .card {
+        position: relative;
+        display: grid;
+        gap: 8px;
+        max-width: 420px;
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--kima-color-layer-1);
+      }
+      .card__head { display: flex; align-items: center; min-height: 32px; padding-inline-end: 44px; }
+      /* 位移通道：同一个按钮，收起贴右上，展开滑到右下。 */
+      .card__toggle {
+        position: absolute;
+        inset-inline-end: 16px;
+        inset-block-start: 16px;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        color: inherit;
+        background: var(--kima-color-layer-3);
+        cursor: pointer;
+        transition: inset-block-start var(--kima-spring-spatial-m3-close), rotate var(--kima-spring-spatial-m3-close);
+      }
+      .morph-card[data-morph-expanded="true"] .card__toggle {
+        inset-block-start: calc(100% - 16px - 32px);
+        rotate: 180deg;
+      }
+      .card__body { overflow: clip; }
+      .card__body p {
+        margin: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--kima-color-on-surface-variant);
+        overflow: clip;
+      }
+      .morph-card[data-morph-expanded="true"] .card__body p {
+        display: block;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+      }
+      .card__foot { overflow: clip; font-size: 12px; color: var(--kima-color-on-surface-variant); }
+
+      /* 场景 3：搜索框 → 筛选面板。 */
+      .search {
+        display: grid;
+        gap: 0;
+        box-sizing: border-box;
+        width: 320px;
+        max-width: 100%;
+        padding: 8px;
+        border: 1px solid var(--kima-color-input-border);
+        border-radius: 999px;
+        background: var(--kima-color-layer-2);
+        transition:
+          width var(--kima-spring-spatial-m3-close),
+          border-radius var(--kima-spring-spatial-m3-close),
+          gap var(--kima-spring-spatial-m3-close);
+      }
+      .search__row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .search__glyph { display: grid; width: 20px; height: 20px; place-items: center; flex: none; }
+      .search__input {
+        flex: 1;
+        min-width: 0;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 13px;
+      }
+      .search__toggle {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        color: inherit;
+        background: var(--kima-color-layer-3);
+        cursor: pointer;
+      }
+      .search__filters { overflow: clip; }
+      .search__filters span { display: flex; gap: 6px; padding-top: 8px; }
+      .search__chip {
+        min-height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--kima-color-outline-variant);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--kima-color-on-surface-variant);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .morph-search[data-morph-expanded="true"] .search { width: 100%; border-radius: 16px; gap: 8px; }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <section class="case">
+        <h2>工具栏（受控）</h2>
+        <div id="toolbar"></div>
+      </section>
+      <section class="case">
+        <h2>卡片（受控）</h2>
+        <div id="card"></div>
+      </section>
+      <section class="case">
+        <h2>搜索（受控）</h2>
+        <div id="search"></div>
+      </section>
+      <section class="case">
+        <h2>非受控（auto 回调）</h2>
+        <div id="auto"></div>
+      </section>
+      <section class="case">
+        <h2>自定义元素</h2>
+        <kima-morph id="ce" class="morph-toolbar" label="自定义元素工具栏">
+          <div class="toolbar" data-morph-part="bar">
+            <button type="button" data-morph-toggle aria-label="切换">切换</button>
+            <span data-morph-when="expanded" data-morph-hidden="inline">文字</span>
+          </div>
+        </kima-morph>
+      </section>
+    </main>
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import { createApp, defineCustomElement, h, nextTick, ref } from "vue";
+      import Morph from "../src/components/containment/morph.ce.vue";
+
+      const toolbarOpen = ref(false);
+      const cardOpen = ref(false);
+      const searchOpen = ref(false);
+      const autoDraft = ref("");
+
+      const toolbarButton = (label, icon) =>
+        h("button", { type: "button", "aria-label": label, "data-test-tool": label }, [
+          h("span", { class: "icon", "aria-hidden": "true" }, icon),
+          h("span", { "data-morph-when": "expanded", "data-morph-hidden": "inline" }, label),
+        ]);
+
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              {
+                id: "toolbar-morph",
+                class: "morph-toolbar",
+                expanded: toolbarOpen.value,
+                label: "工具栏",
+                // 受控：父级不采纳请求，只记录；视觉永远跟随 prop。
+                "onUpdate:expanded": (value) => { window.harness?.toolbarRequests.push(value); },
+              },
+              {
+                default: () =>
+                  h("div", { class: "toolbar", "data-morph-part": "bar" }, [
+                    toolbarButton("加粗", "B"),
+                    toolbarButton("斜体", "I"),
+                    toolbarButton("下划线", "U"),
+                    h("button", { type: "button", "data-morph-toggle": "", "aria-label": "切换工具栏" }, toolbarOpen.value ? "−" : "+"),
+                  ]),
+              },
+            );
+        },
+      }).mount("#toolbar");
+
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              {
+                id: "card-morph",
+                class: "morph-card",
+                expanded: cardOpen.value,
+                label: "卡片",
+                "onUpdate:expanded": (value) => { cardOpen.value = value; },
+              },
+              {
+                default: () =>
+                  h("div", { class: "card" }, [
+                    h("div", { class: "card__head", "data-morph-part": "head" }, [
+                      h("strong", null, "摘要标题"),
+                      h("button", { type: "button", class: "card__toggle", "data-morph-toggle": "", "aria-label": "展开" }, "⌄"),
+                    ]),
+                    h("div", { class: "card__body", "data-morph-height": "", "data-morph-grow": "animate" }, [
+                      h("p", null, "正文内容：展开时高度补间，收起时同样补间；节点全程是同一段 DOM。" +
+                        "第二种布局只声明差异，不要写死两态宽高。" +
+                        "这段文字故意写长，让摘要态与详情态之间有明显的高度差可供逐帧采样。" +
+                        "原语只负责测量与写变量，中间帧由浏览器驱动。" +
+                        "同一个节点从头到尾没有移动，输入焦点与选区因此不会中断。" +
+                        "最后一行用来确认展开后没有残留裁切。"),
+                    ]),
+                    h("div", { class: "card__foot", "data-morph-part": "foot", "data-morph-when": "expanded", "data-morph-hidden": "block" }, [
+                      h("span", null, "页脚 · 展开态才出现"),
+                    ]),
+                  ]),
+              },
+            );
+        },
+      }).mount("#card");
+
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              {
+                id: "search-morph",
+                class: "morph-search",
+                expanded: searchOpen.value,
+                label: "搜索",
+                "onUpdate:expanded": (value) => { searchOpen.value = value; },
+              },
+              {
+                default: () =>
+                  h("div", { class: "search", "data-morph-part": "panel" }, [
+                    h("div", { class: "search__row" }, [
+                      h("span", { class: "search__glyph", "data-morph-part": "glyph", "aria-hidden": "true" }, "🔍"),
+                      h("input", { class: "search__input", type: "search", "aria-label": "搜索组件", "data-morph-part": "input", "data-morph-anchor": "" }),
+                      h("button", { type: "button", class: "search__toggle", "data-morph-toggle": "", "aria-label": "切换筛选" }, "⌄"),
+                    ]),
+                    h("div", { class: "search__filters", "data-morph-when": "expanded", "data-morph-hidden": "block" }, [
+                      h("span", null, ["全部", "组件", "文档"].map((label) => h("button", { type: "button", class: "search__chip" }, label))),
+                    ]),
+                  ]),
+              },
+            );
+        },
+      }).mount("#search");
+
+      const autoMorphRef = ref(null);
+      createApp({
+        setup() {
+          return () =>
+            h(
+              Morph,
+              {
+                id: "auto-morph",
+                ref: autoMorphRef,
+                class: "morph-auto",
+                label: "自动形变",
+                auto: () => (autoDraft.value.length > 6 ? true : autoDraft.value.length === 0 ? false : null),
+              },
+              {
+                default: () =>
+                  h("div", { class: "card" }, [
+                    h("div", { class: "card__head", "data-morph-part": "head" }, [
+                      h("input", {
+                        class: "search__input",
+                        value: autoDraft.value,
+                        "aria-label": "自动输入",
+                        onInput: (event) => {
+                          autoDraft.value = event.target.value;
+                          window.harness.measureAuto();
+                        },
+                      }),
+                      h("button", { type: "button", class: "card__toggle", "data-morph-toggle": "", "aria-label": "切换" }, "+"),
+                    ]),
+                    h("div", { class: "card__foot", "data-morph-when": "expanded", "data-morph-hidden": "block" }, [
+                      h("span", null, "超过 6 个字符自动展开，清空自动收起。"),
+                    ]),
+                  ]),
+              },
+            );
+        },
+      }).mount("#auto");
+
+      if (!customElements.get("kima-morph")) {
+        customElements.define("kima-morph", defineCustomElement(Morph, { shadowRoot: false }));
+      }
+
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      const nextFrames = async (count = 2) => {
+        for (let index = 0; index < count; index += 1) await frame();
+      };
+
+      const roots = {
+        toolbar: () => document.querySelector("#toolbar .kima-morph"),
+        card: () => document.querySelector("#card .kima-morph"),
+        search: () => document.querySelector("#search .kima-morph"),
+        auto: () => document.querySelector("#auto .kima-morph"),
+        ce: () => document.getElementById("ce"),
+      };
+
+      let autoMorph = null;
+
+      function read(id) {
+        const root = roots[id]();
+        const box = (element) => {
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return {
+            top: +rect.top.toFixed(2),
+            left: +rect.left.toFixed(2),
+            width: +rect.width.toFixed(2),
+            height: +rect.height.toFixed(2),
+          };
+        };
+        const when = root.querySelector("[data-morph-when]");
+        const part = root.querySelector("[data-morph-part]");
+        return {
+          expanded: root.getAttribute("data-morph-expanded") === "true",
+          ready: root.hasAttribute("data-morph-ready"),
+          root: box(root),
+          part: box(part),
+          when: box(when),
+          whenVisible: when?.getAttribute("data-morph-visible"),
+          whenInert: when?.hasAttribute("inert") ?? null,
+          whenWidth: when ? getComputedStyle(when).width : null,
+          whenOpacity: when ? getComputedStyle(when).opacity : null,
+        };
+      }
+
+      async function sample(id, { from = false, reverseAt = 0, duration = 520 } = {}) {
+        const setters = {
+          toolbar: (value) => { toolbarOpen.value = value; return nextTick(); },
+          card: (value) => { cardOpen.value = value; return nextTick(); },
+          search: (value) => { searchOpen.value = value; return nextTick(); },
+        };
+        await setters[id](from);
+        await nextFrames(2);
+        await new Promise((resolve) => setTimeout(resolve, 360));
+        await nextFrames(1);
+        const start = performance.now();
+        let reversed = false;
+        const frames = [];
+        await setters[id](!from);
+        await new Promise((resolve) => {
+          function tick(now) {
+            const elapsed = now - start;
+            frames.push({ t: +elapsed.toFixed(1), ...read(id) });
+            if (reverseAt && !reversed && elapsed >= reverseAt) {
+              reversed = true;
+              setters[id](from);
+            }
+            if (elapsed < duration) requestAnimationFrame(tick);
+            else resolve();
+          }
+          requestAnimationFrame(tick);
+        });
+        return frames;
+      }
+
+      window.harness = {
+        read,
+        sample,
+        toolbarRequests: [],
+        setToolbar(value) { toolbarOpen.value = value; return nextTick(); },
+        setCard(value) { cardOpen.value = value; return nextTick(); },
+        setSearch(value) { searchOpen.value = value; return nextTick(); },
+        measureAuto() { autoMorphRef.value?.measure?.(); },
+        autoDraft,
+        async setAutoText(value) {
+          autoDraft.value = value;
+          await nextTick();
+          autoMorphRef.value?.measure?.();
+          await nextFrames(2);
+          return read("auto");
+        },
+        async settleAuto(value) {
+          autoDraft.value = value;
+          await nextTick();
+          autoMorphRef.value?.measure?.();
+          await new Promise((resolve) => setTimeout(resolve, 420));
+          return read("auto");
+        },
+        readCe() {
+          const root = roots.ce().querySelector(".kima-morph");
+          const when = root?.querySelector("[data-morph-when]");
+          return {
+            expanded: root?.getAttribute("data-morph-expanded") === "true",
+            whenVisible: when?.getAttribute("data-morph-visible"),
+            width: when ? +getComputedStyle(when).width.replace("px", "") : null,
+          };
+        },
+        async clickCeToggle() {
+          roots.ce().querySelector("[data-morph-toggle]").click();
+          await nextFrames(2);
+          return window.harness.readCe();
+        },
+      };
+
+      document.documentElement.dataset.ready = "true";
+    </script>
+  </body>
+</html>
