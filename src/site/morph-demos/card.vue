@@ -1,0 +1,219 @@
+<!--
+  形变演示：卡片摘要 ↔ 详情。
+  同一棵节点树，收起只露两行摘要，展开回到全文并多出一行标签。
+  高度由 data-morph-height 一次性补间承载，标签行按同一颗弹簧长出来，
+  页脚按钮跟在它们后面——按钮的下移不是自己另起一段过渡，而是高度通道的可见刻度。
+-->
+<script setup>
+import { computed, ref, useId } from "vue";
+import { ArrowDown01Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons";
+import { KimaBadge, KimaButton, KimaIcon, KimaMorph } from "../../index.js";
+
+const expanded = ref(false);
+const detailId = `morph-card-detail-${useId()}`;
+const toggleText = computed(() => (expanded.value ? "收起" : "展开"));
+</script>
+
+<template>
+  <KimaMorph
+    v-model:expanded="expanded"
+    class="morph-demo morph-demo--card"
+    label="卡片摘要与详情"
+  >
+    <article class="card">
+      <header class="card__header">
+        <div class="card__overline">
+          <KimaBadge variant="accent">形变原语</KimaBadge>
+          <span class="card__eyebrow">CARD / SUMMARY ↔ DETAIL</span>
+        </div>
+        <h3 class="card__title">一棵节点树，两种排版</h3>
+      </header>
+
+      <div :id="detailId" class="card__body" data-morph-height data-morph-grow="animate">
+        <div class="card__copy">
+          <p class="card__lead">
+            同一段文字在收起态只露出两行，展开后回到它在原文里的完整位置。高度不是写死的数值，
+            而是由内容实测出来的自然高；按钮跟着正文一起下移，中间每一帧都是真实排版，
+            不是等过渡结束才跳一下。收起的裁切也交给高度通道：它先把卡片压回去，再把内容让出来。
+            段落、标签和按钮共用一条弹簧，所以整张卡看起来是一个东西在呼吸，而不是几块内容各自动了一下。
+          </p>
+          <div class="card__more">
+            <p>
+              第二段解释位移：标题、摘要、页脚从头到尾都是同一批 DOM 节点。展开只改变它们参与排版的方式，
+              焦点、选区和读屏位置都不会被重建。
+            </p>
+            <p>
+              第三段解释显隐：标签行挂在 data-morph-when 上，收起时不可聚焦；展开时先淡入，
+              再由高度通道把位置腾出来。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="card__tags"
+        data-morph-when="expanded"
+        data-morph-hidden="fade"
+        aria-label="本卡覆盖的形变通道"
+      >
+        <KimaBadge variant="secondary">高度通道</KimaBadge>
+        <KimaBadge variant="outline">同一节点</KimaBadge>
+        <KimaBadge variant="accent">逐帧连续</KimaBadge>
+      </div>
+
+      <footer class="card__footer">
+        <KimaButton
+          variant="tonal"
+          :aria-controls="detailId"
+          data-morph-toggle
+        >
+          {{ toggleText }}
+          <template #trailing>
+            <KimaIcon :icon="expanded ? ArrowUp02Icon : ArrowDown01Icon" :size="16" />
+          </template>
+        </KimaButton>
+        <span class="card__hint">高度通道 · 按钮同轨</span>
+      </footer>
+    </article>
+  </KimaMorph>
+</template>
+
+<style scoped lang="scss">
+.morph-demo--card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--kima-color-on-surface);
+}
+
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--kima-space-5);
+  border-radius: var(--kima-radius-card);
+  background: var(--kima-color-layer-1);
+}
+
+.card__header {
+  min-width: 0;
+}
+
+.card__overline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kima-space-2);
+}
+
+.card__eyebrow {
+  color: var(--kima-color-on-surface-tertiary);
+  font-family: var(--kima-font-mono);
+  font-size: var(--kima-font-size-label-small);
+  letter-spacing: var(--kima-letter-spacing-wide);
+}
+
+.card__title {
+  margin: var(--kima-space-2) 0 0;
+  font-size: var(--kima-font-size-title-medium);
+  font-weight: var(--kima-font-weight-semi-bold);
+  line-height: var(--kima-line-height-tight);
+  letter-spacing: var(--kima-letter-spacing-tight);
+  text-wrap: balance;
+}
+
+/* 高度宿主只负责「量」和「补间」；间距放在固定外壳上，不参与被裁切的内容，
+ * 收起时底部不会留一条空出来的 margin。 */
+.card__body {
+  margin-block-start: var(--kima-space-3);
+}
+
+.card__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.card__lead {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--kima-color-on-surface-variant);
+  font-size: var(--kima-font-size-body-small);
+  line-height: var(--kima-line-height-normal);
+}
+
+.card__more {
+  display: none;
+  gap: var(--kima-space-2-5);
+  margin-block-start: var(--kima-space-2-5);
+
+  p {
+    margin: 0;
+    color: var(--kima-color-on-surface-variant);
+    font-size: var(--kima-font-size-body-small);
+    line-height: var(--kima-line-height-normal);
+  }
+}
+
+/* 收起时先把摘要恢复成两行截断；正文自然高从整篇缩回两行，
+ * 高度通道才会有一段真的高度差可以补。 */
+.morph-demo--card[data-morph-expanded="true"] .card__lead {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.morph-demo--card[data-morph-expanded="true"] .card__more {
+  display: grid;
+}
+
+/* 标签行：显隐通道成员走 fade（透明度 + 位移），高度和间距按同一颗
+ * 弹簧从 0 长到内容高——它不在高度宿主里，所以按钮会同时读到两段增长，
+ * 但两段用的是同一个 --kima-spring-spatial-m3-close，合起来仍是一条连续曲线。 */
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kima-space-1-5);
+  height: 0;
+  margin-block-start: 0;
+  overflow: clip;
+  --kima-morph-hide-shift: 4px;
+}
+
+.morph-demo--card[data-morph-expanded="true"] .card__tags {
+  height: auto;
+  margin-block-start: var(--kima-space-3);
+}
+
+.card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kima-space-2-5);
+  margin-block-start: var(--kima-space-3);
+}
+
+.card__hint {
+  color: var(--kima-color-on-surface-tertiary);
+  font-size: var(--kima-font-size-label-small);
+  line-height: var(--kima-line-height-hint);
+}
+
+/* 窄容器里按钮和提示各占一行，按钮仍跟在正文后面，不脱离高度通道。 */
+@media (max-width: 359px) {
+  .card {
+    padding: var(--kima-space-4);
+  }
+
+  .card__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>
