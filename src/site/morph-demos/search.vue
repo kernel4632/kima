@@ -119,7 +119,11 @@ function focusSearch() {
           >
             <KimaIcon :icon="FilterIcon" :size="15" />
             <span>筛选</span>
-            <span v-if="selectedCount" class="morph-demo__filter-count">{{ selectedCount }}</span>
+            <span
+              class="morph-demo__filter-count"
+              :class="{ 'morph-demo__filter-count--active': selectedCount > 0 }"
+              :aria-hidden="selectedCount > 0 ? undefined : 'true'"
+            >{{ selectedCount || '' }}</span>
           </button>
         </div>
 
@@ -340,18 +344,39 @@ function focusSearch() {
   background: var(--kima-color-accent-secondary-active);
 }
 
+/* 计数徽标常驻 DOM：出现 / 消失只补宽度、外边距、透明度与缩放，不插节点。
+ * 不能靠 v-if：新插入的节点没有上一帧样式，宽度 0 → 18 不会起过渡。
+ * 负 margin 把 flex gap 抵掉，收起时连那 4px 也不占。 */
 .morph-demo__filter-count {
   display: inline-grid;
-  min-inline-size: 18px;
+  inline-size: 0;
   block-size: 18px;
-  padding-inline: var(--kima-space-1);
+  padding-inline: 0;
+  margin-inline-start: calc(-1 * var(--kima-space-1));
+  overflow: clip;
   border-radius: var(--kima-radius-full);
   color: var(--kima-color-on-accent-secondary);
   background: var(--kima-color-popup);
   font-size: var(--kima-font-size-hint);
   font-weight: var(--kima-font-weight-semi-bold);
   line-height: 1;
+  opacity: 0;
+  scale: 0.6;
   place-items: center;
+  transition:
+    inline-size var(--kima-morph-visibility-spring),
+    margin-inline-start var(--kima-morph-visibility-spring),
+    padding-inline var(--kima-duration-effects) var(--kima-curve-standard),
+    opacity var(--kima-duration-base) var(--kima-ease-spring),
+    scale var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+.morph-demo__filter-count--active {
+  inline-size: 18px;
+  padding-inline: var(--kima-space-1);
+  margin-inline-start: 0;
+  opacity: 1;
+  scale: 1;
 }
 
 /* 筛选区：显隐通道（block）收高度；--kima-morph-hide-shift 让内容从下方 6px 滑回原位。

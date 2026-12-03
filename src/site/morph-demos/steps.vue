@@ -82,8 +82,10 @@ function goNext() {
           >
             <span class="steps-demo__node">
               <span class="steps-demo__marker" aria-hidden="true">
-                <kima-icon v-if="index < current" :icon="Tick02Icon" :size="16" />
-                <template v-else>{{ index + 1 }}</template>
+                <span class="steps-demo__marker-layer steps-demo__marker-number">{{ index + 1 }}</span>
+                <span class="steps-demo__marker-layer steps-demo__marker-tick">
+                  <kima-icon :icon="Tick02Icon" :size="16" />
+                </span>
               </span>
               <span
                 v-if="index < steps.length - 1"
@@ -92,7 +94,13 @@ function goNext() {
                 aria-hidden="true"
               ></span>
             </span>
-            <span class="steps-demo__step-name">{{ step.label }}</span>
+            <span class="steps-demo__step-name">
+              <span class="steps-demo__step-name-layer">{{ step.label }}</span>
+              <span
+                class="steps-demo__step-name-layer steps-demo__step-name-layer--strong"
+                aria-hidden="true"
+              >{{ step.label }}</span>
+            </span>
             <span class="steps-demo__step-hint">{{ step.hint }}</span>
           </li>
         </ol>
@@ -287,9 +295,8 @@ function goNext() {
 .steps-demo__marker {
   position: relative;
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   box-sizing: border-box;
   width: 32px;
   height: 32px;
@@ -304,6 +311,48 @@ function goNext() {
     background-color var(--kima-duration-base) var(--kima-ease-spring),
     color var(--kima-duration-base) var(--kima-ease-spring),
     box-shadow var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+/* 外扩环单独一层：current 的外阴影与 complete 的内描边 inset 标志不同，
+ * 直接写在同一 box-shadow 上时浏览器按离散切换（声明了 transition 也不补间）。
+ * 拆成伪元素只淡 opacity，内描边留在 marker 上做同标志插值。 */
+.steps-demo__marker::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px var(--kima-color-accent-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+/* 数字与勾选常驻同一格：完成态只切两层的 opacity / scale，不换节点。
+ * 换节点没有上一帧，勾选会在状态翻转当帧凭空出现；
+ * 两层叠放后，颜色、背景与图标走同一条 180ms 曲线。 */
+.steps-demo__marker-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity var(--kima-duration-base) var(--kima-ease-spring),
+    scale var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+.steps-demo__marker-tick {
+  opacity: 0;
+  scale: 0.65;
+}
+
+.steps-demo__step.is-complete .steps-demo__marker-number {
+  opacity: 0;
+  scale: 0.65;
+}
+
+.steps-demo__step.is-complete .steps-demo__marker-tick {
+  opacity: 1;
+  scale: 1;
 }
 
 /* 连接线从当前圆点右缘接到下一圆点左缘：100% 是单元格宽，两端各让 16px。 */
@@ -323,13 +372,28 @@ function goNext() {
   background: color-mix(in srgb, var(--kima-color-success) 58%, transparent);
 }
 
+/* 步骤名同一格叠两层：常规层留给读屏，粗体层只做视觉。
+ * 字重本身在静态字体上不可插值，所以 current 只切两层 opacity，
+ * 完成 / 当前之间是字重与颜色一起的交叉淡化。 */
 .steps-demo__step-name {
+  display: inline-grid;
+  justify-items: center;
   max-width: 100%;
   color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-body-small);
-  font-weight: var(--kima-font-weight-regular);
   line-height: var(--kima-line-height-normal);
   transition: color var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+.steps-demo__step-name-layer {
+  grid-area: 1 / 1;
+  font-weight: var(--kima-font-weight-regular);
+  transition: opacity var(--kima-duration-base) var(--kima-ease-spring);
+}
+
+.steps-demo__step-name-layer--strong {
+  font-weight: var(--kima-font-weight-semi-bold);
+  opacity: 0;
 }
 
 .steps-demo__step-hint {
@@ -345,12 +409,23 @@ function goNext() {
 .steps-demo__step.is-current .steps-demo__marker {
   color: var(--kima-color-on-primary);
   background: var(--kima-color-accent);
-  box-shadow: 0 0 0 4px var(--kima-color-accent-secondary);
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.steps-demo__step.is-current .steps-demo__marker::after {
+  opacity: 1;
 }
 
 .steps-demo__step.is-current .steps-demo__step-name {
   color: var(--kima-color-accent);
-  font-weight: var(--kima-font-weight-semi-bold);
+}
+
+.steps-demo__step.is-current .steps-demo__step-name-layer {
+  opacity: 0;
+}
+
+.steps-demo__step.is-current .steps-demo__step-name-layer--strong {
+  opacity: 1;
 }
 
 /* 已完成：柔和 success 底 + 勾选图标，连接线同步换成 success。 */

@@ -369,6 +369,13 @@ async function send() {
 
   @include kima-state-layer;
   @include kima-press;
+  /* 禁用态由 kima-disabled 写 opacity；kima-press 的 transition 列表没有 opacity，
+   * 这里按同一组属性补齐，启用时是淡入而不是一帧跳亮。 */
+  transition:
+    transform var(--kima-press-release, 240ms) var(--kima-ease-spring),
+    background-color var(--kima-duration-effects) var(--kima-curve-standard),
+    color var(--kima-duration-effects) var(--kima-curve-standard),
+    opacity var(--kima-duration-effects) var(--kima-curve-standard);
   @include kima-disabled;
 }
 
