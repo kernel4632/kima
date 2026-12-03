@@ -191,6 +191,11 @@ function focusSearch() {
 }
 
 .morph-demo--search {
+  /* 三通道同读官方搜索 morph 弹簧（k241 r0.77 = _searchMorphSpring）：
+   * 面板宽度、「筛选」钮让位、筛选区高度和高度补间都从这一个变量取时钟。
+   * 不写的话原语回退到通用 close 弹簧，展开时起速更陡、过冲更大。 */
+  --kima-morph-spring: var(--kima-spring-spatial-m3-morph);
+
   display: block;
   inline-size: 100%;
   min-inline-size: 0;
@@ -276,6 +281,10 @@ function focusSearch() {
 /* 收起态的右侧触发钮。显隐契约会把宽度 / 内边距 / 外边距收到 0，
  * 输入框因此持续吃回这几十像素——宽度变化不是换态那一帧跳出来的。 */
 .morph-demo__filter-trigger {
+  /* 内容盒：收起时 width 走 max-content → 0、padding 同时归零。
+   * border-box 下 max-content 会先按内容宽解析，padding 再单独补间一次，
+   * 按钮外框就会比共用弹簧快一拍；content-box 让两者相加后严格落在同一条曲线上。 */
+  box-sizing: content-box;
   display: inline-flex;
   flex: none;
   align-items: center;
