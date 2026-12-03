@@ -14,7 +14,7 @@ const morph = ref(null);
 const detailId = `morph-card-detail-${useId()}`;
 const toggleText = computed(() => (expanded.value ? "收起" : "展开"));
 
-/* 两态差异全写在 CSS 上（line-clamp / display），状态翻转不会产生 DOM 变更，
+/* 两态差异全写在 CSS 上（裁切高度），状态翻转不会产生 DOM 变更，
  * 原语的 MutationObserver 无从捕捉；它的 rAF 测量在下一帧才读到新自然高，
  * 高度补间就会晚一帧起步，先画出一帧终点高度再弹回。模板回写后的同一轮微任务里
  * 主动测量一次，补间在同一帧渲染前就位，首帧仍是旧高度。 */
@@ -135,32 +135,98 @@ watch(
   text-wrap: balance;
 }
 
-/* 高度宿主只负责「量」和「补间」；间距放在固定外壳上，不参与被裁切的内容，
- * 收起时底部不会留一条空出来的 margin。 */
+/* 遮罩渐隐的长度做成可插值的自定义属性：收起态 12px、展开态 0，
+ * 与高度通道同一颗弹簧，裁切边缘始终是软的，不会出现一刀切的直线。 */
+@property --kima-morph-card-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* 高度宿主只负责「量」和「补间」；它同时是正文的裁切窗口：
+ * 收起态的窗口高由 .card__copy 的两行高度决定，正文本身始终整篇在流内，
+ * 宿主变矮时只裁掉超出窗口的部分——文字跟着高度逐帧让出，而不是先改行数。
+ * 间距放在固定外壳上，不参与被裁切的内容，收起时底部不会留空 margin。 */
 .card__body {
   margin-block-start: var(--kima-space-3);
+  overflow: clip;
+  --kima-morph-card-fade: 0px;
+  mask-image: linear-gradient(
+    to bottom,
+    var(--kima-color-on-surface) calc(100% - clamp(0px, var(--kima-morph-card-fade), 12px)),
+    transparent 100%
+  );
+  transition: --kima-morph-card-fade var(--kima-spring-spatial-m3-close);
 }
 
 .card__copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* 两行窗口 = 正文自身的字号与行高，不用写死像素；展开态交还自然高。 */
+  height: calc(2 * var(--kima-font-size-body-small) * var(--kima-line-height-normal));
+}
+
+/* 窗口缩到两行时子项不参与 flex 收缩：全文继续按原排版占位，
+ * 多出来的部分由 .card__body 裁掉，而不是把段落压扁。 */
+.card__copy > * {
+  flex: none;
+}
+
+.morph-demo--card[data-morph-expanded="true"] .card__copy {
+  height: auto;
+}
+
+.morph-demo--card:not([data-morph-expanded="true"]) .card__body {
+  --kima-morph-card-fade: 12px;
+}
+
+/* 收起终帧才落下两行 clamp：过渡全程保持全文排版，由高度窗口逐帧裁切；
+ * 落定后再交给浏览器接管省略号，摘要态仍有「…」的终止感。
+ * clamp 数量走可动画的整型自定义属性：line-clamp 本身是离散属性，
+ * 直接写进 keyframes 在 WebKit 不会落地；动画变量则三家引擎都能到 2。 */
+@property --kima-morph-card-clamp {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 999;
+}
+
+@keyframes card-summary-clamp {
+  0%,
+  99.9% {
+    --kima-morph-card-clamp: 999;
+  }
+  100% {
+    --kima-morph-card-clamp: 2;
+  }
+}
+
+.morph-demo--card:not([data-morph-expanded="true"]) .card__lead {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--kima-morph-card-clamp);
+  line-clamp: var(--kima-morph-card-clamp);
+  animation: card-summary-clamp var(--kima-spring-spatial-m3-close) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph-demo--card:not([data-morph-expanded="true"]) .card__lead {
+    animation-duration: 0s;
+  }
 }
 
 .card__lead {
   margin: 0;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-body-small);
   line-height: var(--kima-line-height-normal);
 }
 
+/* 第二段起始终在流内：收起态只是被 .card__body 的窗口裁在下面，
+ * 展开时随窗口长高逐帧露出来。 */
 .card__more {
-  display: none;
+  display: grid;
   gap: var(--kima-space-2-5);
   margin-block-start: var(--kima-space-2-5);
 
@@ -170,19 +236,6 @@ watch(
     font-size: var(--kima-font-size-body-small);
     line-height: var(--kima-line-height-normal);
   }
-}
-
-/* 收起时先把摘要恢复成两行截断；正文自然高从整篇缩回两行，
- * 高度通道才会有一段真的高度差可以补。 */
-.morph-demo--card[data-morph-expanded="true"] .card__lead {
-  display: block;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-}
-
-.morph-demo--card[data-morph-expanded="true"] .card__more {
-  display: grid;
 }
 
 /* 标签行：显隐通道成员走 fade（透明度 + 位移），高度和间距按同一颗
