@@ -57,7 +57,11 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
     label="本月活跃指标"
   >
     <article class="metric">
-      <header class="metric__head" data-morph-part="head">
+      <!-- 用 div 而不是 header：站点外壳对 .kima-gallery__demo 里所有 header
+           有一条 display:flex 的排版规则（.kima-lab__body :deep(... header)），
+           会把这个网格打散成竖排，切换钮被挤到第三行。卡片头不是地标，
+           div 语义足够，也不受宿主的 header 规则牵连。 -->
+      <div class="metric__head" data-morph-part="head">
         <p class="metric__value" data-morph-part="value">
           <span class="metric__number">{{ metric.value }}</span>
           <span class="metric__unit">人</span>
@@ -83,7 +87,7 @@ const toggleLabel = computed(() => (expanded.value ? "收起明细" : "展开明
             <KimaIcon :icon="ArrowDown01Icon" :size="18" />
           </span>
         </KimaButton>
-      </header>
+      </div>
 
       <div
         :id="detailId"
