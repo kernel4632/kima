@@ -5,17 +5,31 @@
   页脚按钮跟在它们后面——按钮的下移不是自己另起一段过渡，而是高度通道的可见刻度。
 -->
 <script setup>
-import { computed, ref, useId } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import { ArrowDown01Icon, ArrowUp02Icon } from "@hugeicons/core-free-icons";
 import { KimaBadge, KimaButton, KimaIcon, KimaMorph } from "../../index.js";
 
 const expanded = ref(false);
+const morph = ref(null);
 const detailId = `morph-card-detail-${useId()}`;
 const toggleText = computed(() => (expanded.value ? "收起" : "展开"));
+
+/* 两态差异全写在 CSS 上（line-clamp / display），状态翻转不会产生 DOM 变更，
+ * 原语的 MutationObserver 无从捕捉；它的 rAF 测量在下一帧才读到新自然高，
+ * 高度补间就会晚一帧起步，先画出一帧终点高度再弹回。模板回写后的同一轮微任务里
+ * 主动测量一次，补间在同一帧渲染前就位，首帧仍是旧高度。 */
+watch(
+  expanded,
+  () => {
+    nextTick(() => morph.value?.measure());
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>
   <KimaMorph
+    ref="morph"
     v-model:expanded="expanded"
     class="morph-demo morph-demo--card"
     label="卡片摘要与详情"
