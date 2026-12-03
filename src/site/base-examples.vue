@@ -5,10 +5,6 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   Add01Icon,
   AiChat02Icon,
-  ArrowUp02Icon,
-  ArrowDown01Icon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   Delete02Icon,
   FavouriteIcon,
   Folder01Icon,
@@ -22,9 +18,6 @@ import {
   Share08Icon,
   SparklesIcon,
   StarIcon,
-  TextBoldIcon,
-  TextItalicIcon,
-  TextUnderlineIcon,
   Upload01Icon,
   UserCircleIcon,
 } from "@hugeicons/core-free-icons";
@@ -42,7 +35,6 @@ import {
   KimaDivider,
   KimaIcon,
   KimaMenu,
-  KimaMorph,
   KimaMorphField,
   KimaProgress,
   KimaRadioGroup,
@@ -67,6 +59,23 @@ import {
   KimaSnackbar,
   KimaImage,
 } from "@/index";
+
+/* 13 个形变场景：每个都是自包含组件，根类名 morph-demo--<名字>。
+ * 卡里只负责排版和场景标题，场景内部的两态差异全部留在各自文件里。 */
+import MorphToolbarDemo from "./morph-demos/toolbar.vue";
+import MorphCardDemo from "./morph-demos/card.vue";
+import MorphSearchDemo from "./morph-demos/search.vue";
+import MorphComposerDemo from "./morph-demos/composer.vue";
+import MorphNavDemo from "./morph-demos/nav.vue";
+import MorphTagsDemo from "./morph-demos/tags.vue";
+import MorphStepsDemo from "./morph-demos/steps.vue";
+import MorphTableRowDemo from "./morph-demos/tablerow.vue";
+import MorphBannerDemo from "./morph-demos/banner.vue";
+import MorphMetricDemo from "./morph-demos/metric.vue";
+import MorphMediaDemo from "./morph-demos/media.vue";
+import MorphSettingsDemo from "./morph-demos/settings.vue";
+import MorphAttachmentsDemo from "./morph-demos/attachments.vue";
+
 const props = defineProps({ component: { type: String, required: true } });
 // component="*" 是首页模式：全部演示平铺；否则只显示命中的卡。
 function visible(...keywords) {
@@ -185,49 +194,25 @@ function handleSnackbarAction() {
 const collapsibleOpen = ref(true);
 const listItemSelected = ref("item-1");
 
-/* ===== Morph 原语展示群（<kima-morph>，utils/morph.js 同一引擎）=====
- * 四张卡验证「同一套 API + CSS 变量契约」支撑不同场景：
- *   1 工具栏  位移 + 宽度 + 高度 + 显隐（元素互切）
- *   2 卡片    高度 + 位移（同一段正文长出来，按钮挪位）
- *   3 搜索    宽度 + 高度 + 位移（容器变宽、chip 出现、图标让位）
- *   4 状态    非受控 auto 回调 / 受控外部开关 / 中途反向
- * 场景差异只写在宿主 CSS 和回调里，原语源码一行不改。 */
-
-// --- 原语卡 1：工具栏紧凑 ↔ 宽松 ---
-const toolbarWide = ref(false);
-const toolbarClicks = ref(0);
-const toolbarTools = [
-  { value: "bold", label: "加粗", icon: TextBoldIcon },
-  { value: "italic", label: "斜体", icon: TextItalicIcon },
-  { value: "underline", label: "下划线", icon: TextUnderlineIcon },
+/* ===== Morph 展示卡：13 种场景共用同一张卡 =====
+ * 每个演示件负责自己的两态布局与触发钮；这里只提供格子、场景名和顺序。
+ * 覆盖面按通道分：位移（卡片/媒体）、宽度（工具栏/搜索）、高度（详情类）、
+ * 显隐（标签/横幅/附件），以及 auto 驱动（输入区）。 */
+const morphScenes = [
+  { key: "toolbar", label: "工具栏 · 紧凑 ↔ 宽松", component: MorphToolbarDemo },
+  { key: "card", label: "卡片 · 摘要 ↔ 详情", component: MorphCardDemo },
+  { key: "search", label: "搜索 · 单行 ↔ 筛选面板", component: MorphSearchDemo },
+  { key: "composer", label: "输入区 · 单行 ↔ 多行堆叠", component: MorphComposerDemo },
+  { key: "nav", label: "导航 · 图标 ↔ 标签", component: MorphNavDemo },
+  { key: "tags", label: "标签 · 折叠 ↔ 全展开", component: MorphTagsDemo },
+  { key: "steps", label: "步骤条 · 简略 ↔ 完整", component: MorphStepsDemo },
+  { key: "tablerow", label: "表格行 · 摘要 ↔ 详情", component: MorphTableRowDemo },
+  { key: "banner", label: "通知条 · 单行 ↔ 展开", component: MorphBannerDemo },
+  { key: "metric", label: "指标 · 总值 ↔ 明细", component: MorphMetricDemo },
+  { key: "media", label: "媒体 · 缩略图 ↔ 大图", component: MorphMediaDemo },
+  { key: "settings", label: "设置行 · 一行 ↔ 展开控件", component: MorphSettingsDemo },
+  { key: "attachments", label: "附件条 · 折叠 ↔ 列表", component: MorphAttachmentsDemo },
 ];
-
-// --- 原语卡 2：卡片摘要 ↔ 详情 ---
-const cardOpen = ref(false);
-
-// --- 原语卡 3：搜索框 ↔ 筛选面板 ---
-const searchOpen = ref(false);
-const searchQuery = ref("");
-const searchFilter = ref("全部");
-const searchFilters = ["全部", "组件", "文档", "示例"];
-
-// --- 原语卡 4：受控 / 非受控 / 中断 ---
-const engineAutoDraft = ref("");
-const engineControlled = ref(false);
-const autoMorph = ref(null);
-const engineAutoInput = ref(null);
-/* auto 回调由宿主提供：原语不知道「什么算该展开」。
- * 返回 true/false 是请求，原语自己负责受控判定与事件。 */
-function autoFromLength() {
-  if (engineAutoDraft.value.length > 12) return true;
-  if (engineAutoDraft.value.length === 0) return false;
-  return null;
-}
-/* 输入长度不改变 DOM 尺寸时 ResizeObserver 不会触发（单行 input 宽高不变），
- * 这里按内容主动补一次测量——这正是「宿主提供自动规则」该承担的部分。 */
-function measureAutoMorph() {
-  autoMorph.value?.measure();
-}
 
 const listItems = [
   { value: "item-1", label: "默认列表项", supporting: "一行内容" },
@@ -553,238 +538,34 @@ const progressValue = ref(65);
             </kima-collapsible>
           </article>
 
-          <div v-show="visible('morph', '形变原语')" id="morph-primitive-gallery" class="kima-morph-gallery">
-
-            <!-- 原语卡 1：工具栏紧凑 ↔ 宽松。图标钮与文字钮互切 + 高度变化。 -->
-            <article id="demo-morph-toolbar" class="kima-gallery__demo">
-              <header>
-                <h3 class="kima-gallery__name">Morph 原语 · 工具栏紧凑 ↔ 宽松</h3>
-                <small class="kima-gallery__caption">
-                  同一个工具栏节点树，宽度、高度、显隐三个通道一起变：紧凑态只留图标，宽松态把文字标签
-                  （<code>data-morph-when="expanded"</code>）从 0 宽展开、行高从 44 长到 56。
-                  「展开 / 收起」按钮自己带 <code>data-morph-toggle</code>，点击与 aria-expanded 由原语接管。
-                </small>
-              </header>
-              <div class="kima-morph-demo kima-morph-demo--wide">
-                <div class="kima-morph-demo__controls">
-                  <kima-button variant="tonal" id="morph-toolbar-toggle" @click="toolbarWide = !toolbarWide">
-                    {{ toolbarWide ? '切到紧凑' : '切到宽松' }}
-                  </kima-button>
-                  <span class="kima-morph-demo__state">
-                    {{ toolbarWide ? '宽松：图标 + 文字' : '紧凑：仅图标' }} ·
-                    点击了 {{ toolbarClicks }} 次
-                  </span>
+          <!-- Morph：13 种场景收进一张卡。每格只放场景名与演示件本体，
+               两态布局和触发钮由演示件自己负责；格与格用 layer 叠层分隔，不画边框。 -->
+          <article
+            v-show="visible('morph', '形变原语')"
+            id="demo-morph"
+            class="kima-gallery__demo kima-morph-gallery-card"
+          >
+            <header>
+              <h3 class="kima-gallery__name">Morph 形变原语</h3>
+              <small class="kima-gallery__caption">
+                同一棵 DOM 在两种布局之间连续过渡：位移、宽度、高度、显隐四个通道由 CSS 变量逐帧补间，节点全程不重建。
+                13 种场景全部可点，从工具栏、输入区到通知条与附件条。
+              </small>
+            </header>
+            <div class="kima-morph-gallery">
+              <section
+                v-for="scene in morphScenes"
+                :key="scene.key"
+                class="kima-morph-gallery__cell"
+                :data-morph-scene="scene.key"
+              >
+                <p class="kima-morph-gallery__label">{{ scene.label }}</p>
+                <div class="kima-morph-gallery__stage">
+                  <component :is="scene.component" />
                 </div>
-                <kima-morph
-                  id="morph-toolbar"
-                  :expanded="toolbarWide"
-                  label="编辑器工具栏"
-                  class="kima-morph-toolbar-shell"
-                  @update:expanded="toolbarWide = $event"
-                >
-                  <div class="kima-morph-toolbar" data-morph-part="bar">
-                    <button
-                      v-for="tool in toolbarTools"
-                      :key="tool.value"
-                      type="button"
-                      class="kima-morph-toolbar__button"
-                      :aria-label="tool.label"
-                      @click="toolbarClicks += 1"
-                    >
-                      <kima-icon :icon="tool.icon" :size="20" />
-                      <span class="kima-morph-toolbar__label" data-morph-when="expanded" data-morph-hidden="inline">{{ tool.label }}</span>
-                    </button>
-                    <span class="kima-morph-toolbar__divider" aria-hidden="true"></span>
-                    <button
-                      type="button"
-                      class="kima-morph-toolbar__button"
-                      data-morph-toggle
-                      :aria-label="toolbarWide ? '切到紧凑工具栏' : '切到宽松工具栏'"
-                    >
-                      <kima-icon :icon="toolbarWide ? ChevronLeftIcon : ChevronRightIcon" :size="20" />
-                      <span class="kima-morph-toolbar__label" data-morph-when="expanded" data-morph-hidden="inline">收起</span>
-                    </button>
-                  </div>
-                </kima-morph>
-              </div>
-            </article>
-
-            <!-- 原语卡 2：卡片摘要 ↔ 详情。高度通道 + 展开按钮位移。 -->
-            <article id="demo-morph-card" class="kima-gallery__demo">
-              <header>
-                <h3 class="kima-gallery__name">Morph 原语 · 卡片摘要 ↔ 详情</h3>
-                <small class="kima-gallery__caption">
-                  摘要只有一行标题 + 展开按钮；展开后正文段落从 0 高长出来（<code>data-morph-height</code>），
-                  展开按钮从标题右侧移到卡片底部（同一节点用 <code>data-morph-part</code> 实测位置驱动）。
-                  正文是同一段 DOM，不重建，选区也不会丢。
-                </small>
-              </header>
-              <div class="kima-morph-demo">
-                <div class="kima-morph-demo__controls">
-                  <kima-button variant="tonal" @click="cardOpen = !cardOpen">
-                    {{ cardOpen ? '折叠卡片' : '展开卡片' }}
-                  </kima-button>
-                  <span class="kima-morph-demo__state">{{ cardOpen ? '详情态' : '摘要态' }} · 正文可选中</span>
-                </div>
-                <kima-morph
-                  id="morph-card"
-                  :expanded="cardOpen"
-                  label="设计系统说明卡"
-                  class="kima-morph-card"
-                  @update:expanded="cardOpen = $event"
-                >
-                  <div class="kima-morph-card__head" data-morph-part="head">
-                    <span class="kima-morph-card__title">Morph 布局过渡</span>
-                  </div>
-                  <div class="kima-morph-card__copy" data-morph-height data-morph-grow="animate">
-                    <p class="kima-morph-card__text">
-                      两种布局之间的差异只声明一次：收起态写「隐藏哪一个轴」，展开态写「目标长什么样」。
-                      原语负责把实测尺寸写成变量，过渡由 CSS 完成，节点全程不移动。收起时正文按两行截断，
-                      展开后同一段文字完整露出，高度由高度通道补间。位移通道由同一个箭头钮演示：
-                      它收起时贴在标题右侧，展开后落到卡片右下角，中间每一帧都在移动。
-                    </p>
-                  </div>
-                  <div class="kima-morph-card__foot" data-morph-part="foot" data-morph-when="expanded" data-morph-hidden="block">
-                    <span>最后更新 · 形变原语第一版</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="kima-morph-card__toggle"
-                    data-morph-toggle
-                    :aria-label="cardOpen ? '折叠卡片' : '展开卡片'"
-                  >
-                    <kima-icon :icon="cardOpen ? ArrowUp02Icon : ArrowDown01Icon" :size="18" />
-                  </button>
-                </kima-morph>
-              </div>
-            </article>
-
-            <!-- 原语卡 3：搜索框展开成带筛选栏的面板。宽度 + 高度 + 位移。 -->
-            <article id="demo-morph-search" class="kima-gallery__demo">
-              <header>
-                <h3 class="kima-gallery__name">Morph 原语 · 搜索框展开成筛选面板</h3>
-                <small class="kima-gallery__caption">
-                  收起态是一条 320px 搜索框；展开后容器长到整行、筛选 chip 从 0 高长出来并向下滑入
-                  （显隐 + 高度 + 位移），输入框全程是同一个 <code>&lt;input&gt;</code>，
-                  展开过程中可以继续输入，光标不断。
-                </small>
-              </header>
-              <div class="kima-morph-demo">
-                <div class="kima-morph-demo__controls">
-                  <kima-button variant="tonal" @click="searchOpen = !searchOpen">
-                    {{ searchOpen ? '收起面板' : '展开面板' }}
-                  </kima-button>
-                  <span class="kima-morph-demo__state">
-                    {{ searchOpen ? '筛选面板' : '单行搜索' }} · 查询「{{ searchQuery || '空' }}」
-                  </span>
-                </div>
-                <kima-morph
-                  id="morph-search"
-                  :expanded="searchOpen"
-                  label="搜索与筛选"
-                  class="kima-morph-search-shell"
-                  @update:expanded="searchOpen = $event"
-                >
-                  <div class="kima-morph-search" data-morph-part="panel">
-                    <div class="kima-morph-search__row">
-                      <span class="kima-morph-search__icon" data-morph-part="glyph">
-                        <kima-icon :icon="Search01Icon" :size="20" />
-                      </span>
-                      <input
-                        v-model="searchQuery"
-                        type="search"
-                        class="kima-morph-search__input"
-                        placeholder="搜索组件…"
-                        aria-label="搜索组件"
-                        data-morph-part="input"
-                        data-morph-anchor
-                      />
-                      <button type="button" class="kima-morph-search__toggle" data-morph-toggle :aria-label="searchOpen ? '收起筛选' : '展开筛选'">
-                        <kima-icon :icon="searchOpen ? ArrowUp02Icon : ArrowDown01Icon" :size="18" />
-                      </button>
-                    </div>
-                    <div class="kima-morph-search__filters" data-morph-when="expanded" data-morph-hidden="block">
-                      <span class="kima-morph-search__filters-inner">
-                        <button
-                          v-for="filter in searchFilters"
-                          :key="filter"
-                          type="button"
-                          class="kima-morph-search__chip"
-                          :class="{ 'kima-morph-search__chip--active': searchFilter === filter }"
-                          @click="searchFilter = filter"
-                        >{{ filter }}</button>
-                      </span>
-                    </div>
-                  </div>
-                </kima-morph>
-              </div>
-            </article>
-
-            <!-- 原语卡 4：受控 / 非受控与中断。auto 回调由宿主提供，原语只做判定。 -->
-            <article id="demo-morph-engine" class="kima-gallery__demo">
-              <header>
-                <h3 class="kima-gallery__name">Morph 原语 · 受控 / 非受控与中断</h3>
-                <small class="kima-gallery__caption">
-                  左：非受控，<code>auto</code> 回调自己决定何时展开（这里按输入长度）；
-                  右：受控，外部按钮是唯一开关。两条都在过渡中途反向时从当前帧接上，不回到起点。
-                </small>
-              </header>
-              <div class="kima-morph-demo kima-morph-demo--wide">
-                <div class="kima-morph-demo__controls">
-                  <kima-button variant="outlined" @click="engineAutoDraft = engineAutoDraft ? '' : '这一行足够长，会触发 auto 回调自己展开'">
-                    {{ engineAutoDraft ? '清空非受控' : '填满非受控' }}
-                  </kima-button>
-                  <kima-button variant="tonal" @click="engineControlled = !engineControlled">受控反向</kima-button>
-                  <span class="kima-morph-demo__state">
-                    非受控：{{ engineAutoDraft ? '展开' : '收起' }} · 受控：{{ engineControlled ? '展开' : '收起' }}
-                  </span>
-                </div>
-                <div class="kima-morph-demo__ops">
-                  <div class="kima-morph-demo__op">
-                    <span class="kima-morph-demo__op-label">非受控 · auto 回调</span>
-                    <kima-morph
-                      id="morph-auto"
-                      ref="autoMorph"
-                      :auto="autoFromLength"
-                      label="非受控形变"
-                      class="kima-morph-mini"
-                    >
-                      <div class="kima-morph-mini__row" data-morph-part="row">
-                        <input v-model="engineAutoDraft" ref="engineAutoInput" class="kima-morph-mini__input" aria-label="非受控输入" data-morph-part="input" data-morph-anchor @input="measureAutoMorph" />
-                        <button type="button" class="kima-morph-mini__toggle" data-morph-toggle aria-label="切换">
-                          {{ engineAutoDraft ? '−' : '+' }}
-                        </button>
-                      </div>
-                      <div class="kima-morph-mini__extra" data-morph-when="expanded" data-morph-hidden="block">
-                        输入超过 12 个字符时 auto 返回 true；清空后自动收回。
-                      </div>
-                    </kima-morph>
-                  </div>
-                  <div class="kima-morph-demo__op">
-                    <span class="kima-morph-demo__op-label">受控 · 外部唯一开关</span>
-                    <kima-morph
-                      id="morph-controlled"
-                      :expanded="engineControlled"
-                      label="受控形变"
-                      class="kima-morph-mini"
-                      @update:expanded="engineControlled = $event"
-                    >
-                      <div class="kima-morph-mini__row" data-morph-part="row">
-                        <span class="kima-morph-mini__text">受控内容</span>
-                        <button type="button" class="kima-morph-mini__toggle" data-morph-toggle aria-label="切换">
-                          {{ engineControlled ? '−' : '+' }}
-                        </button>
-                      </div>
-                      <div class="kima-morph-mini__extra" data-morph-when="expanded" data-morph-hidden="block">
-                        受控时原语只发 update:expanded，视觉完全跟随外部 prop。
-                      </div>
-                    </kima-morph>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-          </div>
+              </section>
+            </div>
+          </article>
 
         </section>
 
@@ -1029,367 +810,84 @@ const progressValue = ref(65);
   font-size: var(--kima-font-size-label-small);
 }
 
-/* ===== Morph 原语展示群（仅演示宿主样式，组件源码零改动） ===== */
-.kima-morph-gallery {
+/* ===== Morph 展示卡 =====
+ * 一张卡装 13 种场景：卡头一句话说明，下面按卡自身宽度分栏（窄容器单列）。
+ * 格子用 layer-1 叠层分出领地，独立内边距；不画边框、不写死宽高。 */
+.kima-morph-gallery-card {
+  container-type: inline-size;
+  align-items: stretch;
+  gap: var(--kima-space-4);
+  text-align: start;
+}
+
+.kima-morph-gallery-card > header {
   display: flex;
   flex-direction: column;
-  gap: var(--kima-space-4);
+  gap: var(--kima-space-1);
+  min-width: 0;
+}
+
+.kima-morph-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kima-space-3);
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
 }
 
-.kima-morph-demo {
+.kima-morph-gallery__cell {
   display: flex;
   flex-direction: column;
   gap: var(--kima-space-3);
-  width: min(100%, 620px);
-  min-width: 0;
-}
-
-.kima-morph-demo--wide {
-  width: min(100%, 720px);
-}
-
-.kima-morph-demo__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--kima-space-2);
-  min-width: 0;
-}
-
-/* 状态读数与操作日志：tabular-nums 让数字变化时不抖宽。 */
-.kima-morph-demo__state {
-  color: var(--kima-color-on-surface-variant);
-  font-size: var(--kima-font-size-label-small);
-  line-height: var(--kima-line-height-normal);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 操作区形态对比：三列并排，窄视口自动堆叠。 */
-.kima-morph-demo__ops {
-  display: flex;
-  flex-direction: column;
-  gap: var(--kima-space-4);
-  width: 100%;
-  min-width: 0;
-}
-
-.kima-morph-demo__op {
-  display: flex;
-  flex-direction: column;
-  gap: var(--kima-space-1-5);
-  min-width: 0;
-}
-
-.kima-morph-demo__op-label {
-  color: var(--kima-color-on-surface-variant);
-  font-size: var(--kima-font-size-label-small);
-  line-height: var(--kima-line-height-normal);
-}
-
-/* ===== Morph 原语演示皮肤 =====
- * 这些样式全是「宿主声明两态布局差异」，原语源码不包含任何场景知识：
- *   - 收起态 = 基础规则；展开态 = [data-morph-expanded="true"] 下的目标值
- *   - 尺寸写内容派生式，由 padding/内容自然撑起（容器纪律）
- *   - 位移由实测变量 --kima-morph-<part>-x/-y 驱动，不写死 px
- */
-
-/* 卡 1：工具栏。紧凑 44 高、只留图标；宽松 56 高、文字标签 0 宽 → auto。 */
-.kima-morph-toolbar-shell {
-  display: block;
-  width: 100%;
-}
-
-.kima-morph-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--kima-space-1);
   box-sizing: border-box;
-  min-height: 44px;
-  padding: var(--kima-space-1);
-  border-radius: var(--kima-radius-island);
-  background: var(--kima-color-layer-2);
-  transition: min-height var(--kima-spring-spatial-m3-close), gap var(--kima-spring-spatial-m3-close);
-}
-
-.kima-morph-toolbar__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--kima-space-2);
-  box-sizing: border-box;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 var(--kima-space-2);
-  border: 0;
-  border-radius: var(--kima-radius-full);
-  color: var(--kima-color-on-surface);
-  background: transparent;
-  font: inherit;
-  font-size: var(--kima-font-size-label-medium);
-  cursor: pointer;
-  transition: background-color var(--kima-duration-effects) var(--kima-curve-standard);
-}
-
-.kima-morph-toolbar__button:hover {
-  background: var(--kima-color-layer-3);
-}
-
-.kima-morph-toolbar__label {
-  display: inline-block;
-}
-
-.kima-morph-toolbar__divider {
-  flex: 1;
-  min-width: var(--kima-space-2);
-}
-
-.kima-morph-toolbar-shell[data-morph-expanded="true"] .kima-morph-toolbar {
-  min-height: 56px;
-  gap: var(--kima-space-2);
-}
-
-.kima-morph-toolbar-shell[data-morph-expanded="true"] .kima-morph-toolbar__button {
-  padding-inline: var(--kima-space-3);
-}
-
-/* 卡 2：卡片。正文收起时按两行截断；展开后完整长出来，页脚出现，箭头钮从右上滑到右下。 */
-.kima-morph-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  box-sizing: border-box;
+  min-width: 0;
   padding: var(--kima-space-4);
   border-radius: var(--kima-radius-panel);
   background: var(--kima-color-layer-1);
+  /* 展开态可能比格子宽（工具栏/导航按内容撑开）：场地裁掉横向溢出，
+   * 保证整卡永远不产生横向滚动；内边距留够了控件焦点环的位置。 */
+  overflow-x: clip;
 }
 
-.kima-morph-card__head {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  padding-inline-end: 44px;
-}
-
-.kima-morph-card__title {
-  font-size: var(--kima-font-size-title-small);
-  font-weight: var(--kima-font-weight-semi-bold);
-  line-height: var(--kima-line-height-tight);
-}
-
-.kima-morph-card__copy {
-  margin-block-start: var(--kima-space-2);
-  overflow: clip;
-}
-
-.kima-morph-card__text {
+.kima-morph-gallery__label {
   margin: 0;
   color: var(--kima-color-on-surface-variant);
-  font-size: var(--kima-font-size-body-small);
-  line-height: var(--kima-line-height-normal);
-  /* 摘要态：两行 + 裁切；展开态交还完整排版，高度由高度通道补间。 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.kima-morph-card[data-morph-expanded="true"] .kima-morph-card__text {
-  display: block;
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-}
-
-.kima-morph-card__foot {
-  overflow: clip;
-  color: var(--kima-color-on-surface-variant);
   font-size: var(--kima-font-size-label-small);
+  font-weight: var(--kima-font-weight-semi-bold);
   line-height: var(--kima-line-height-normal);
-  --kima-morph-hide-shift: 4px;
+  letter-spacing: var(--kima-letter-spacing-wide);
+}
 
-  /* 间距放在被裁切的内容里：收起态高度 0 时它被裁掉，不留空行。 */
-  span {
-    display: block;
-    padding-block-start: var(--kima-space-2);
+/* 演示件自带 max-width 与居中规则；场地只负责给宽度，不额外加约束。 */
+.kima-morph-gallery__stage {
+  width: 100%;
+  min-width: 0;
+}
+
+.kima-morph-gallery__stage > * {
+  max-width: 100%;
+  min-width: 0;
+  /* 有的演示根节点自己就是 grid：单列显式写成可收缩轨道，
+   * 否则隐式 auto 轨道的 min-content 会把窄格子撑破（390 档实测）。 */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 两列门槛按卡内可用宽度定：每格 ≥ 420px 才分栏，避免宽场景被压窄。 */
+@container (min-width: 900px) {
+  .kima-morph-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 13 是奇数：末格跨两列，收尾不留下半格空白。 */
+  .kima-morph-gallery__cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
-/* 位移通道：同一个按钮，收起时贴右上、展开后贴右下。
- * inset-block-start 在两个 calc 之间插值，和正文让位共用同一条弹簧。 */
-.kima-morph-card__toggle {
-  position: absolute;
-  inset-inline-end: var(--kima-space-4);
-  inset-block-start: var(--kima-space-4);
-  display: grid;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--kima-radius-full);
-  color: var(--kima-color-on-surface);
-  background: var(--kima-color-layer-3);
-  cursor: pointer;
-  place-items: center;
-  transition: inset-block-start var(--kima-spring-spatial-m3-close), rotate var(--kima-spring-spatial-m3-close);
+@container (max-width: 419px) {
+  .kima-morph-gallery__cell {
+    padding: var(--kima-space-3);
+  }
 }
-
-.kima-morph-card[data-morph-expanded="true"] .kima-morph-card__toggle {
-  inset-block-start: calc(100% - var(--kima-space-4) - 32px);
-  rotate: 180deg;
-}
-
-/* 卡 3：搜索。320px 单行 ↔ 整行 + 筛选栏；图标/输入框位置由实测驱动。 */
-.kima-morph-search-shell {
-  display: block;
-  width: 100%;
-}
-
-.kima-morph-search {
-  display: grid;
-  gap: 0;
-  box-sizing: border-box;
-  width: min(320px, 100%);
-  padding: var(--kima-space-2);
-  border: var(--kima-outline-width) solid var(--kima-color-input-border);
-  border-radius: var(--kima-radius-full);
-  background: var(--kima-color-layer-2);
-  transition:
-    width var(--kima-spring-spatial-m3-close),
-    border-radius var(--kima-spring-spatial-m3-close),
-    gap var(--kima-spring-spatial-m3-close);
-}
-
-.kima-morph-search__row {
-  display: flex;
-  align-items: center;
-  gap: var(--kima-space-2);
-  min-width: 0;
-}
-
-.kima-morph-search__icon {
-  display: grid;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--kima-color-on-surface-variant);
-  place-items: center;
-}
-
-.kima-morph-search__input {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  font-size: var(--kima-font-size-body-small);
-}
-
-.kima-morph-search__toggle {
-  display: grid;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--kima-radius-full);
-  color: var(--kima-color-on-surface);
-  background: var(--kima-color-layer-3);
-  cursor: pointer;
-  place-items: center;
-}
-
-.kima-morph-search__filters {
-  overflow: clip;
-  /* 位移通道：收起时内容向下让 4px，展开归零——出现方向与高度增长同向。 */
-  --kima-morph-hide-shift: 4px;
-}
-
-.kima-morph-search__filters-inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--kima-space-1-5);
-  padding-top: var(--kima-space-2);
-}
-
-.kima-morph-search__chip {
-  box-sizing: border-box;
-  min-height: 28px;
-  padding: 0 var(--kima-space-2);
-  border: var(--kima-outline-width) solid var(--kima-color-outline-variant);
-  border-radius: var(--kima-radius-full);
-  color: var(--kima-color-on-surface-variant);
-  background: transparent;
-  font: inherit;
-  font-size: var(--kima-font-size-label-small);
-  cursor: pointer;
-}
-
-.kima-morph-search__chip--active {
-  border-color: transparent;
-  color: var(--kima-color-on-accent-secondary);
-  background: var(--kima-color-accent-secondary);
-}
-
-.kima-morph-search-shell[data-morph-expanded="true"] .kima-morph-search {
-  width: 100%;
-  border-radius: var(--kima-radius-panel);
-  gap: var(--kima-space-2);
-}
-
-/* 卡 4：状态卡。两个小外壳共用一套皮肤。 */
-.kima-morph-mini {
-  display: block;
-  width: 100%;
-  padding: var(--kima-space-2) var(--kima-space-3);
-  border-radius: var(--kima-radius-panel);
-  background: var(--kima-color-layer-2);
-}
-
-.kima-morph-mini__row {
-  display: flex;
-  align-items: center;
-  gap: var(--kima-space-2);
-  min-height: 32px;
-  min-width: 0;
-}
-
-.kima-morph-mini__input,
-.kima-morph-mini__text {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  font-size: var(--kima-font-size-body-small);
-}
-
-.kima-morph-mini__toggle {
-  display: grid;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--kima-radius-full);
-  color: var(--kima-color-on-surface);
-  background: var(--kima-color-layer-3);
-  font: inherit;
-  cursor: pointer;
-  place-items: center;
-}
-
-.kima-morph-mini__extra {
-  overflow: clip;
-  color: var(--kima-color-on-surface-variant);
-  font-size: var(--kima-font-size-label-small);
-  line-height: var(--kima-line-height-normal);
-}
-
 </style>
