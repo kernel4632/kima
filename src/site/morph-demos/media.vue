@@ -197,6 +197,10 @@ const panelId = useId();
 
 /* ---- 正文：右侧 → 下方 ------------------------------------------------ */
 .media-card__body {
+  /* 图片是 position: relative，会盖住静态正文；标题在过渡途中正要经过图像下缘，
+   * 这一层把正文抬到图片之上，前景地平线的对比才有意义。 */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
