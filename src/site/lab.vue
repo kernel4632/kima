@@ -163,8 +163,11 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 /* 平铺模式下每个演示要能认出是谁：站点排版类自带尺寸/颜色 token，
- * 只负责排版间距。header 在演示卡壳里，用后代选择器命中。 */
-.kima-lab__body :deep(.kima-gallery__demo header) {
+ * 只负责排版间距。header 在演示卡壳里，必须用 :deep 穿进子组件；
+ * 选择器只认卡壳的直接子 header（`>` 写在 :deep() 里面，编译后是
+ * `.kima-lab__body[data-v] .kima-gallery__demo > header`）。写成后代选择器
+ * 会连演示组件自己的 header（通知条、卡片头）一起命中，把它们的内部布局打散。 */
+.kima-lab__body :deep(.kima-gallery__demo > header) {
   display: flex;
   flex-direction: column;
   gap: var(--kima-space-1);
@@ -190,7 +193,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   gap: var(--kima-space-4);
 }
 
-.kima-lab__body :deep(.kima-gallery__section .kima-gallery__demo) {
+.kima-lab__body :deep(.kima-gallery__section > .kima-gallery__demo) {
   align-items: stretch;
   text-align: start;
   width: 100%;
