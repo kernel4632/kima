@@ -17,7 +17,7 @@
  *   [data-morph-anchor]        该部件按内部文本控件（textarea/input/contenteditable）
  *                              的首行中线测量，给「按钮对齐首行」这类布局用
  *   [data-morph-when]          "expanded" | "collapsed"：显隐通道，写 data-morph-visible
- *   [data-morph-hidden]        "fade"（默认）| "block" | "inline" | "collapse"：
+ *   [data-morph-hidden]        "fade"（默认）| "block" | "inline" | "collapse" | "text"：
  *                              隐藏时收起哪个轴，过渡由全局契约 CSS 提供；
  *                              可见的 block 也接内容增删的高度补间
  *   [data-morph-height]        高度宿主：自身高度做一次性补间，内容取第一个元素子节点；
@@ -25,6 +25,14 @@
  *   [data-morph-height-source] 高度宿主的自然高度来源（默认第一个元素子节点）
  *   [data-morph-grow]          "instant" | "animate"：高度增长策略（默认 instant）
  *   [data-morph-reflow]        "ignore"：宽度变化时仍保留高度补间（宽度与高度同属设计通道）
+ *
+ * 简写（等价别名，省去 when + hidden 两连写）：
+ *   data-morph-fade   = data-morph-when="expanded" data-morph-hidden="fade"
+ *   data-morph-block  = data-morph-when="expanded" data-morph-hidden="block"
+ *   data-morph-inline = data-morph-when="expanded" data-morph-hidden="inline"
+ *   data-morph-text   = data-morph-when="expanded" data-morph-hidden="text"
+ *   data-morph-collapse-* 同理（collapsed 态）。引擎启动时展开成标准属性，
+ *   CSS 只认标准属性，简写是纯糖。
  *
  * 根节点属性：data-kima-morph / data-morph-ready / data-morph-expanded。
  * 根节点 CSS 变量（部件名 name）：--kima-morph-<name>-width|height|x|y|line-center|visible。
@@ -45,6 +53,34 @@ const REFLOW_ATTRIBUTE = "data-morph-reflow";
 const ANCHOR_ATTRIBUTE = "data-morph-anchor";
 
 const CHANNELS = ["width", "height", "x", "y", "line-center", "visible"];
+
+/* 简写别名 → 标准属性。expandShorthands 在 onMounted 最早跑一遍，
+ * 之后所有 querySelector 都只需要认标准属性。 */
+const SHORTHANDS = [
+  ["data-morph-fade", "fade"],
+  ["data-morph-block", "block"],
+  ["data-morph-inline", "inline"],
+  ["data-morph-text", "text"],
+  ["data-morph-collapse-fade", "fade"],
+  ["data-morph-collapse-block", "block"],
+  ["data-morph-collapse-inline", "inline"],
+  ["data-morph-collapse-text", "text"],
+];
+
+function expandShorthands(rootElement) {
+  let expandedCount = 0;
+  for (const [attribute, axis] of SHORTHANDS) {
+    for (const element of rootElement.querySelectorAll(`[${attribute}]`)) {
+      if (element.hasAttribute(WHEN_ATTRIBUTE)) continue;
+      const collapsed = attribute.startsWith("data-morph-collapse");
+      element.setAttribute(WHEN_ATTRIBUTE, collapsed ? "collapsed" : "expanded");
+      element.setAttribute("data-morph-hidden", axis);
+      element.removeAttribute(attribute);
+      expandedCount += 1;
+    }
+  }
+  return expandedCount;
+}
 
 function pixels(value) {
   return `${Math.round(value * 100) / 100}px`;
@@ -488,6 +524,11 @@ export function useMorphLayout(rootRef, options = {}) {
     scheduled = 0;
     const rootElement = rootRef.value;
     if (!rootElement) return;
+    /* 简写在每次测量开头展开（幂等）：CE 升级时 slot 内容可能晚于 onMounted
+     * 才进入文档，挂在 measure 里能接住任何挂载时序。
+     * 同理补一次 syncVisibility：初次挂载时 slot 成员可能尚未进入文档，
+     * onMounted 那一轮看不到它们，data-morph-visible / inert 就永远缺失。 */
+    expandShorthands(rootElement);
     const rootRect = rootElement.getBoundingClientRect();
     rootWidth = rootRect.width;
     const state = expanded.value;
@@ -538,6 +579,10 @@ export function useMorphLayout(rootRef, options = {}) {
     }
 
     pruneObserved(rootElement);
+    /* slot 成员可能在 onMounted 之后才进入文档（CE 升级时序）：
+     * 首次 measure 时补一次可见性同步，让 data-morph-visible / inert 落上。
+     * 幂等：writePart 只在值变化时写，重复调用零成本。 */
+    syncVisibility();
     parts.value = values;
     options.onMeasure?.({
       root: rootElement,
@@ -609,6 +654,7 @@ export function useMorphLayout(rootRef, options = {}) {
     const element = rootRef.value;
     if (!element) return;
     element.setAttribute("data-kima-morph", "");
+    expandShorthands(element);
     syncVisibility();
     writeState();
     const view = element.ownerDocument.defaultView;

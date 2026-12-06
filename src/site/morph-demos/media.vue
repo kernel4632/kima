@@ -53,7 +53,7 @@ const panelId = useId();
             </KimaButton>
           </div>
 
-          <p class="media-card__desc" data-morph-when="expanded" data-morph-hidden="block">
+          <p class="media-card__desc" data-morph-when="expanded" data-morph-hidden="text">
             从合成器的第一颗音符到城市凌晨的底噪，四十分钟的声景漫游。标题、描述和播放钮全程是同一棵节点树，展开不重建。
           </p>
 
@@ -106,17 +106,6 @@ const panelId = useId();
 </template>
 
 <style scoped lang="scss">
-/* 描述区底部渐隐：0 ↔ auto 的高度过渡只在展开/收起时裁切，
- * 裁切边缘若直接压到字上，中间帧就是一刀切。这个长度随展开/收起状态变化：
- * 收起时 16px（遮住裁切边），展开完成时归零（最后一行不再发灰）。
- * 注册成可插值长度，才能在 .media-card 上走 transition；
- * 未注册的自定义属性只能整帧跳变，中间帧仍会硬切。 */
-@property --media-desc-fade {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
 /* 尺寸以缩略图边长为唯一源头：改 --media-thumb，正文让位和收起高度一起跟着变。 */
 .morph-demo--media {
   --media-thumb: 72px;
@@ -137,12 +126,6 @@ const panelId = useId();
 }
 
 .media-card {
-  /* 收起态保留一圈底部渐隐，展开完成时归零；过渡挂在卡片上，
-   * 避免覆盖 [data-morph-when] 的显隐轨道（高度/透明度由 tokens 统一驱动）。
-   * 展开时延迟 120ms 再收掉渐隐：高度弹簧前半段跑得最快，
-   * 遮罩必须留在原位，等最后几行露出来再退场，否则中间帧仍是硬切。 */
-  --media-desc-fade: 16px;
-
   box-sizing: border-box;
   container-type: inline-size;
   overflow: clip;
@@ -152,7 +135,6 @@ const panelId = useId();
   /* 页面内组件用半透明叠层，不给自己上实色底。 */
   background: var(--kima-color-layer-2);
   color: var(--kima-color-on-surface);
-  transition: --media-desc-fade var(--kima-duration-slow) var(--kima-curve-standard);
 }
 
 /* ---- 缩略图 / 大图 ---------------------------------------------------- */
@@ -316,10 +298,8 @@ const panelId = useId();
   line-height: var(--kima-line-height-normal);
   text-wrap: pretty;
   /* 不再用 line-clamp 截断：展开态要看到全文，尤其窄卡里 2 行放不下时。
-   * 展开/收起仍由 [data-morph-when][data-morph-hidden="block"] 的高度轨道裁切，
-   * 这里只把裁切边缘做成渐隐，中间帧不会切在字形中间。 */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--media-desc-fade)), transparent);
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--media-desc-fade)), transparent);
+   * 底部渐隐交给契约通道 data-morph-hidden="text"（tokens 内置 mask + fade 变量），
+   * 中间帧不会切在字形中间，这里不再手搓 @property。 */
 }
 
 .media-card__footer {
@@ -426,11 +406,6 @@ const panelId = useId();
 .media-morph[data-morph-expanded="true"] .media-card__footer {
   grid-template-rows: 1fr;
   margin-block-start: var(--kima-space-3);
-}
-
-.media-morph[data-morph-expanded="true"] .media-card {
-  --media-desc-fade: 0px;
-  transition: --media-desc-fade var(--kima-duration-slow) var(--kima-curve-standard) var(--kima-duration-fast);
 }
 
 /* 减速动效：图片由原语统一关过渡；正文的 margin 是本演示自己的通道，这里补一刀。

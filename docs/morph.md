@@ -141,20 +141,31 @@ auto({ root, expanded, parts, setExpanded, syncHeight }) {
 | `data-morph-part="name"` | 被测量的部件。原语写 `--kima-morph-<name>-width/height/x/y/visible` 到根节点，同时写同名局部变量到部件自身 |
 | `data-morph-anchor` | 该部件按内部文本控件（`textarea` / `input` / `contenteditable`）的首行中线测量，输出 `--kima-morph-<name>-line-center` |
 | `data-morph-when="expanded" \| "collapsed"` | 显隐通道成员；原语写 `data-morph-visible` 与 `--kima-morph-visible`，并同步 `inert` |
-| `data-morph-hidden="inline" \| "block" \| "fade"` | 收起时收敛哪个轴（见下）；`block` 可见期间内容增删也会补间（见 §5） |
+| `data-morph-hidden="inline" \| "block" \| "fade" \| "text"` | 收起时收敛哪个轴（见下）；`block` 可见期间内容增删也会补间（见 §5） |
 | `data-morph-height` | 高度宿主：自身高度做一次性补间，内容增删自动从当前帧接上；内容取第一个元素子节点 |
 | `data-morph-height-source` | 指定自然高度来源（默认第一个元素子节点） |
 | `data-morph-grow="instant" \| "animate"` | 覆盖组件级 `grow` |
 | `data-morph-reflow="ignore"` | 宽度变化时仍保留高度补间（宽度与高度同属设计通道时用） |
 | `data-morph-toggle` | 触发器。原语接管点击切换与 `aria-expanded`；`aria-controls` 由宿主自己写 |
 
-`data-morph-hidden` 三档：
+简写（省去 `when` + `hidden` 两连写，引擎启动时展开成标准属性，纯糖）：
+
+| 简写 | 等价于 |
+|---|---|
+| `data-morph-fade` | `data-morph-when="expanded" data-morph-hidden="fade"` |
+| `data-morph-block` | `data-morph-when="expanded" data-morph-hidden="block"` |
+| `data-morph-inline` | `data-morph-when="expanded" data-morph-hidden="inline"` |
+| `data-morph-text` | `data-morph-when="expanded" data-morph-hidden="text"` |
+| `data-morph-collapse-*` | 同上，`when="collapsed"` |
+
+`data-morph-hidden` 四档：
 
 | 值 | 收起时 | 适合 |
 |---|---|---|
 | `inline` | 宽度 → 0，`margin/padding-inline` 归零，常驻单行 | 按钮文字、标签、侧边操作 |
 | `block` | 高度 → 0，`margin/padding-block` 归零 | 页脚、筛选栏、整行内容；展开态内容增删也连续 |
 | `fade` | 只淡出，占位保留 | 固定尺寸图标位 |
+| `text` | 高度窗口 + 底部渐隐遮罩（`--kima-morph-text-fade` 0 ↔ 12px，`@property` 注册可插值） | 正文摘要↔全文：文字「被拉出来」而不是「被切断」，不需要手搓 mask |
 
 三个通道都带过渡：显隐不是 `display: none` 一帧消失，而是宽度/高度真的在收敛。
 `0 ↔ max-content` 的插值由 tokens 顶部的 `interpolate-size: allow-keywords` 接管。

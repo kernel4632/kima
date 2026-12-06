@@ -1008,6 +1008,43 @@ $kima-bounce-popup: ".kima-menu__popup, .kima-select__popup, .kima-split-button_
   overflow: clip;
 }
 
+/* ====================================================================
+ * text 通道（Issue #21 内容层批次的总结）：正文渐隐不必再手搓。
+ * data-morph-hidden="text" = 原语自动挂「裁切窗口 + 底部渐隐遮罩」：
+ *   - 收起态：--kima-morph-text-fade 为 12px（收起时最后一行淡出而不是被切）；
+ *   - 展开态：0px（遮罩实心，看不到渐隐）；
+ *   - 高度窗口（max-height）由宿主两态 CSS 声明，原语只管渐隐长度，
+ *     不猜宿主要显示几行。
+ * fade 变量必须是 @property 注册的 <length> 才能插值（card/media/settings
+ * 三个演示件各自手搓过一遍，这里收进契约，宿主一行不用写）。
+ * ==================================================================== */
+@property --kima-morph-text-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+[data-kima-morph] [data-morph-when][data-morph-hidden="text"] {
+  --kima-morph-text-fade: 0px;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - clamp(0px, var(--kima-morph-text-fade), 12px)),
+    transparent 100%
+  );
+  transition:
+    --kima-morph-text-fade var(--kima-morph-visibility-spring),
+    opacity var(--kima-morph-visibility-spring),
+    height var(--kima-morph-visibility-spring),
+    margin var(--kima-morph-visibility-spring),
+    padding var(--kima-morph-visibility-spring),
+    translate var(--kima-morph-visibility-spring);
+}
+
+[data-kima-morph] [data-morph-when][data-morph-hidden="text"][data-morph-visible="false"] {
+  --kima-morph-text-fade: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-kima-morph] [data-morph-when] {
     transition-duration: 0s !important;

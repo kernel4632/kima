@@ -43,7 +43,7 @@ watch(
         <h3 class="card__title">一棵节点树，两种排版</h3>
       </header>
 
-      <div :id="detailId" class="card__body" data-morph-height data-morph-grow="animate">
+      <div :id="detailId" class="card__body" data-morph-text data-morph-height data-morph-grow="animate">
         <div class="card__copy">
           <p class="card__lead">
             同一段文字在收起态只露出两行，展开后回到它在原文里的完整位置。高度不是写死的数值，
@@ -135,28 +135,11 @@ watch(
   text-wrap: balance;
 }
 
-/* 遮罩渐隐的长度做成可插值的自定义属性：收起态 12px、展开态 0，
- * 与高度通道同一颗弹簧，裁切边缘始终是软的，不会出现一刀切的直线。 */
-@property --kima-morph-card-fade {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-/* 高度宿主只负责「量」和「补间」；它同时是正文的裁切窗口：
- * 收起态的窗口高由 .card__copy 的两行高度决定，正文本身始终整篇在流内，
- * 宿主变矮时只裁掉超出窗口的部分——文字跟着高度逐帧让出，而不是先改行数。
- * 间距放在固定外壳上，不参与被裁切的内容，收起时底部不会留空 margin。 */
+/* 文字渐隐交给契约通道 data-morph-text（展开时遮罩归零，收起时最后一行淡出），
+ * 不再手搓 @property + mask-image。这里只保留高度宿主的裁切窗口。 */
 .card__body {
   margin-block-start: var(--kima-space-3);
   overflow: clip;
-  --kima-morph-card-fade: 0px;
-  mask-image: linear-gradient(
-    to bottom,
-    var(--kima-color-on-surface) calc(100% - clamp(0px, var(--kima-morph-card-fade), 12px)),
-    transparent 100%
-  );
-  transition: --kima-morph-card-fade var(--kima-spring-spatial-m3-close);
 }
 
 .card__copy {
@@ -175,10 +158,6 @@ watch(
 
 .morph-demo--card[data-morph-expanded="true"] .card__copy {
   height: auto;
-}
-
-.morph-demo--card:not([data-morph-expanded="true"]) .card__body {
-  --kima-morph-card-fade: 12px;
 }
 
 /* 收起终帧才落下两行 clamp：过渡全程保持全文排版，由高度窗口逐帧裁切；

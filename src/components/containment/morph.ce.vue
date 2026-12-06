@@ -115,6 +115,11 @@ onUpdated(writeToggleState);
 onMounted(() => {
   writeToggleState();
   nextTick(writeToggleState);
+  /* CE 升级时 slot 内容的搬运晚于引擎的 onMounted：简写展开与可见性同步
+   * 必须在搬运完成后补一轮，否则 data-morph-when / visible 永远缺失。 */
+  nextTick(() => {
+    measure();
+  });
 });
 
 /* 无 DOM 的用法（SSR）下 onMounted 不跑，卸载时没有需要清理的监听。 */

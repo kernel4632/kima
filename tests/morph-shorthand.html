@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Morph shorthand fixture</title>
+    <style>
+      body { margin: 24px; font-family: var(--kima-font-family); }
+      kima-morph { display: block; max-width: 480px; margin-block-end: 24px; }
+      .box { background: var(--kima-color-layer-2); padding: 8px; }
+      /* text 通道的遮罩由契约驱动；高度窗口由宿主两态声明（0 ↔ auto）。
+       * data-morph-expanded 落在内部 .kima-morph div 上（不是宿主标签）。 */
+      kima-morph:not([data-morph-expanded="true"]) .box,
+      .kima-morph:not([data-morph-expanded="true"]) .box { height: 0; padding-block: 0; }
+      kima-morph[data-morph-expanded="true"] .box,
+      .kima-morph[data-morph-expanded="true"] .box { height: auto; min-height: 120px; }
+    </style>
+  </head>
+  <body>
+    <!-- 简写别名：引擎应展开成 when="expanded" + hidden="text" -->
+    <kima-morph id="ce-text" label="text 简写">
+      <button type="button" data-morph-toggle aria-label="切换 text">切换</button>
+      <div class="box" data-morph-text id="box-text">被显隐的正文，收起时应当渐隐而不是被切。</div>
+    </kima-morph>
+
+    <!-- 标准写法对照：别名不得破坏旧契约 -->
+    <kima-morph id="ce-std" label="标准写法对照">
+      <button type="button" data-morph-toggle aria-label="切换标准">切换</button>
+      <div class="box" data-morph-when="expanded" data-morph-hidden="text" id="box-std">标准契约正文。</div>
+    </kima-morph>
+
+    <!-- block / fade 简写 -->
+    <kima-morph id="ce-block" label="block 简写">
+      <button type="button" data-morph-toggle aria-label="切换 block">切换</button>
+      <div class="box" data-morph-block id="box-block">块通道正文。</div>
+    </kima-morph>
+
+    <kima-morph id="ce-fade" label="fade 简写">
+      <button type="button" data-morph-toggle aria-label="切换 fade">切换</button>
+      <div class="box" data-morph-fade id="box-fade">淡入正文。</div>
+    </kima-morph>
+
+    <script type="module">
+      import "../src/styles/_tokens.scss";
+      import { defineCustomElement } from "vue";
+      import Morph from "../src/components/containment/morph.ce.vue";
+      if (!customElements.get("kima-morph")) {
+        customElements.define("kima-morph", defineCustomElement(Morph, { shadowRoot: false }));
+      } 
+    </script>
+  </body>
+</html>
