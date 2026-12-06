@@ -218,7 +218,9 @@ function focusSearch() {
   inline-size: min(360px, 100%);
   padding: var(--kima-space-2);
   border: var(--kima-outline-width) solid var(--kima-color-input-border);
-  border-radius: var(--kima-radius-full);
+  /* 收起态是药丸，但不用 999px 饱和值：999 ↔ 16 的插值全程贴顶、尾部突然跌落
+   * （观感即「弹一下」）。半高 20px 视觉同为完整药丸，插值全程可用。 */
+  border-radius: 20px;
   background: var(--kima-color-input-bg);
   transition:
     inline-size var(--kima-morph-spring, var(--kima-spring-spatial-m3-close)),
