@@ -2,6 +2,7 @@
  * 不依赖具体组件：空组件集合与任意组件集合都能校验。 */
 import assert from 'node:assert/strict';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { babelParse } from 'vue/compiler-sfc';
 import { createSSRApp, h } from 'vue';
@@ -46,6 +47,17 @@ async function componentFiles(folder) {
     const path = new URL(entry.name + (entry.isDirectory() ? '/' : ''), folder);
     if (entry.isDirectory()) files.push(...await componentFiles(path));
     else if (entry.name.endsWith('.ce.vue')) files.push(entry.name);
+  }
+  return files;
+}
+async function distChunks(folder) {
+  const files = [];
+  let entries = [];
+  try { entries = await readdir(folder, { withFileTypes: true }); } catch { return files; }
+  for (const entry of entries) {
+    const path = new URL(entry.name + (entry.isDirectory() ? '/' : ''), folder);
+    if (entry.isDirectory()) files.push(...await distChunks(path));
+    else if (entry.name.endsWith('.js')) files.push(fileURLToPath(path));
   }
   return files;
 }
@@ -112,6 +124,12 @@ try {
     const chunkFile = new URL(`dist/vue/components/${slug}.ce.js`, root);
     let chunk = '';
     try { chunk = await readFile(chunkFile, 'utf8'); } catch {}
+    if (!chunk) {
+      // 组件可能在分类子目录里：dist/vue/components/<group>/<slug>.ce.js
+      for (const candidate of await distChunks(new URL('dist/vue/components/', root))) {
+        if (candidate.endsWith(`/${slug}.ce.js`) || candidate.endsWith(`\\${slug}.ce.js`)) { chunk = await readFile(candidate, 'utf8'); break; }
+      }
+    }
     if (chunk) {
       const scope = library[name].__scopeId;
       assert.ok(chunk.includes(scope), `Vue component module must carry its scoped CSS (${name})`);

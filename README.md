@@ -8,17 +8,23 @@ KIMA 是面向 Web 应用的 UI 设计系统与组件库，一套 Vue 组件源�
 
 ## 添加组件
 
-把组件文件放进 `src/components/<分类文件夹>/<名字>.ce.vue`，可选在 `src/demos/<名字>.vue` 放示例：
+把组件文件放进 `src/components/<名字>.ce.vue`，可选在 `src/demos/<名字>.vue` 放示例：
 
 ```
 src/components/
-  actions/button.ce.vue      → 首页自动出现在“操作”组
-  inputs/text-field.ce.vue   → 首页自动出现在“输入”组
+  input.ce.vue               → 首页自动出现在“未分类”组
+```
+
+以后组件多了再建分类文件夹，文件夹名就是分类名：
+
+```
+src/components/
+  inputs/input.ce.vue        → 首页自动出现在“inputs”组
 ```
 
 其余全部自动生成：Vue 导出、原生自定义元素、React 包装、首页卡片与属性表。样式随组件自动注入，不需要单独引入 CSS。
 
-分类文件夹默认 `actions` `navigation` `containment` `inputs` `content` `progress`，显示名在 `src/site/groups.js`；未登记的文件夹直接显示文件夹名。
+分类暂未固定，显示名与排序在 `src/site/groups.js`；未登记的文件夹直接显示文件夹名。
 
 ## 组件写法
 
@@ -32,7 +38,7 @@ src/components/
 
 ```
 src/
-  components/<group>/<name>.ce.vue   组件源码（唯一手写处）
+  components/<name>.ce.vue           组件源码（唯一手写处；可建分类文件夹）
   demos/<name>.vue                   首页示例（可选）
   site/                              首页：lab.vue / catalog.js / groups.js / theme-transition
   styles/_tokens.scss                设计变量（唯一来源）

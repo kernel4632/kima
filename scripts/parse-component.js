@@ -18,7 +18,7 @@ export async function collectComponents(folder, prefix = '') {
         filename: entry.name,
         relative,
         path: new URL(entry.name, folder),
-        group: relative.includes('/') ? relative.split('/')[0] : 'content',
+        group: relative.includes('/') ? relative.split('/')[0] : '',
       });
     }
   }
