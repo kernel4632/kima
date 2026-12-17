@@ -254,6 +254,7 @@ defineExpose({ focus, blur });
   position: relative;
   width: 100%;
   box-sizing: border-box;
+  overflow: hidden;
   border-radius: 18px;
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
@@ -332,7 +333,6 @@ defineExpose({ focus, blur });
   display: block;
   width: 100%;
   padding: 12px 14px;
-  border-radius: 18px;
   overflow-y: auto;
   transition: color var(--kima-duration-standard) var(--kima-ease-standard);
 }
