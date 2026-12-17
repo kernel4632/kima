@@ -10,3 +10,10 @@
   --kima-duration-standard: 220ms;
   --kima-duration-settle: 340ms;
 }
+
+/* 全局滚动条：细条、随主题配色，一次定义全部组件受益。
+ * 用标准属性；Chrome 121+ 启用标准属性后会忽略 ::-webkit-scrollbar，所以不写两套。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--kima-outline-variant) transparent;
+}
