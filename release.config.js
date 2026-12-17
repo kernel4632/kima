@@ -1,6 +1,6 @@
-/* main is the release source; versions are derived from Conventional Commits. */
+/* 正式发版由 main / master 触发；版本号由 Conventional Commits 推导。 */
 export default {
-  branches: ['main'],
+  branches: ['main', 'master'],
   tagFormat: 'v${version}',
   plugins: [
     ['@semantic-release/commit-analyzer', {

@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { chromium } from '@playwright/test';
-import { componentTiers } from '../src/component-tiers.js';
 import { collectComponents, parseComponentSource } from './parse-component.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -29,20 +28,15 @@ async function test(name, run) {
   try { await run(); report.tests.push({ name, status: 'passed', durationMs: Date.now() - start }); console.log(`PASS ${name}`); }
   catch (error) { report.tests.push({ name, status: 'failed', error: error.stack }); throw error; }
 }
-async function componentFiles(folder) {
-  const files = [];
-  const entries = await readdirSafe(folder);
-  for (const entry of entries) {
-    if (entry.isDirectory()) files.push(...await componentFiles(join(folder, entry.name)));
-    else if (entry.name.endsWith('.ce.vue')) files.push(entry.name);
-  }
-  return files;
-}
-async function readdirSafe(folder) {
-  try { const { readdir } = await import('node:fs/promises'); return await readdir(folder, { withFileTypes: true }); }
-  catch { return []; }
-}
 const documentShell = (body, script) => `<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"></head><body>${body}<script type="module" src="${script}"></script></body></html>`;
+
+function defaultPropValue(attr) {
+  if (attr.type === 'Number') return 1;
+  if (attr.type === 'Boolean') return true;
+  if (attr.type === 'Array') return [];
+  if (attr.type === 'Object') return {};
+  return 'probe';
+}
 
 try {
   await mkdir(artifacts, { recursive: true });
@@ -50,8 +44,9 @@ try {
   const tarball = resolve(artifacts, packed.filename);
   report.tarball = { filename: packed.filename, bytes: packed.size, unpackedBytes: packed.unpackedSize, integrity: packed.integrity };
   const files = packed.files.map(file => file.path);
-  for (const file of ['dist/kima.js', 'dist/kima-elements.js', 'dist/kima-elements-core.js', 'dist/kima-react.js', 'dist/style.css', 'dist/THIRD_PARTY_NOTICES.txt', 'README.md', 'LICENSE']) assert.ok(files.includes(file), `缺少发布文件 ${file}`);
+  for (const file of ['dist/kima.js', 'dist/kima-elements.js', 'dist/kima-react.js', 'dist/THIRD_PARTY_NOTICES.txt', 'README.md', 'LICENSE']) assert.ok(files.includes(file), `缺少发布文件 ${file}`);
   assert.ok(files.every(file => file.startsWith('dist/') || ['package.json', 'README.md', 'LICENSE'].includes(file)), '不应打包源码、测试或站点资产');
+  assert.ok(!files.some(file => file.endsWith('.css')), '不应发布独立 CSS 文件：样式已内联进组件 JS');
   consumer = await mkdtemp(join(tmpdir(), 'kima-consumer-'));
   report.isolatedDirectory = consumer;
   await writeFile(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
@@ -67,33 +62,58 @@ try {
   }
   parsed.sort((a, b) => a.slug.localeCompare(b.slug));
   const slugs = parsed.map(item => item.slug);
-  const vueExports = slugs.map(slug => `Kima${slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('')}`);
-  const coreSlugs = slugs.filter(slug => componentTiers.core.includes(slug));
+  const exportName = (slug) => `Kima${slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('')}`;
+  const vueExports = slugs.map(exportName);
+
+  // Vue：不引入任何 CSS 文件，样式必须随组件模块自动注入。
+  const vueProps = parsed.map((item) => {
+    const props = {};
+    for (const attr of item.attributes) props[attr.name] = defaultPropValue(attr);
+    return `{key:'${item.slug}', ${Object.entries(props).map(([k, v]) => `'${k}':${JSON.stringify(v)}`).join(',')}}`;
+  });
   await writeFile(join(consumer, 'index.html'), documentShell('<div id="app"></div>', '/vue.js'));
   await writeFile(join(consumer, 'vue.js'), `import {createApp,h} from 'vue';
 import {${vueExports.join(',')}} from '@kernel4632/kima';
-createApp({render:()=>h('main',[${vueExports.map(name => `h(${name})`).join(',')}])}).mount('#app');`);
-  await writeFile(join(consumer, 'native.html'), documentShell('<div id="native">' + slugs.map(slug => `<kima-${slug}></kima-${slug}>`).join('') + '</div>', '/native.js'));
+const items=[${vueExports.map((name, i) => `h(${name}, ${vueProps[i]}, ${parsed[i].slots.includes('default') ? `()=>'slot-default'` : `{}`})`).join(',')}];
+createApp({render:()=>h('main',items)}).mount('#app');`);
+
+  // 原生元素：静态 HTML 里写标签、初始属性与插槽，验证升级后属性、插槽与样式都生效。
+  const nativeBody = slugs.map((slug) => {
+    const item = parsed.find(x => x.slug === slug);
+    const attrs = item.attributes.map((attr) => {
+      const attrName = attr.name.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+      if (attr.type === 'Boolean') return ` ${attrName}`;
+      return ` ${attrName}="${attr.type === 'Number' ? 1 : 'probe'}"`;
+    }).join('');
+    const named = item.slots.filter(name => name !== 'default').map(name => `<span slot="${name}">slot-${name}</span>`).join('');
+    return `<kima-${slug}${attrs}>${named}${item.slots.includes('default') ? 'slot-default' : ''}</kima-${slug}>`;
+  }).join('');
+  await writeFile(join(consumer, 'native.html'), documentShell(`<div id="native">${nativeBody}</div>`, '/native.js'));
   await writeFile(join(consumer, 'native.js'), `import '@kernel4632/kima/elements';`);
-  await writeFile(join(consumer, 'core.html'), documentShell('<div id="core">' + coreSlugs.map(slug => `<kima-${slug}></kima-${slug}>`).join('') + '</div>', '/core.js'));
-  await writeFile(join(consumer, 'core.js'), `import '@kernel4632/kima/elements/core';`);
-  await writeFile(join(consumer, 'react.html'), documentShell('<div id="app"></div>', '/react.js'));
-  const reactProps = parsed.map((item) => {
-    const events = {};
+
+  // React：用适配层自动传属性、事件、具名插槽与默认内容。
+  const reactItems = parsed.map((item) => {
+    const props = {};
+    for (const attr of item.attributes) props[attr.name] = defaultPropValue(attr);
+    const parts = [`key:'${item.slug}'`];
+    for (const [key, value] of Object.entries(props)) parts.push(`${key}:${JSON.stringify(value)}`);
     for (const event of item.events) {
-      const key = 'on' + event.replace(/[-:](\w)/g, (_, c) => c.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
-      events[key] = true;
+      const propName = 'on' + event.replace(/[-:](\w)/g, (_, c) => c.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
+      parts.push(`'${propName}': (...args) => { window.__kimaEvents = window.__kimaEvents || {}; window.__kimaEvents['${item.slug}:${event}'] = args.length; }`);
     }
-    const slots = item.slots.filter(name => name !== 'default');
-    return `createElement(${vueExports[slugs.indexOf(item.slug)]}, {key:'${item.slug}', ${events[Object.keys(events)[0]] ? `'${Object.keys(events)[0]}': (...args) => { window.__events = window.__events || {}; window.__events['${item.slug}'] = args.length; },` : ''}${slots.length ? `slots: {${slots.map(name => `${name}: createElement('span', null, 'slot-${name}')`).join(',')}},` : ''}${item.slots.includes('default') ? "'default': 'slot-default'," : ''}})` ;
+    const named = item.slots.filter(name => name !== 'default');
+    if (named.length) parts.push(`slots:{${named.map(name => `${name}: createElement('span', null, 'slot-${name}')`).join(',')}}`);
+    return `createElement(${exportName(item.slug)}, {${parts.join(',')}}${item.slots.includes('default') ? ", 'slot-default'" : ''})`;
   });
+  await writeFile(join(consumer, 'react.html'), documentShell('<div id="app"></div>', '/react.js'));
   await writeFile(join(consumer, 'react.js'), `import {createElement} from 'react';
 import {createRoot} from 'react-dom/client';
 import {${vueExports.join(',')}} from '@kernel4632/kima/react';
-createRoot(document.getElementById('app')).render(createElement('main', null, [${reactProps.join(',')}]));`);
+createRoot(document.getElementById('app')).render(createElement('main', null, [${reactItems.join(',')}]));`);
+
   await writeFile(join(consumer, 'build.mjs'), `import {build} from 'vite';
 const reports={};
-for(const [name,input] of Object.entries({production:'index.html',native:'native.html',core:'core.html',react:'react.html'})){
+for(const [name,input] of Object.entries({production:'index.html',native:'native.html',react:'react.html'})){
   await build({configFile:false,base:'./',logLevel:'warn',build:{outDir:'dist/'+name,rollupOptions:{input}},plugins:[{name:'evidence',generateBundle(_,bundle){reports[name]=Object.values(bundle).filter(v=>v.type==='chunk').map(chunk=>({fileName:chunk.fileName,bytes:Buffer.byteLength(chunk.code),imports:chunk.imports,dynamicImports:chunk.dynamicImports}));}}]});
 }
 await import('node:fs').then(fs=>fs.writeFileSync('consumer-builds.json',JSON.stringify(reports,null,2)));`);
@@ -119,46 +139,115 @@ await import('node:fs').then(fs=>fs.writeFileSync('consumer-builds.json',JSON.st
   page.on('pageerror', error => report.errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') report.errors.push(message.text()); });
 
-  await test('Vue consumer mounts all current components', async () => {
+  await test('Vue consumer mounts all components and auto-injects styles', async () => {
     await page.goto(origin + '/production/index.html');
     await page.waitForSelector('main', { state: 'attached' });
     if (slugs.length) {
-      const rendered = await page.evaluate(() => document.querySelector('main').children.length);
-      assert.ok(rendered >= slugs.length, `Vue mount rendered ${rendered} of ${slugs.length} components`);
-      const injected = await page.evaluate(() => document.querySelectorAll('style[id^="kima-style-"]').length);
-      assert.ok(injected >= slugs.length, `Vue import must auto-inject component styles (${injected}/${slugs.length})`);
+      const result = await page.evaluate(() => ({
+        rendered: document.querySelector('main').children.length,
+        injected: document.querySelectorAll('style[id^="kima-style-"]').length,
+        tokens: [...document.querySelectorAll('style[id^="kima-style-"]')].some(s => s.textContent.includes('--kima') || s.textContent.includes(':root')),
+      }));
+      assert.ok(result.rendered >= slugs.length, `Vue mount rendered ${result.rendered} of ${slugs.length} components`);
+      assert.ok(result.injected >= slugs.length, `Vue import must auto-inject component styles (${result.injected}/${slugs.length})`);
+      assert.ok(result.tokens, 'Injected Vue styles must include design tokens');
     }
   });
-  await test('Native elements consumer registers all current components', async () => {
+
+  await test('Native elements register all components with attributes, events and slots', async () => {
     await page.goto(origin + '/native/native.html');
     await page.waitForSelector('#native', { state: 'attached' });
     if (slugs.length) {
-      const missing = await page.evaluate((tags) => tags.filter(tag => !customElements.get(tag)), slugs.map(slug => `kima-${slug}`));
-      assert.deepEqual(missing, [], 'Native elements did not register every component');
+      const result = await page.evaluate(async (specs) => {
+        // 等所有标签升级、Vue 渲染一帧完成。
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const missing = specs.filter(s => !customElements.get(`kima-${s.slug}`)).map(s => s.slug);
+        const slotFailures = [];
+        const attrFailures = [];
+        const eventFailures = [];
+        for (const spec of specs) {
+          const el = document.querySelector(`kima-${spec.slug}`);
+          if (!el) { missing.push(spec.slug); continue; }
+          if (spec.slots.includes('default') && !el.innerHTML.includes('slot-default')) slotFailures.push(spec.slug);
+          for (const slot of spec.slots.filter(name => name !== 'default')) {
+            if (!el.innerHTML.includes(`slot-${slot}`)) slotFailures.push(`${spec.slug}#${slot}`);
+          }
+          for (const attr of spec.attributes) {
+            const expected = attr.type === 'Number' ? 1 : attr.type === 'Boolean' ? true : 'probe';
+            // HTML 布尔属性存在即启用：读出来是空字符串 ""；其余属性必须与写入值一致。
+            const initial = el[attr.name];
+            if (attr.type === 'Boolean') {
+              if (!(initial === true || initial === '')) attrFailures.push(`${spec.slug}.${attr.name}=${JSON.stringify(initial)}`);
+              el[attr.name] = true;
+              if (el[attr.name] !== true) attrFailures.push(`${spec.slug}.${attr.name} property set`);
+              el[attr.name] = false;
+            } else if (initial !== expected) {
+              attrFailures.push(`${spec.slug}.${attr.name}=${JSON.stringify(initial)}`);
+            }
+            el[attr.name] = expected;
+            if (el[attr.name] !== expected) attrFailures.push(`${spec.slug}.${attr.name} property set`);
+          }
+          if (spec.events.includes('click')) {
+            let fired = false;
+            el.addEventListener('click', () => { fired = true; });
+            el.click();
+            if (!fired) eventFailures.push(`${spec.slug}:click`);
+          }
+        }
+        return {
+          missing, slotFailures, attrFailures, eventFailures,
+          styleInjected: document.getElementById('kima-component-styles')?.textContent.length || 0,
+        };
+      }, parsed);
+      assert.deepEqual(result.missing, [], 'Native elements did not register every component');
+      assert.deepEqual(result.slotFailures, [], 'Native elements must render slot content');
+      assert.deepEqual(result.attrFailures, [], 'Native elements must accept HTML attributes as props');
+      assert.deepEqual(result.eventFailures, [], 'Native elements must dispatch click events');
+      assert.ok(result.styleInjected > 0, 'Native import must inject styles');
     }
   });
-  await test('Core elements consumer registers core tier', async () => {
-    await page.goto(origin + '/core/core.html');
-    await page.waitForSelector('#core', { state: 'attached' });
-    const missing = await page.evaluate((tags) => tags.filter(tag => !customElements.get(tag)), coreSlugs.map(slug => `kima-${slug}`));
-    assert.deepEqual(missing, [], 'Core elements did not register every core component');
-  });
-  await test('React consumer mounts all current components', async () => {
+
+  await test('React consumer mounts all components with props, events and slots', async () => {
     await page.goto(origin + '/react/react.html');
     await page.waitForSelector('main', { state: 'attached', timeout: 8000 });
-    await page.waitForFunction((count) => document.querySelector('main')?.children.length >= count, slugs.length, { timeout: 8000 });
     if (slugs.length) {
-      const rendered = await page.evaluate(() => document.querySelector('main').children.length);
-      assert.ok(rendered >= slugs.length, `React mount rendered ${rendered} of ${slugs.length} components`);
-      const injected = await page.evaluate(() => document.getElementById('kima-component-styles')?.textContent.length || 0);
-      assert.ok(injected > 0, 'React import must auto-inject component styles');
-      const slotsRendered = await page.evaluate((list) => list.every((slug) => {
-        const el = document.querySelector(`kima-${slug}`);
-        return el && el.innerHTML.length > 0;
-      }), slugs);
-      assert.ok(slotsRendered, 'React must render default slot content into every component');
+      await page.waitForFunction((count) => document.querySelector('main')?.children.length >= count, slugs.length, { timeout: 8000 });
+      const result = await page.evaluate((list) => {
+        const rendered = document.querySelector('main').children.length;
+        const styleInjected = document.getElementById('kima-component-styles')?.textContent.length || 0;
+        const events = {};
+        for (const slug of list) {
+          const el = document.querySelector(`kima-${slug}`);
+          events[slug] = el ? [...(el.__kimaEvents?.keys() || [])] : [];
+        }
+        return { rendered, styleInjected, events };
+      }, slugs);
+      assert.ok(result.rendered >= slugs.length, `React mount rendered ${result.rendered} of ${slugs.length} components`);
+      assert.ok(result.styleInjected > 0, 'React import must inject styles');
+      for (const item of parsed) {
+        const bound = result.events[item.slug] || [];
+        for (const event of item.events) assert.ok(bound.includes(event), `React must bind event "${event}" on <kima-${item.slug}>`);
+      }
+      const slotCount = parsed.filter(item => item.slots.includes('default')).length;
+      const renderedSlots = await page.evaluate(() => [...document.querySelectorAll('main > *')].filter(el => el.innerHTML.includes('slot-')).length);
+      assert.ok(renderedSlots >= slotCount, 'React must render slot content');
+      const clickable = parsed.filter(item => item.events.includes('click'));
+      if (clickable.length) {
+        const clickResult = await page.evaluate((list) => {
+          const failures = [];
+          for (const slug of list) {
+            const el = document.querySelector(`kima-${slug}`);
+            el.click();
+            const after = window.__kimaEvents?.[`${slug}:click`];
+            if (after === undefined) failures.push(slug);
+          }
+          return failures;
+        }, clickable.map(item => item.slug));
+        assert.deepEqual(clickResult, [], 'React click handler must receive the event');
+      }
     }
   });
+
   await test('all production consumers: no runtime or console errors', async () => {
     assert.deepEqual(report.errors, []);
   });

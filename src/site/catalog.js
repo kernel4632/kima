@@ -2,7 +2,6 @@
  * 分类直接来自组件所在的文件夹名（src/components/<group>/xxx.ce.vue），不用任何名单。
  * 新增组件只需放 src/components/<group>/ 和（可选）src/demos/<slug>.vue，首页自动出现。 */
 import metadata from "virtual:kima-docs";
-import { tierOf } from "../component-tiers.js";
 import { GROUP_LABELS, groupMeta } from "./groups.js";
 
 const demos = import.meta.glob("../demos/*.vue", { eager: true, import: "default" });
@@ -17,7 +16,6 @@ export const catalog = metadata
     ...item,
     name: item.slug.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(""),
     tag: `kima-${item.slug}`,
-    tier: tierOf(item.slug) || "experimental",
     demo: demoFor(item.slug),
   }))
   .sort((a, b) => a.slug.localeCompare(b.slug));

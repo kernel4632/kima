@@ -89,7 +89,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
           <article v-for="item in section.items" :key="item.slug" class="kima-gallery__demo">
             <header>
               <h3 class="kima-lab__card-title">{{ item.name }}</h3>
-              <small class="kima-lab__card-meta"><code>&lt;{{ item.tag }}&gt;</code> · {{ item.tier }}</small>
+              <small class="kima-lab__card-meta"><code>&lt;{{ item.tag }}&gt;</code></small>
             </header>
 
             <div class="kima-lab__stage">

@@ -1,7 +1,7 @@
 {
   "name": "@kernel4632/kima",
-  "version": "0.32.0",
-  "description": "KIMA (Kinetic, Interaction, Motion, Alive) - a Material 3 style Web UI design system and component library.",
+  "version": "1.0.0",
+  "description": "KIMA (Kinetic, Interaction, Motion, Alive) - a Web UI design system and component library.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -23,7 +23,6 @@
   ],
   "main": "./dist/kima.js",
   "module": "./dist/kima.js",
-  "style": "./dist/style.css",
   "exports": {
     ".": {
       "import": "./dist/kima.js",
@@ -33,22 +32,14 @@
       "import": "./dist/kima-elements.js",
       "default": "./dist/kima-elements.js"
     },
-    "./elements/core": {
-      "import": "./dist/kima-elements-core.js",
-      "default": "./dist/kima-elements-core.js"
-    },
     "./react": {
       "import": "./dist/kima-react.js",
       "default": "./dist/kima-react.js"
     },
-    "./style.css": "./dist/style.css",
-    "./styles/*.css": "./dist/styles/*.css",
     "./package.json": "./package.json"
   },
   "sideEffects": [
-    "**/*.css",
     "./dist/kima-elements.js",
-    "./dist/kima-elements-core.js",
     "./dist/kima-react.js"
   ],
   "publishConfig": {

@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { thirdPartyNotices } from './third-party-notices.js';
-import { emitComponentStyles } from './component-styles.js';
 
 const root = new URL('../', import.meta.url);
 const configFile = fileURLToPath(new URL('vite.config.js', root));
@@ -15,7 +14,7 @@ const report = { startedAt: new Date().toISOString(), exitCode: 1, outputs: [] }
 const notices = thirdPartyNotices();
 await mkdir(new URL('artifacts/', root), { recursive: true });
 try {
-  for (const mode of ['lib', 'elements', 'elements-core', 'react']) {
+  for (const mode of ['lib', 'elements', 'react']) {
     await build({ configFile, mode,
       // Preserve engine package boundaries so consumer bundlers can remove unused engines.
       ...(mode === 'lib' ? { build: { cssCodeSplit: true, rolldownOptions: {
@@ -37,9 +36,8 @@ try {
             assert.ok(scope, `Cannot determine runtime CSS scope for ${fileName}`);
             output.source = String(output.source).replace(/data-v-[a-f0-9]+/g, `data-v-${scope}`);
           }
-          report.componentStyles = emitComponentStyles(bundle, asset => this.emitFile(asset));
           /* 引入组件即自动带上样式：把每个组件分到的 CSS（含 tokens）注入到它的 JS 模块里。
-           * 保留 styles/*.css 与 style.css 供只想用静态 CSS 的宿主选择。 */
+           * 不发布单独的 CSS 文件，宿主无需再手工 import 样式。 */
           const cssAssets = new Map();
           for (const [fileName, output] of Object.entries(bundle)) {
             if (output.type === 'asset' && fileName.endsWith('.css')) cssAssets.set(fileName, String(output.source));
@@ -64,22 +62,22 @@ try {
             const inject = `\nif (typeof document !== "undefined") {\n  const id = ${JSON.stringify(`kima-style-${scope}`)};\n  if (!document.getElementById(id)) {\n    const style = document.createElement("style");\n    style.id = id;\n    style.textContent = ${JSON.stringify(css)};\n    document.head.appendChild(style);\n  }\n}\n`;
             output.code += inject;
           }
+          // 样式已经内联进 JS，删掉孤立的 CSS 产物，避免包里带无用文件。
+          for (const fileName of Object.keys(bundle)) {
+            if (bundle[fileName].type === 'asset' && fileName.endsWith('.css')) delete bundle[fileName];
+          }
         }
         for (const output of Object.values(bundle)) {
           if (output.type !== 'chunk') continue;
           const bytes = Buffer.byteLength(output.code), gzipBytes = gzipSync(output.code).length;
           report.outputs.push({ mode, fileName: output.fileName, bytes, gzipBytes, imports: output.imports, dynamicImports: output.dynamicImports });
-          if (mode === 'elements' || mode === 'elements-core') {
+          if (mode === 'elements') {
             assert.deepEqual(output.imports, [], `${mode} must have no external/static imports`);
-            /* 动态 import 断言：inlineDynamicImports 提升后 rolldown 记「自引用」（= 产物文件名）。
-             * 自引用 = 模块已内联同步化（switch 的 @m3e 守卫式注册），不是真懒加载，放行。
-             * 其余任何 dynamic 残留（真懒分包）仍然违规。 */
             assert.deepEqual(output.dynamicImports.filter(spec => spec !== output.fileName), [], `${mode} must have no browser runtime dynamic imports`);
           }
-          if (mode === 'elements') console.warn(`SIZE WARNING: /elements eagerly includes ALL components and engines: ${bytes} bytes (${(bytes / 1e6).toFixed(2)} MB); gzip ${gzipBytes} bytes. Vue named imports support tree shaking.`);
-          if (mode === 'elements-core') console.log(`/elements/core: ${bytes} bytes (${(bytes / 1e6).toFixed(2)} MB); gzip ${gzipBytes} bytes.`);
+          if (mode === 'elements') console.warn(`SIZE WARNING: /elements eagerly includes ALL components: ${bytes} bytes (${(bytes / 1e6).toFixed(2)} MB); gzip ${gzipBytes} bytes. Vue named imports support tree shaking.`);
         }
-        if (mode === 'elements' || mode === 'elements-core') assert.equal(Object.values(bundle).filter(output => output.type === 'chunk').length, 1, `${mode} must remain a single standalone JS file`);
+        if (mode === 'elements') assert.equal(Object.values(bundle).filter(output => output.type === 'chunk').length, 1, `${mode} must remain a single standalone JS file`);
       } }],
     });
   }

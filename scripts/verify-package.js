@@ -6,7 +6,6 @@ import { gzipSync } from 'node:zlib';
 import { babelParse } from 'vue/compiler-sfc';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { componentTiers } from '../src/component-tiers.js';
 
 if (typeof globalThis.HTMLElement === "undefined") {
   class HTMLElementShim extends class {} {}
@@ -58,8 +57,12 @@ function walk(node, visit) {
 }
 try {
   const manifest = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
-  check('Both registration entries are declared side-effectful', () => {
-    for (const file of ['./dist/kima-elements.js', './dist/kima-elements-core.js']) assert.ok(manifest.sideEffects.includes(file), `Missing side effect: ${file}`);
+  check('Standalone entries are declared side-effectful', () => {
+    for (const file of ['./dist/kima-elements.js', './dist/kima-react.js']) assert.ok(manifest.sideEffects.includes(file), `Missing side effect: ${file}`);
+  });
+  check('No separate CSS exports remain', () => {
+    assert.ok(!manifest.exports['./style.css'], 'style.css export should be removed');
+    assert.ok(!manifest.exports['./styles/*.css'], 'styles/*.css export should be removed');
   });
   for (const target of Object.values(manifest.exports).flatMap(value => typeof value === 'string' ? [value] : Object.values(value)).filter(target => !target.includes('*'))) await readFile(new URL(target, root));
   report.checks.push('All declared export targets exist');
@@ -70,17 +73,8 @@ try {
   });
   const library = await import('../dist/kima.js');
   const { elements } = await import('../dist/kima-elements.js');
-  const { elements: coreElements } = await import('../dist/kima-elements-core.js');
   const sourceFiles = await componentFiles(new URL('src/components/', root));
   const allSlugs = sourceFiles.map(file => file.slice(0, -'.ce.vue'.length)).sort();
-  const coreSlugs = allSlugs.filter(slug => componentTiers.core.includes(slug));
-  check('Core elements entry only registers core tier', () => {
-    assert.deepEqual(Object.keys(coreElements).sort(), coreSlugs.map((slug) => `kima-${slug}`).sort());
-    for (const [tag, component] of Object.entries(coreElements)) {
-      assert.ok(elements[tag], `core tag missing from full entry: ${tag}`);
-      assert.ok(component.styles?.length, `missing inline element CSS for ${tag}`);
-    }
-  });
   if (library.componentNames.length) {
     const firstName = library.componentNames[0];
     const codeHtml = await renderToString(createSSRApp({ render: () => h(library[firstName]) }));
@@ -88,52 +82,49 @@ try {
   } else {
     report.checks.push('SSR render skipped (no components yet)');
   }
-  const css = await readFile(new URL('dist/style.css', root), 'utf8');
-  for (const file of ['kima.js', 'kima-elements.js', 'kima-elements-core.js', 'kima-react.js', 'style.css']) {
+  for (const file of ['kima.js', 'kima-elements.js', 'kima-react.js']) {
     const content = await readFile(new URL(`dist/${file}`, root));
     report.sizes[file] = { bytes: content.length, gzipBytes: gzipSync(content).length };
   }
-  for (const file of ['kima-elements.js', 'kima-elements-core.js']) {
-    const code = await readFile(new URL(`dist/${file}`, root), 'utf8');
-    check(`${file}: AST standalone static/re-export/dynamic imports`, () => {
-      const ast = babelParse(code, { sourceType: 'module' });
-      walk(ast.program, node => {
-        assert.ok(!(node.type === 'ImportDeclaration' || node.type === 'ImportExpression' || ((node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source) || (node.type === 'CallExpression' && node.callee?.type === 'Import')), `${file} must not import another module (${node.type})`);
-      });
-      assert.doesNotMatch(code, /\bprocess(?:\.env|\s*\[)/, 'Standalone must not depend on Node process globals');
+  const elementsCode = await readFile(new URL('dist/kima-elements.js', root), 'utf8');
+  check('kima-elements.js: AST standalone static/re-export/dynamic imports', () => {
+    const ast = babelParse(elementsCode, { sourceType: 'module' });
+    walk(ast.program, node => {
+      assert.ok(!(node.type === 'ImportDeclaration' || node.type === 'ImportExpression' || ((node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source) || (node.type === 'CallExpression' && node.callee?.type === 'Import')), `kima-elements.js must not import another module (${node.type})`);
     });
-  }
+    assert.doesNotMatch(elementsCode, /\bprocess(?:\.env|\s*\[)/, 'Standalone must not depend on Node process globals');
+  });
   check('Export registry parity', () => {
     assert.deepEqual(library.componentNames, Object.keys(library).filter(name => name !== 'componentNames'));
     assert.equal(library.componentNames.length, Object.keys(elements).length);
-  });
-  check('Library CSS must not reset host page', () => {
-    assert.doesNotMatch(css, /(?:^|\})\s*(?:html|body|\*)(?:[\s,{.:>])/, 'Library CSS must not reset host page');
   });
   check('Published entries exactly match current source files', () => {
     const tags = allSlugs.map(slug => `kima-${slug}`).sort();
     assert.deepEqual(Object.keys(elements).sort(), tags, 'Removed components must not survive in the published registry');
   });
+  const reactCode = await readFile(new URL('dist/kima-react.js', root), 'utf8');
   for (const slug of allSlugs) {
     const tag = `kima-${slug}`;
     const name = `Kima${slug.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('')}`;
     assert.ok(library[name], `Missing named Vue export ${name}`);
     assert.equal(library[name].styles, undefined, `${name} must use extracted Vue CSS`);
     assert.ok(elements[tag]?.styles?.length, `Missing inline element CSS for ${tag}`);
-    assert.ok(css.includes(library[name].__scopeId), `Missing scoped Vue CSS for ${name}`);
+    const chunkFile = new URL(`dist/vue/components/${slug}.ce.js`, root);
+    let chunk = '';
+    try { chunk = await readFile(chunkFile, 'utf8'); } catch {}
+    if (chunk) {
+      const scope = library[name].__scopeId;
+      assert.ok(chunk.includes(scope), `Vue component module must carry its scoped CSS (${name})`);
+      assert.ok(chunk.includes('kima-style-'), `Vue component module must auto-inject its CSS (${name})`);
+      assert.ok(chunk.includes('--kima') || chunk.includes(':root'), `Vue component module must include design tokens (${name})`);
+    }
+    assert.ok(reactCode.includes(`kima-${slug}`), `React entry missing component ${name}`);
     report.components++;
   }
   check('Source discovery matches actual exports', () => assert.equal(report.components, library.componentNames.length, 'Build is stale'));
-  for (const slug of [...allSlugs, 'core']) {
-    const entry = new URL(`dist/styles/${slug}.css`, root);
-    const imports = [...(await readFile(entry, 'utf8')).matchAll(/@import "([^"]+)";/g)].map(match => match[1]);
-    assert.ok(imports.includes('_tokens.css'), `Missing tokens: ${slug}`);
-    assert.equal(imports.length, new Set(imports).size, `Duplicate CSS dependency: ${slug}`);
-    const contents = await Promise.all(imports.map(file => readFile(new URL(file, entry), 'utf8')));
-    assert.ok(contents.every(content => content.length > 0));
-    if (slug !== 'core') assert.ok(contents.join('\n').includes(elements[`kima-${slug}`].__scopeId), `Missing own scoped CSS: ${slug}`);
-  }
-  report.checks.push('All component CSS entries resolve tokens, transitive styles and runtime scope IDs');
+  check('React entry ships no bare CSS import', () => {
+    assert.doesNotMatch(reactCode, /import\s+["'][^"']+\.css["']/);
+  });
   report.exitCode = 0;
 } catch (error) {
   report.failure = error.stack || String(error);

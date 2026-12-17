@@ -10,19 +10,17 @@ import { docsPlugin } from "./scripts/docs.js";
 
 export default defineConfig(async ({ mode }) => {
   await generateExports();
-  const library = ["lib", "elements", "elements-core", "react"].includes(mode);
-  // 两个自定义元素入口共用一个入口名判断：core 只是组件范围不同，构建行为一致。
-  const elements = mode === "elements" || mode === "elements-core";
-  const core = mode === "elements-core";
+  const library = ["lib", "elements", "react"].includes(mode);
+  const elements = mode === "elements";
   const react = mode === "react";
-  const entryName = react ? "kima-react" : core ? "kima-elements-core" : elements ? "kima-elements" : "kima";
-  const entryFile = react ? "./src/react.js" : core ? "./src/elements-core.js" : elements ? "./src/elements.js" : "./src/index.js";
+  const entryName = react ? "kima-react" : elements ? "kima-elements" : "kima";
+  const entryFile = react ? "./src/react.js" : elements ? "./src/elements.js" : "./src/index.js";
 
   return {
     root: fileURLToPath(new URL("./", import.meta.url)),
     publicDir: library ? false : "public",
     // Do not scan ignored screenshots/old consumers as application entry points.
-    optimizeDeps: { entries: mode === "smoke" ? ["tests/smoke-fixture.html"] : ["index.html", "tests/fixture.html"] },
+    optimizeDeps: { entries: mode === "smoke" ? ["tests/smoke-fixture.html"] : ["index.html"] },
     // The self-contained browser entry must not depend on Node globals.
     define: elements || react ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
     // Ordinary Vue mounts need extracted CSS; only elements need component.styles.
@@ -45,7 +43,7 @@ export default defineConfig(async ({ mode }) => {
       rolldownOptions: {
         // React 入口自带 Vue 运行时（与原生元素入口同款），React 宿主无需安装 Vue。
         external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@hugeicons\//],
-        // 元素产物必须单文件：switch 的守卫式动态注册（@m3e/web）在此内联提升为同步模块。
+        // 元素产物必须单文件、零外部导入（自带 Vue 运行时与样式）。
       },
     } : {
       outDir: "site-dist",

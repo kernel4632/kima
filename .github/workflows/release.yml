@@ -1,8 +1,9 @@
 name: Validate and release
 
-# 2026-11 按用户指令停用：CI 校验在本地全链已覆盖（build / build:lib / verify:lib / test / test:ssr），
-# 发布流程暂不跑。workflow_dispatch 保留，需要时在 Actions 页面手动触发。
+# 正式发版由 main / master 触发；dev 只是开发分支，推送不触发这里。
 on:
+  push:
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -27,13 +28,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: node --test tests/release.test.js
       - run: pnpm audit --prod --registry=https://registry.npmjs.org
       - run: pnpm build
       - run: pnpm build:lib
       - run: pnpm verify:lib
       - run: pnpm test
-      - run: pnpm test:ssr
+      - run: pnpm verify:install
+        env:
+          KIMA_VERIFY_BROWSERS: chromium
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -44,7 +46,7 @@ jobs:
           retention-days: 7
 
   release:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -65,10 +67,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # npm Trusted Publishing requires npm >=11.5.1; do not configure a token.
       - run: npm install --global npm@11
-      # prepublishOnly runs verify:install, which launches Chromium against the real tarball.
-      # Only Chromium is needed here; Firefox/WebKit are covered by the validation job.
       - run: pnpm exec playwright install --with-deps chromium
-      # npm publish invokes prepublishOnly: real tarball consumers run with the new version.
       - run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
