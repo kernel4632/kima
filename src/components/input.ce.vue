@@ -13,8 +13,8 @@
 }
 -->
 <script setup>
-import { computed, nextTick, ref } from "vue";
-import { AnimatePresence, motion } from "motion-v";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { AnimatePresence, animate, motion } from "motion-v";
 import {
   Calendar03Icon,
   CallIcon,
@@ -60,6 +60,7 @@ const props = defineProps({
 
 const emit = defineEmits(["focus", "blur", "clear", "enter"]);
 
+const rootRef = ref(null);
 const fieldRef = ref(null);
 const value = computed(() => String(model.value ?? ""));
 const filled = computed(() => value.value.length > 0);
@@ -74,6 +75,43 @@ const rootStyle = computed(() => {
     "--kima-input-max-height": props.maxHeight ? `${props.maxHeight}px` : "none",
   };
 });
+
+/* 自动增高：内层输入框立即达到目标高度，外层容器用 motion-v 过渡高度并裁剪溢出，
+ * 内容始终从顶部开始，不会被输入框滚动带跑。 */
+let heightAnimation = null;
+function resizeGrow() {
+  const el = fieldRef.value;
+  const root = rootRef.value;
+  if (!el || !root || !props.multiline || !props.grow || typeof window === "undefined") return;
+  const from = root.getBoundingClientRect().height;
+  heightAnimation?.stop();
+  root.style.height = "";
+  root.style.overflow = "";
+  el.style.height = "auto";
+  const line = parseFloat(getComputedStyle(el).lineHeight) || 21;
+  const min = Math.round(props.rows * line + 24);
+  const full = el.scrollHeight;
+  const target = Math.max(min, props.maxHeight ? Math.min(full, props.maxHeight) : full);
+  el.style.height = `${target}px`;
+  el.style.overflowY = full > target ? "auto" : "hidden";
+  if (Math.abs(from - target) < 0.5) return;
+  root.style.overflow = "hidden";
+  root.style.height = `${from}px`;
+  heightAnimation = animate(root, { height: `${target}px` }, {
+    duration: 0.22,
+    ease: [0.2, 0, 0, 1],
+    onComplete: () => {
+      root.style.height = "";
+      root.style.overflow = "";
+    },
+  });
+}
+watch(
+  () => [value.value, props.multiline, props.grow, props.rows, props.maxHeight],
+  () => nextTick(resizeGrow),
+  { immediate: true },
+);
+onBeforeUnmount(() => heightAnimation?.stop());
 
 const clearMotion = {
   initial: { opacity: 0, scale: 0.6 },
@@ -104,6 +142,7 @@ defineExpose({ focus, blur });
 
 <template>
   <div
+    ref="rootRef"
     class="kima-input"
     :class="[
       multiline ? 'kima-input--multiline' : 'kima-input--single',
@@ -291,7 +330,6 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--multiline .kima-input__field--grow {
-  field-sizing: content;
   min-height: calc(var(--kima-input-rows, 3) * 1.55em + 24px);
   max-height: var(--kima-input-max-height, none);
 }
