@@ -11,9 +11,29 @@
   --kima-duration-settle: 340ms;
 }
 
-/* 全局滚动条：细条、随主题配色，一次定义全部组件受益。
- * 用标准属性；Chrome 121+ 启用标准属性后会忽略 ::-webkit-scrollbar，所以不写两套。 */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--kima-outline-variant) transparent;
+/* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。
+ * 用 ::-webkit-scrollbar 自定义，去掉浏览器原生两端的上下箭头按钮。 */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--kima-outline-variant) padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--kima-outline) padding-box;
 }
