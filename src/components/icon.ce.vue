@@ -1,57 +1,30 @@
-<!-- 图标：基于 Hugeicons，统一线宽 2；传入图标对象或内置名称即可。
+<!-- 图标：渲染任意 Hugeicons 图标对象，统一线宽 2。用别的图标库时直接用对应组件的图标插槽。
 效果：
 {
-  "搜索": { "name": "search" },
-  "邮箱": { "name": "mail" },
-  "锁定": { "name": "lock" },
-  "用户": { "name": "user" },
-  "链接": { "name": "link" },
-  "电话": { "name": "phone" },
-  "日历": { "name": "calendar" },
-  "关闭": { "name": "close" }
+  "搜索": { "icon": "Search01Icon" },
+  "邮箱": { "icon": "Mail01Icon" },
+  "密码": { "icon": "LockPasswordIcon" },
+  "用户": { "icon": "UserIcon" },
+  "关闭": { "icon": "MultiplicationSignIcon" },
+  "加大加粗": { "icon": "FavouriteIcon", "size": 28, "strokeWidth": 2.5 }
 }
 -->
 <script setup>
-import { computed } from "vue";
 import { HugeiconsIcon } from "@hugeicons/vue";
-import {
-  Calendar03Icon,
-  CallIcon,
-  Link01Icon,
-  LockIcon,
-  Mail01Icon,
-  MultiplicationSignIcon,
-  Search01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
 
-const ICONS = {
-  search: Search01Icon,
-  mail: Mail01Icon,
-  lock: LockIcon,
-  user: UserIcon,
-  link: Link01Icon,
-  phone: CallIcon,
-  calendar: Calendar03Icon,
-  close: MultiplicationSignIcon,
-};
-
-const props = defineProps({
-  name: { type: String, default: "" },
+defineProps({
   icon: { type: Array, default: null },
   size: { type: [Number, String], default: 20 },
   strokeWidth: { type: Number, default: 2 },
   color: { type: String, default: "currentColor" },
 });
-
-const iconData = computed(() => (Array.isArray(props.icon) ? props.icon : ICONS[props.name] || null));
 </script>
 
 <template>
   <HugeiconsIcon
-    v-if="iconData"
+    v-if="Array.isArray(icon)"
     class="kima-icon"
-    :icon="iconData"
+    :icon="icon"
     :size="size"
     :color="color"
     :stroke-width="strokeWidth"

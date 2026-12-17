@@ -2,9 +2,9 @@
 效果：
 {
   "默认": { "placeholder": "输入内容" },
-  "带图标": { "placeholder": "搜索", "icon": "search", "height": 40 },
+  "带图标": { "placeholder": "搜索", "icon": "Search01Icon", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
-  "密码": { "type": "password", "placeholder": "密码", "icon": "lock" },
+  "密码": { "type": "password", "placeholder": "密码", "icon": "LockPasswordIcon" },
   "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
   "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容自动增高" },
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
@@ -16,34 +16,15 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { AnimatePresence, animate, motion } from "motion-v";
-import {
-  Calendar03Icon,
-  CallIcon,
-  MultiplicationSignIcon,
-  Link01Icon,
-  LockIcon,
-  Mail01Icon,
-  Search01Icon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
+import { MultiplicationSignIcon } from "@hugeicons/core-free-icons";
 import KimaIcon from "./icon.ce.vue";
-
-const ICONS = {
-  search: Search01Icon,
-  mail: Mail01Icon,
-  lock: LockIcon,
-  user: UserIcon,
-  link: Link01Icon,
-  phone: CallIcon,
-  calendar: Calendar03Icon,
-};
 
 const model = defineModel({ type: [String, Number], default: "" });
 
 const props = defineProps({
   type: { type: String, default: "text" },
   placeholder: { type: String, default: "" },
-  icon: { type: String, default: "" },
+  icon: { type: Array, default: null },
   multiline: { type: Boolean, default: false },
   rows: { type: Number, default: 3 },
   grow: { type: Boolean, default: false },
@@ -66,7 +47,6 @@ const rootRef = ref(null);
 const fieldRef = ref(null);
 const value = computed(() => String(model.value ?? ""));
 const filled = computed(() => value.value.length > 0);
-const iconData = computed(() => ICONS[props.icon] || null);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
 const rootStyle = computed(() => {
@@ -158,7 +138,7 @@ defineExpose({ focus, blur });
   >
     <span class="kima-input__icon" aria-hidden="true">
       <slot name="icon">
-        <KimaIcon v-if="iconData" :icon="iconData" :size="20" />
+        <KimaIcon :icon="icon" :size="20" />
       </slot>
     </span>
     <span class="kima-input__leading">

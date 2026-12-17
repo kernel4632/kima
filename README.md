@@ -33,6 +33,28 @@ src/components/
 - `<style scoped>`，颜色和尺寸走 `--kima-*` 变量，不硬编码颜色。
 - 文件开头第一行注释是卡片说明；「调用示例：」里的 HTML 会显示在首页。
 - 事件用 `defineEmits` 声明；原生端派发同名 CustomEvent（`detail` 是参数数组），React 端自动映射成 `onXxx`。
+- 顶部注释可写「效果：」JSON，首页按清单自动渲染全部效果；图标属性写 Hugeicons 导出名（如 `"Search01Icon"`），首页自动按需导入。
+
+## 图标
+
+组件库不写死图标名单。带图标的属性直接收 Hugeicons 图标对象，线宽统一为 2：
+
+```js
+import { Search01Icon } from "@hugeicons/core-free-icons";
+```
+
+```vue
+<KimaInput :icon="Search01Icon" />
+<KimaIcon :icon="Search01Icon" :size="24" />
+```
+
+想用别的图标库，用组件的图标插槽放自己的图标：
+
+```vue
+<KimaInput>
+  <template #icon><MyIcon /></template>
+</KimaInput>
+```
 
 ## 目录结构
 

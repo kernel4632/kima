@@ -3,6 +3,7 @@
  * 直接放 src/components/xxx.ce.vue 则归入“未分类”。
  * 新增组件只需放 src/components/ 和（可选）src/demos/<slug>.vue，首页自动出现。 */
 import metadata from "virtual:kima-docs";
+import icons from "virtual:kima-demo-icons";
 import { GROUP_LABELS, groupMeta } from "./groups.js";
 
 const demos = import.meta.glob("../demos/*.vue", { eager: true, import: "default" });
@@ -18,6 +19,11 @@ function componentFor(slug) {
   return key ? components[key] : null;
 }
 
+/* 效果清单是 JSON，图标属性只能写 Hugeicons 导出名；首页展示时换成真实图标对象。 */
+const resolveIcons = (props) => Object.fromEntries(
+  Object.entries(props).map(([key, value]) => [key, icons[value] ?? value]),
+);
+
 export const catalog = metadata
   .map((item) => ({
     ...item,
@@ -25,7 +31,7 @@ export const catalog = metadata
     tag: `kima-${item.slug}`,
     demo: demoFor(item.slug),
     component: componentFor(item.slug),
-    variants: item.variants || [],
+    variants: (item.variants || []).map((variant) => ({ ...variant, props: resolveIcons(variant.props) })),
   }))
   .sort((a, b) => a.slug.localeCompare(b.slug));
 
