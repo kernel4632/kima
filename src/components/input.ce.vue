@@ -12,7 +12,7 @@
 }
 -->
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { AnimatePresence, motion } from "motion-v";
 import {
   Calendar03Icon,
@@ -101,23 +101,46 @@ function blur() {
 defineExpose({ focus, blur });
 
 /* 多行自动增高：最少 rows 行，超过 maxHeight 后内部滚动；高度变化走 CSS 过渡。 */
+let growLock = null;
+function releaseGrowLock(el) {
+  if (!growLock) return;
+  el.removeEventListener("scroll", growLock);
+  growLock = null;
+}
 function resize() {
   const el = fieldRef.value;
   if (!el || !props.multiline || !props.grow || typeof window === "undefined") return;
+  // 记录当前实际渲染高度（可能正处在过渡中途），作为新的过渡起点。
+  const before = el.getBoundingClientRect().height;
   // 先量出新高度：临时设为 auto 读取内容高度。
-  const previous = el.style.height;
   el.style.height = "auto";
   const line = parseFloat(getComputedStyle(el).lineHeight) || 21;
   const least = Math.round(props.rows * line + 24);
   const full = Math.max(el.scrollHeight, least);
   const capped = props.maxHeight ? Math.min(full, props.maxHeight) : full;
-  // 恢复旧高度并强制重排，这样新高度与旧高度之间才有可过渡的起点。
-  el.style.height = previous;
+  if (Math.abs(before - capped) < 0.5) {
+    el.style.height = `${capped}px`;
+    el.style.overflowY = full > capped ? "auto" : "hidden";
+    return;
+  }
+  // 恢复当前高度并强制重排，这样新高度与旧高度之间才有可过渡的起点。
+  el.style.height = `${before}px`;
   void el.offsetHeight;
   el.style.height = `${capped}px`;
   el.style.overflowY = full > capped ? "auto" : "hidden";
+  // 增高过程中内容比旧高度多，浏览器会为了显示光标临时把内容往上滚；锁住滚动位置，等长高完再放开。
+  if (capped > before) {
+    releaseGrowLock(el);
+    growLock = () => { if (el.scrollTop !== 0) el.scrollTop = 0; };
+    el.addEventListener("scroll", growLock, { passive: true });
+    el.scrollTop = 0;
+    const unlock = () => releaseGrowLock(el);
+    el.addEventListener("transitionend", unlock, { once: true });
+    setTimeout(unlock, 400);
+  }
 }
 watch(() => [value.value, props.multiline, props.grow, props.rows, props.maxHeight], () => nextTick(resize), { immediate: true });
+onBeforeUnmount(() => { if (fieldRef.value) releaseGrowLock(fieldRef.value); });
 </script>
 
 <template>
