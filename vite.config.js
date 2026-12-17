@@ -24,7 +24,7 @@ export default defineConfig(async ({ mode }) => {
     // Do not scan ignored screenshots/old consumers as application entry points.
     optimizeDeps: { entries: mode === "smoke" ? ["tests/smoke-fixture.html"] : ["index.html", "tests/fixture.html"] },
     // The self-contained browser entry must not depend on Node globals.
-    define: elements ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
+    define: elements || react ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
     // Ordinary Vue mounts need extracted CSS; only elements need component.styles.
     plugins: [vue({ customElement: elements || react, compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } }), ...(!library ? [docsPlugin()] : [])],
     resolve: {
@@ -43,7 +43,8 @@ export default defineConfig(async ({ mode }) => {
         cssFileName: "style",
       },
       rolldownOptions: {
-        external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/, /^vue(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@hugeicons\//],
+        // React 入口自带 Vue 运行时（与原生元素入口同款），React 宿主无需安装 Vue。
+        external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@hugeicons\//],
         // 元素产物必须单文件：switch 的守卫式动态注册（@m3e/web）在此内联提升为同步模块。
       },
     } : {

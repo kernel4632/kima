@@ -38,6 +38,32 @@ try {
             output.source = String(output.source).replace(/data-v-[a-f0-9]+/g, `data-v-${scope}`);
           }
           report.componentStyles = emitComponentStyles(bundle, asset => this.emitFile(asset));
+          /* 引入组件即自动带上样式：把每个组件分到的 CSS（含 tokens）注入到它的 JS 模块里。
+           * 保留 styles/*.css 与 style.css 供只想用静态 CSS 的宿主选择。 */
+          const cssAssets = new Map();
+          for (const [fileName, output] of Object.entries(bundle)) {
+            if (output.type === 'asset' && fileName.endsWith('.css')) cssAssets.set(fileName, String(output.source));
+          }
+          const tokensCss = cssAssets.get('styles/_tokens.css') || '';
+          const collectCss = (chunk, visited = new Set()) => {
+            if (!chunk || visited.has(chunk)) return [];
+            visited.add(chunk);
+            const out = [];
+            for (const imported of chunk.imports || []) out.push(...collectCss(bundle[imported], visited));
+            for (const cssFile of chunk.viteMetadata?.importedCss || []) {
+              const css = cssAssets.get(cssFile);
+              if (css) out.push(css);
+            }
+            return out;
+          };
+          for (const [fileName, output] of Object.entries(bundle)) {
+            if (output.type !== 'chunk' || !/^vue\/components\/.+\.ce\.js$/.test(fileName)) continue;
+            const css = [...new Set([tokensCss, ...collectCss(output)].filter(Boolean))].join('\n');
+            if (!css) continue;
+            const scope = output.code.match(/__scopeId.{0,40}data-v-([a-f0-9]+)/)?.[1] || fileName;
+            const inject = `\nif (typeof document !== "undefined") {\n  const id = ${JSON.stringify(`kima-style-${scope}`)};\n  if (!document.getElementById(id)) {\n    const style = document.createElement("style");\n    style.id = id;\n    style.textContent = ${JSON.stringify(css)};\n    document.head.appendChild(style);\n  }\n}\n`;
+            output.code += inject;
+          }
         }
         for (const output of Object.values(bundle)) {
           if (output.type !== 'chunk') continue;

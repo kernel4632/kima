@@ -23,6 +23,20 @@ function injectStyles(components) {
   if (css) styleNode().textContent += `\n${css}`;
 }
 
+/** 注册单个自定义元素；重复调用同一个标签是安全的。 */
+export function defineKimaElement(tagName, component) {
+  if (typeof document === "undefined" || typeof customElements === "undefined") return;
+  if (customElements.get(tagName)) return;
+  injectStyles([component]);
+  customElements.define(tagName, defineCustomElement(component, {
+    shadowRoot: false,
+    styles: undefined,
+    configureApp(app) {
+      app.config.idPrefix = `${tagName}-0`;
+    },
+  }));
+}
+
 /** slug → 组件对象；返回 kima-<slug> → 组件对象的注册表。 */
 export function defineKimaElements(bySlug) {
   const elements = Object.fromEntries(
