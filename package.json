@@ -58,10 +58,16 @@
     "preview": "vite preview --outDir site-dist",
     "test": "playwright test"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/vue": "^1.0.9",
+    "@vueuse/core": "^15.1.0",
+    "motion-v": "^2.14.1",
+    "reka-ui": "^2.12.0"
+  },
   "peerDependencies": {
-    "vue": "^3.5.42",
-    "react": ">=18"
+    "react": ">=18",
+    "vue": "^3.5.42"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -70,14 +76,14 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/github": "^12.0.10",
     "@semantic-release/npm": "^13.2.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@vitejs/plugin-vue": "^6.0.8",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "sass": "^1.105.1",
     "semantic-release": "^25.0.9",
     "vite": "^8.3.5",
