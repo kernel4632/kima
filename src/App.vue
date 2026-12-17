@@ -1,8 +1,8 @@
-<!-- dev 分支首页：自动画廊，组件自动列出。 -->
+<!-- dev 分支首页：六分类平铺、侧栏导航、亮暗切换、组件自动列出。 -->
 <script setup>
-import Gallery from "./site/gallery.vue";
+import Lab from "./site/lab.vue";
 </script>
 
 <template>
-  <Gallery />
+  <Lab />
 </template>

@@ -25,6 +25,8 @@ export function docsPlugin() {
       const entries = [];
       for (const { filename, path } of await collect(directory)) {
         this.addWatchFile(fileURLToPath(path));
+        const relative = fileURLToPath(path).slice(fileURLToPath(directory).length).replaceAll('\\', '/');
+        const group = relative.includes('/') ? relative.split('/')[0] : 'content';
         const source = await readFile(path, 'utf8');
         const { descriptor } = parse(source);
         const script = descriptor.scriptSetup?.content || "";
@@ -43,7 +45,7 @@ export function docsPlugin() {
          * 写在同一行，整段拿去当导语会把示例 HTML 也印在页面标题下面。 */
         const description = (source.match(/<!--\s*([^\n]+)/)?.[1] || filename).split(/调用示例[：:]/)[0].trim();
         const examples = source.match(/调用示例[：:]([\s\S]*?)-->/)?.[1]?.trim() || `<kima-${filename.replace('.ce.vue', '')} />`;
-        entries.push({ slug: filename.replace('.ce.vue', ''), attributes, events, description, examples });
+        entries.push({ slug: filename.replace('.ce.vue', ''), group, attributes, events, description, examples });
       }
       return `export default ${JSON.stringify(entries)};`;
     },

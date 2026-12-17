@@ -39,11 +39,12 @@ export async function generateExports() {
   // 分档：漏了分档自动落到 experimental（方便后期只放组件文件）；分档里写了不存在的组件直接失败。
   const tiered = Object.entries(componentTiers).flatMap(([tier, slugs]) => slugs.map((slug) => ({ slug, tier })));
   const tierBySlug = new Map(tiered.map(({ slug, tier }) => [slug, tier]));
+  const duplicateTier = tiered.length !== tierBySlug.size;
   const slugs = new Set(components.map(({ slug }) => slug));
   for (const { slug } of components) if (!tierBySlug.has(slug)) tierBySlug.set(slug, "experimental");
   const problems = [
     ...[...tierBySlug.keys()].filter((slug) => !slugs.has(slug)).map((slug) => `分档里有不存在的组件：${slug}`),
-    tiered.length !== tierBySlug.size ? "同一个组件出现在多个档位" : "",
+    duplicateTier ? "同一个组件出现在多个档位" : "",
   ].filter(Boolean);
   if (problems.length) throw new Error(`src/component-tiers.js 与组件目录不一致：\n${problems.join("\n")}`);
 
