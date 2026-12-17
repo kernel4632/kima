@@ -4,10 +4,13 @@
  * 样式随元素注册自动注入，不需要单独引入 CSS。
  */
 import { createKimaComponent } from "./utils/react-adapter.js";
+import KimaIconComponent from "./components/icon.ce.vue";
 import KimaInputComponent from "./components/input.ce.vue";
 
+export const KimaIcon = createKimaComponent("kima-icon", KimaIconComponent, []);
 export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter"]);
 
 export const componentNames = [
+  "KimaIcon",
   "KimaInput"
 ];

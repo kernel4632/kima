@@ -25,7 +25,7 @@ import {
   Search01Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import { KimaIcon } from "../utils/icon.js";
+import KimaIcon from "./icon.ce.vue";
 
 const ICONS = {
   search: Search01Icon,
