@@ -5,5 +5,8 @@
  */
 import "./styles/_tokens.scss";
 
+export { default as KimaInput } from "./components/input.ce.vue";
 
-export const componentNames = [];
+export const componentNames = [
+  "KimaInput"
+];

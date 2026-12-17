@@ -93,7 +93,17 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
             </header>
 
             <div class="kima-lab__stage">
-              <component :is="item.demo" v-if="item.demo" />
+              <div v-if="item.variants.length" class="kima-lab__variants">
+                <figure v-for="variant in item.variants" :key="variant.name" class="kima-lab__variant">
+                  <figcaption>{{ variant.name }}</figcaption>
+                  <div class="kima-lab__variant-stage">
+                    <component :is="item.component" v-bind="variant.props">
+                      <template v-for="(text, slotName) in variant.slots" :key="slotName" #[slotName]>{{ text }}</template>
+                    </component>
+                  </div>
+                </figure>
+              </div>
+              <component :is="item.demo" v-else-if="item.demo" />
               <em v-else>未提供示例（新增 src/demos/{{ item.slug }}.vue 自动显示）</em>
             </div>
 
@@ -333,6 +343,35 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 .kima-lab__stage em {
   color: var(--site-color-on-surface-variant);
   font-size: 13px;
+}
+
+.kima-lab__variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px 20px;
+  width: 100%;
+}
+
+.kima-lab__variant {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.kima-lab__variant figcaption {
+  color: var(--site-color-on-surface-variant);
+  font-size: 12px;
+}
+
+.kima-lab__variant-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .kima-lab__api summary {

@@ -6,10 +6,16 @@ import metadata from "virtual:kima-docs";
 import { GROUP_LABELS, groupMeta } from "./groups.js";
 
 const demos = import.meta.glob("../demos/*.vue", { eager: true, import: "default" });
+const components = import.meta.glob("../components/**/*.ce.vue", { eager: true, import: "default" });
 
 function demoFor(slug) {
   const key = Object.keys(demos).find((path) => path.endsWith(`/${slug}.vue`));
   return key ? demos[key] : null;
+}
+
+function componentFor(slug) {
+  const key = Object.keys(components).find((path) => path.endsWith(`/${slug}.ce.vue`));
+  return key ? components[key] : null;
 }
 
 export const catalog = metadata
@@ -18,6 +24,8 @@ export const catalog = metadata
     name: item.slug.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join(""),
     tag: `kima-${item.slug}`,
     demo: demoFor(item.slug),
+    component: componentFor(item.slug),
+    variants: item.variants || [],
   }))
   .sort((a, b) => a.slug.localeCompare(b.slug));
 

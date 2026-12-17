@@ -74,8 +74,24 @@ export function parseComponentSource(source, filename) {
     }),
   )];
 
-  const description = (source.match(/<!--\s*([^\n]+)/)?.[1] || filename).replace(/-->\s*$/, '').split(/调用示例[：:]/)[0].trim();
-  const examples = source.match(/调用示例[：:]([\s\S]*?)-->/)?.[1]?.trim() || `<kima-${filename.replace('.ce.vue', '')} />`;
+  const comment = source.match(/^\s*<!--([\s\S]*?)-->/)?.[1] || '';
+  const description = (comment.split('\n')[0] || filename).replace(/-->\s*$/, '').split(/调用示例[：:]|效果[：:]/)[0].trim();
+  const examples = comment.match(/调用示例[：:]([\s\S]*?)(?:\n\s*效果[：:]|$)/)?.[1]?.trim() || `<kima-${filename.replace('.ce.vue', '')} />`;
 
-  return { attributes, events, slots, description, examples };
+  // 效果清单：顶部注释里「效果：」后面写一个 JSON 对象，键是效果名，值是传给组件的属性（可选 slots 写插槽文字）。
+  let variants = [];
+  const variantsText = comment.match(/效果[：:]([\s\S]*?)(?:\n\s*调用示例[：:]|$)/)?.[1]?.trim();
+  if (variantsText) {
+    try {
+      const raw = JSON.parse(variantsText);
+      variants = Object.entries(raw).map(([name, spec]) => {
+        const { slots: slotText, ...props } = spec || {};
+        return { name, props, slots: slotText || {} };
+      });
+    } catch (error) {
+      throw new Error(`Invalid 效果 JSON in ${filename}: ${error.message}`);
+    }
+  }
+
+  return { attributes, events, slots, description, examples, variants };
 }
