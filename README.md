@@ -33,24 +33,20 @@ src/components/
 - `<style scoped>`，颜色和尺寸走 `--kima-*` 变量，不硬编码颜色。
 - 文件开头第一行注释是卡片说明；「调用示例：」里的 HTML 会显示在首页。
 - 事件用 `defineEmits` 声明；原生端派发同名 CustomEvent（`detail` 是参数数组），React 端自动映射成 `onXxx`。
-- 顶部注释可写「效果：」JSON，首页按清单自动渲染全部效果；图标属性写 Hugeicons 导出名（如 `"Search01Icon"`）。
+- 顶部注释可写「效果：」JSON，首页按清单自动渲染全部效果。
 
 ## 图标
 
-组件库不写死图标名单。带图标的属性收两种值，线宽统一为 2：
-
-| 传什么 | 写法 | 加载方式 |
-|---|---|---|
-| 图标名 | `icon="Search01Icon"`（原生 HTML 也能直接写） | 用到才下载这一个图标 |
-| 图标对象 | `:icon="Search01Icon"`（先 `import { Search01Icon } from "@hugeicons/core-free-icons"`） | 随代码一起打包 |
-
-图标名就是 [Hugeicons](https://hugeicons.com/icons) 的导出名。
+图标基于 [Iconify](https://icon-sets.iconify.design/)，可使用 200 多个图标库。名字写成「图标库:图标名」，用到哪个才请求哪个；描边类图标线宽统一为 2。
 
 ```html
-<kima-input icon="Search01Icon" placeholder="搜索"></kima-input>
+<kima-input icon="hugeicons:search-01" placeholder="搜索"></kima-input>
+<kima-icon icon="mdi:home"></kima-icon>
 ```
 
-想用别的图标库，用组件的图标插槽放自己的图标：
+图标默认从 Iconify 服务器按需下载，需要联网。
+
+想用自己的图标，用组件的图标插槽：
 
 ```vue
 <KimaInput>

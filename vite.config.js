@@ -28,7 +28,6 @@ export default defineConfig(async ({ mode }) => {
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
-        ...(elements || react ? { "@hugeicons/core-free-icons/loader": fileURLToPath(new URL("./src/utils/icon-loader.js", import.meta.url)) } : {}),
       },
     },
     build: library ? {
@@ -43,9 +42,8 @@ export default defineConfig(async ({ mode }) => {
       },
       rolldownOptions: {
         // React 入口自带 Vue 运行时（与原生元素入口同款），React 宿主无需安装 Vue。
-        external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@hugeicons\//],
-        // 元素产物主文件零静态导入；图标由 src/utils/icon-loader.js 从 dist/icons/ 按需加载。
-        output: elements || react ? { inlineDynamicImports: true } : undefined,
+        external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@iconify\//],
+        // 元素产物必须单文件、零外部导入；图标由 Iconify 运行时按名字请求。
       },
     } : {
       outDir: "site-dist",

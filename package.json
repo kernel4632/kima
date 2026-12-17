@@ -60,8 +60,7 @@
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
-    "@hugeicons/core-free-icons": "^4.5.0",
-    "@hugeicons/vue": "^1.0.9",
+    "@iconify/vue": "^5.0.6",
     "@material/material-color-utilities": "^0.4.0",
     "@tanstack/vue-table": "^9.3.1",
     "@tanstack/vue-virtual": "^3.14.1",

@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { thirdPartyNotices } from './third-party-notices.js';
-import { iconFile } from '../src/utils/icon-file.js';
 
 const root = new URL('../', import.meta.url);
 const configFile = fileURLToPath(new URL('vite.config.js', root));
@@ -77,18 +76,10 @@ try {
             assert.deepEqual(output.dynamicImports.filter(spec => spec !== output.fileName), [], `${mode} must have no bundled dynamic chunks`);
           }
         }
-        if (mode !== 'lib') assert.equal(Object.values(bundle).filter(output => output.type === 'chunk').length, 1, `${mode} must remain a single JS file (icons load from dist/icons/)`);
+        if (mode !== 'lib') assert.equal(Object.values(bundle).filter(output => output.type === 'chunk').length, 1, `${mode} must remain a single JS file`);
       } }],
     });
   }
-  // 图标按名字写成独立小文件，原生 / React 入口按需加载；Vue 入口走宿主打包器的官方懒加载。
-  // 文件名用短横线小写：大小写不敏感的文件系统上 LoginIcon / LogInIcon 不会互相覆盖。
-  const icons = await import('@hugeicons/core-free-icons');
-  await mkdir(new URL('dist/icons/', root), { recursive: true });
-  const names = Object.keys(icons).filter(name => /^[A-Za-z0-9]+Icon$/.test(name) && Array.isArray(icons[name]));
-  const files = new Map(names.map(name => [iconFile(name), name]));
-  await Promise.all([...files].map(([file, name]) => writeFile(new URL(`dist/icons/${file}.js`, root), `export default ${JSON.stringify(icons[name])};\n`)));
-  report.icons = files.size;
   report.bundledLicenses = await notices.write(new URL('dist/THIRD_PARTY_NOTICES.txt', root));
   report.exitCode = 0;
 } catch (error) {
