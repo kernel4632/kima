@@ -1,18 +1,18 @@
-/* 开发预览页专用样式；main.js 引它，组件库入口只引 _tokens.scss。 */
+/* 开发预览页专用样式；main.js 引它，组件库入口只引 _tokens.scss。
+ * 外壳颜色全部来自组件库全局 token（--kima-*），不写死颜色。 */
 @use "tokens";
 
 :root {
-  /* 站点外壳中性色：只给开发预览页用，不进组件库产物。 */
-  --site-color-surface: light-dark(#faf9fd, #121216);
-  --site-color-on-surface: light-dark(#1b1b1f, #e6e4ea);
-  --site-color-on-surface-variant: light-dark(#5b5b66, #a9a7b3);
-  --site-color-outline-variant: light-dark(#d4d2dc, #3a3942);
-  --site-color-accent: light-dark(#1084fe, #7db7ff);
-  --site-color-on-accent: light-dark(#ffffff, #0b2545);
-  --site-color-accent-soft: light-dark(#dce9ff, #1f334f);
-  --site-color-layer-1: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.04));
-  --site-color-layer-2: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.07));
-  --site-color-layer-3: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.11));
+  --site-color-surface: var(--kima-surface);
+  --site-color-on-surface: var(--kima-on-surface);
+  --site-color-on-surface-variant: var(--kima-on-surface-variant);
+  --site-color-outline-variant: var(--kima-outline-variant);
+  --site-color-accent: var(--kima-primary);
+  --site-color-on-accent: var(--kima-on-primary);
+  --site-color-accent-soft: color-mix(in srgb, var(--kima-primary) 18%, transparent);
+  --site-color-layer-1: color-mix(in srgb, var(--kima-on-surface) 4%, transparent);
+  --site-color-layer-2: color-mix(in srgb, var(--kima-on-surface) 7%, transparent);
+  --site-color-layer-3: color-mix(in srgb, var(--kima-on-surface) 11%, transparent);
 }
 
 *,

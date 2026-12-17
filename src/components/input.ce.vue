@@ -1,4 +1,4 @@
-<!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮、AI 写入光环都在一个组件里。
+<!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
@@ -8,12 +8,12 @@
   "多行": { "multiline": true, "rows": 3, "placeholder": "写点什么…" },
   "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容增高" },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
-  "禁用": { "modelValue": "禁用状态", "disabled": true },
-  "AI 写入": { "aiBusy": true, "placeholder": "AI 正在写入…" }
+  "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
 -->
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { AnimatePresence, motion } from "motion-v";
 import {
   Calendar03Icon,
   CallIcon,
@@ -57,7 +57,6 @@ const props = defineProps({
   name: { type: String, default: "" },
   maxlength: { type: Number, default: 0 },
   autocomplete: { type: String, default: "" },
-  aiBusy: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(["update:modelValue", "focus", "blur", "clear", "enter"]);
@@ -72,7 +71,13 @@ const iconData = computed(() => ICONS[props.icon] || null);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
 const rootStyle = computed(() => (props.multiline ? {} : { height: `${props.height}px` }));
-const ringRadius = computed(() => `${(props.multiline ? 18 : props.height / 2) + 3}px`);
+
+const clearMotion = {
+  initial: { opacity: 0, scale: 0.6 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.6 },
+  transition: { duration: 0.16, ease: [0.2, 0, 0, 1] },
+};
 
 function onInput(event) {
   value.value = event.target.value;
@@ -95,7 +100,7 @@ function blur() {
 }
 defineExpose({ focus, blur });
 
-/* 多行自动增高：最少 rows 行，超过 maxHeight 后内部滚动。 */
+/* 多行自动增高：最少 rows 行，超过 maxHeight 后内部滚动；高度变化走 CSS 过渡。 */
 function resize() {
   const el = fieldRef.value;
   if (!el || !props.multiline || !props.grow || typeof window === "undefined") return;
@@ -108,31 +113,6 @@ function resize() {
   el.style.overflowY = full > capped ? "auto" : "hidden";
 }
 watch(() => [value.value, props.multiline, props.grow, props.rows, props.maxHeight], () => nextTick(resize), { immediate: true });
-
-/* AI 写入光环：出现时淡入，结束后延迟 320ms 卸载，淡出才自然。 */
-const ring = ref(false);
-const ringOn = ref(false);
-let ringTimer = 0;
-let ringFrame = 0;
-watch(() => props.aiBusy, (busy) => {
-  if (typeof window === "undefined") return;
-  cancelAnimationFrame(ringFrame);
-  clearTimeout(ringTimer);
-  if (busy) {
-    ring.value = true;
-    ringFrame = requestAnimationFrame(() => {
-      ringFrame = requestAnimationFrame(() => { ringOn.value = true; });
-    });
-    return;
-  }
-  ringOn.value = false;
-  ringTimer = setTimeout(() => { ring.value = false; }, 320);
-}, { immediate: true });
-onBeforeUnmount(() => {
-  if (typeof window === "undefined") return;
-  cancelAnimationFrame(ringFrame);
-  clearTimeout(ringTimer);
-});
 </script>
 
 <template>
@@ -147,14 +127,6 @@ onBeforeUnmount(() => {
     ]"
     :style="rootStyle"
   >
-    <div
-      v-if="ring"
-      class="kima-input__ring"
-      :class="{ 'kima-input__ring--on': ringOn }"
-      :style="{ borderRadius: ringRadius }"
-      aria-hidden="true"
-    />
-
     <span class="kima-input__icon" aria-hidden="true">
       <slot name="icon">
         <KimaIcon v-if="iconData" :icon="iconData" :size="20" />
@@ -168,6 +140,7 @@ onBeforeUnmount(() => {
       v-if="multiline"
       ref="fieldRef"
       class="kima-input__field"
+      :class="{ 'kima-input__field--grow': grow }"
       :value="value"
       :rows="rows"
       :placeholder="placeholder"
@@ -206,19 +179,37 @@ onBeforeUnmount(() => {
       <span class="kima-input__trailing">
         <slot name="trailing" />
       </span>
-      <button v-if="canClear" type="button" class="kima-input__clear" aria-label="清除" title="清除" @click="onClear">
-        <KimaIcon :icon="Cancel01Icon" :size="16" />
-      </button>
+      <AnimatePresence>
+        <motion.button
+          v-if="canClear"
+          key="clear"
+          type="button"
+          class="kima-input__clear"
+          aria-label="清除"
+          title="清除"
+          v-bind="clearMotion"
+          @click="onClear"
+        >
+          <KimaIcon :icon="Cancel01Icon" :size="16" />
+        </motion.button>
+      </AnimatePresence>
     </span>
 
     <template v-if="multiline">
       <div class="kima-input__fade" aria-hidden="true" />
       <div class="kima-input__run">
-        <span v-if="canClear" class="kima-input__run-cell kima-input__run-cell--first">
-          <button type="button" class="kima-input__clear" aria-label="清除" title="清除" @click="onClear">
-            <KimaIcon :icon="Cancel01Icon" :size="16" />
-          </button>
-        </span>
+        <AnimatePresence>
+          <motion.span
+            v-if="canClear"
+            key="run-clear"
+            class="kima-input__run-cell kima-input__run-cell--first"
+            v-bind="clearMotion"
+          >
+            <button type="button" class="kima-input__clear" aria-label="清除" title="清除" @click="onClear">
+              <KimaIcon :icon="Cancel01Icon" :size="16" />
+            </button>
+          </motion.span>
+        </AnimatePresence>
         <span class="kima-input__run-cell kima-input__run-cell--last">
           <span class="kima-input__action">
             <slot name="action" />
@@ -237,7 +228,14 @@ onBeforeUnmount(() => {
   border-radius: 18px;
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
-  transition: outline-color var(--kima-duration-fast) ease;
+  transition:
+    background-color var(--kima-duration-standard) var(--kima-ease-standard),
+    color var(--kima-duration-standard) var(--kima-ease-standard),
+    box-shadow var(--kima-duration-standard) var(--kima-ease-standard),
+    outline-color var(--kima-duration-fast) var(--kima-ease-standard),
+    opacity var(--kima-duration-standard) var(--kima-ease-standard),
+    border-radius var(--kima-duration-standard) var(--kima-ease-standard),
+    padding var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 .kima-input--single {
@@ -259,6 +257,10 @@ onBeforeUnmount(() => {
 .kima-input:focus-within {
   outline: 2px solid var(--kima-primary);
   outline-offset: 1px;
+}
+
+.kima-input--invalid {
+  box-shadow: inset 0 0 0 1.5px var(--kima-error);
 }
 
 .kima-input--invalid:focus-within {
@@ -285,6 +287,7 @@ onBeforeUnmount(() => {
   font-family: inherit;
   resize: none;
   appearance: none;
+  transition: color var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 .kima-input--single .kima-input__field {
@@ -298,6 +301,10 @@ onBeforeUnmount(() => {
   padding: 12px 14px;
 }
 
+.kima-input__field--grow {
+  transition: height var(--kima-duration-standard) var(--kima-ease-standard), color var(--kima-duration-standard) var(--kima-ease-standard);
+}
+
 .kima-input__field::placeholder {
   color: var(--kima-on-surface-variant);
   opacity: 0.72;
@@ -307,15 +314,20 @@ onBeforeUnmount(() => {
   color: var(--kima-on-surface-variant);
 }
 
-.kima-input--invalid {
-  box-shadow: inset 0 0 0 1.5px var(--kima-error);
-}
-
 .kima-input__icon {
   flex: 0 0 auto;
   display: inline-flex;
   color: var(--kima-on-surface-variant);
   line-height: 1;
+  transition: color var(--kima-duration-standard) var(--kima-ease-standard), transform var(--kima-duration-standard) var(--kima-ease-standard);
+}
+
+.kima-input:focus-within .kima-input__icon {
+  color: var(--kima-primary);
+}
+
+.kima-input--invalid:focus-within .kima-input__icon {
+  color: var(--kima-error);
 }
 
 .kima-input--single .kima-input__icon {
@@ -410,15 +422,19 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--kima-on-surface-variant);
   cursor: pointer;
-  transition: background var(--kima-duration-fast) ease, transform var(--kima-duration-fast) var(--kima-ease-standard);
+  transition:
+    background-color var(--kima-duration-fast) var(--kima-ease-standard),
+    color var(--kima-duration-fast) var(--kima-ease-standard),
+    transform var(--kima-duration-fast) var(--kima-ease-standard);
 }
 
 .kima-input__clear:hover {
   background: var(--kima-surface-container-highest);
+  color: var(--kima-on-surface);
 }
 
 .kima-input__clear:active {
-  transform: scale(0.94);
+  transform: scale(0.9);
 }
 
 .kima-input__clear:focus-visible {
@@ -463,6 +479,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   overflow: hidden;
   background: var(--kima-surface-container-highest);
+  transition: background-color var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 .kima-input__run-cell--first {
@@ -480,40 +497,13 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.kima-input__ring {
-  position: absolute;
-  inset: -3px;
-  background-image: linear-gradient(
-    120deg,
-    var(--kima-primary-container),
-    var(--kima-tertiary-container),
-    var(--kima-primary),
-    var(--kima-secondary-container),
-    var(--kima-primary-container)
-  );
-  background-size: 300% 300%;
-  animation: kima-input-drift 3s ease-in-out infinite;
-  opacity: 0;
-  transition: opacity 300ms ease;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.kima-input__ring--on {
-  opacity: 1;
-}
-
-@keyframes kima-input-drift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .kima-input__ring {
-    animation: none;
-  }
-  .kima-input__clear {
+  .kima-input,
+  .kima-input__field,
+  .kima-input__field--grow,
+  .kima-input__icon,
+  .kima-input__clear,
+  .kima-input__run-cell {
     transition: none;
   }
 }

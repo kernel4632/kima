@@ -1,6 +1,7 @@
 /* 注册 KIMA 自定义元素：light DOM、样式只注入一次。 */
 import { defineCustomElement } from "vue";
 import tokens from "../styles/_tokens.scss?inline";
+import { applyKimaTheme } from "./theme.js";
 
 const STYLE_ID = "kima-component-styles";
 
@@ -26,6 +27,7 @@ function injectStyles(components) {
 /** 注册单个自定义元素；重复调用同一个标签是安全的。 */
 export function defineKimaElement(tagName, component) {
   if (typeof document === "undefined" || typeof customElements === "undefined") return;
+  applyKimaTheme();
   if (customElements.get(tagName)) return;
   injectStyles([component]);
   customElements.define(tagName, defineCustomElement(component, {
@@ -43,6 +45,7 @@ export function defineKimaElements(bySlug) {
     Object.entries(bySlug).map(([slug, component]) => [`kima-${slug}`, component]),
   );
   if (typeof document === "undefined" || typeof customElements === "undefined") return elements;
+  applyKimaTheme();
   const pending = Object.entries(elements).filter(([tagName]) => !customElements.get(tagName));
   injectStyles(pending.map(([, component]) => component));
   let nextElementId = 0;

@@ -1,30 +1,8 @@
-/* KIMA 设计 token —— 取自 m3e-canvas 的紫色调色板（亮暗两套，靠 color-scheme 切换）。
- * 组件颜色和动效统一走 --kima-*，不硬编码颜色。 */
+/* KIMA 设计 token —— 颜色不写死：运行时由 src/utils/theme.js 用 culori 从种子色自动生成。
+ * 这里只放非颜色基础（动效、圆角）。宿主覆盖 --kima-seed 即可换整套配色。 */
 
 :root {
   color-scheme: light dark;
-
-  --kima-primary: light-dark(#6750a4, #d0bcff);
-  --kima-on-primary: light-dark(#ffffff, #381e72);
-  --kima-primary-container: light-dark(#eaddff, #4f378b);
-  --kima-on-primary-container: light-dark(#21005d, #eaddff);
-  --kima-secondary-container: light-dark(#e8def8, #4a4458);
-  --kima-on-secondary-container: light-dark(#1d192b, #e8def8);
-  --kima-tertiary-container: light-dark(#ffd8e4, #633b48);
-  --kima-on-tertiary-container: light-dark(#31111d, #ffd8e4);
-  --kima-surface: light-dark(#fef7ff, #141218);
-  --kima-surface-container-low: light-dark(#f7f2fa, #1d1b20);
-  --kima-surface-container: light-dark(#f3edf7, #211f26);
-  --kima-surface-container-high: light-dark(#ece6f0, #2b2930);
-  --kima-surface-container-highest: light-dark(#e6e0e9, #36343b);
-  --kima-on-surface: light-dark(#1d1b20, #e6e0e9);
-  --kima-on-surface-variant: light-dark(#49454f, #cac4d0);
-  --kima-outline: light-dark(#79747e, #938f99);
-  --kima-outline-variant: light-dark(#cac4d0, #49454f);
-  --kima-error: light-dark(#b3261e, #f2b8b5);
-  --kima-on-error: light-dark(#ffffff, #601410);
-  --kima-error-container: light-dark(#f9dedc, #8c1d18);
-  --kima-on-error-container: light-dark(#410e0b, #f9dedc);
 
   --kima-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --kima-duration-fast: 120ms;
