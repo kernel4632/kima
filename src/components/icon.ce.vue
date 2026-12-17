@@ -17,10 +17,10 @@ import { HugeiconsIcon } from "@hugeicons/vue";
 import {
   Calendar03Icon,
   CallIcon,
-  Cancel01Icon,
   Link01Icon,
   LockIcon,
   Mail01Icon,
+  MultiplicationSignIcon,
   Search01Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
@@ -33,7 +33,7 @@ const ICONS = {
   link: Link01Icon,
   phone: CallIcon,
   calendar: Calendar03Icon,
-  close: Cancel01Icon,
+  close: MultiplicationSignIcon,
 };
 
 const props = defineProps({

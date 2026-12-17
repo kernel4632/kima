@@ -19,7 +19,7 @@ import { AnimatePresence, animate, motion } from "motion-v";
 import {
   Calendar03Icon,
   CallIcon,
-  Cancel01Icon,
+  MultiplicationSignIcon,
   Link01Icon,
   LockIcon,
   Mail01Icon,
@@ -219,7 +219,7 @@ defineExpose({ focus, blur });
           v-bind="clearMotion"
           @click="onClear"
         >
-          <KimaIcon :icon="Cancel01Icon" :size="16" />
+          <KimaIcon :icon="MultiplicationSignIcon" :size="16" />
         </motion.button>
       </AnimatePresence>
     </span>
@@ -235,7 +235,7 @@ defineExpose({ focus, blur });
             v-bind="clearMotion"
           >
             <button type="button" class="kima-input__clear" aria-label="清除" title="清除" @click="onClear">
-              <KimaIcon :icon="Cancel01Icon" :size="16" />
+              <KimaIcon :icon="MultiplicationSignIcon" :size="16" />
             </button>
           </motion.span>
         </AnimatePresence>
