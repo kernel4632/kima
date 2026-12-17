@@ -5,8 +5,9 @@
   "带图标": { "placeholder": "搜索", "icon": "search", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容" },
   "密码": { "type": "password", "placeholder": "密码", "icon": "lock" },
-  "多行": { "multiline": true, "rows": 2, "placeholder": "随内容自动增高" },
-  "限制高度": { "multiline": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
+  "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
+  "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容自动增高" },
+  "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
   "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
@@ -44,6 +45,7 @@ const props = defineProps({
   icon: { type: String, default: "" },
   multiline: { type: Boolean, default: false },
   rows: { type: Number, default: 3 },
+  grow: { type: Boolean, default: false },
   maxHeight: { type: Number, default: 0 },
   height: { type: Number, default: 44 },
   clearable: { type: Boolean, default: true },
@@ -66,6 +68,7 @@ const canClear = computed(() => props.clearable && filled.value && !props.disabl
 
 const rootStyle = computed(() => {
   if (!props.multiline) return { height: `${props.height}px` };
+  if (!props.grow) return { "--kima-input-rows": props.rows };
   return {
     "--kima-input-rows": props.rows,
     "--kima-input-max-height": props.maxHeight ? `${props.maxHeight}px` : "none",
@@ -124,6 +127,7 @@ defineExpose({ focus, blur });
       v-if="multiline"
       ref="fieldRef"
       class="kima-input__field"
+      :class="{ 'kima-input__field--grow': grow }"
       :value="value"
       :rows="rows"
       :placeholder="placeholder"
@@ -282,11 +286,14 @@ defineExpose({ focus, blur });
   display: block;
   width: 100%;
   padding: 12px 14px;
+  overflow-y: auto;
+  transition: height var(--kima-duration-standard) var(--kima-ease-standard), color var(--kima-duration-standard) var(--kima-ease-standard);
+}
+
+.kima-input--multiline .kima-input__field--grow {
   field-sizing: content;
   min-height: calc(var(--kima-input-rows, 3) * 1.55em + 24px);
   max-height: var(--kima-input-max-height, none);
-  overflow-y: auto;
-  transition: height var(--kima-duration-standard) var(--kima-ease-standard), color var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 .kima-input__field::placeholder {
@@ -484,6 +491,7 @@ defineExpose({ focus, blur });
 @media (prefers-reduced-motion: reduce) {
   .kima-input,
   .kima-input__field,
+  .kima-input__field--grow,
   .kima-input__icon,
   .kima-input__clear,
   .kima-input__run-cell {
