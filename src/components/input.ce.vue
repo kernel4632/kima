@@ -5,9 +5,10 @@
   "带图标": { "placeholder": "搜索", "icon": "search", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "lock" },
-  "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…", "clearable": true },
+  "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
   "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容自动增高" },
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
+  "聚焦高亮": { "placeholder": "聚焦时外圈高亮", "focusRing": true },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
   "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
@@ -49,6 +50,7 @@ const props = defineProps({
   maxHeight: { type: Number, default: 0 },
   height: { type: Number, default: 44 },
   clearable: { type: Boolean, default: false },
+  focusRing: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   invalid: { type: Boolean, default: false },
@@ -149,6 +151,7 @@ defineExpose({ focus, blur });
       {
         'kima-input--disabled': disabled,
         'kima-input--invalid': invalid,
+        'kima-input--focus-ring': focusRing,
       },
     ]"
     :style="rootStyle"
@@ -280,7 +283,7 @@ defineExpose({ focus, blur });
   padding-left: 6px;
 }
 
-.kima-input:focus-within {
+.kima-input--focus-ring:focus-within {
   outline: 2px solid var(--kima-primary);
   outline-offset: 1px;
 }
@@ -289,7 +292,7 @@ defineExpose({ focus, blur });
   box-shadow: inset 0 0 0 1.5px var(--kima-error);
 }
 
-.kima-input--invalid:focus-within {
+.kima-input--invalid.kima-input--focus-ring:focus-within {
   outline-color: var(--kima-error);
 }
 
@@ -351,11 +354,11 @@ defineExpose({ focus, blur });
   transition: color var(--kima-duration-standard) var(--kima-ease-standard), transform var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
-.kima-input:focus-within .kima-input__icon {
+.kima-input--focus-ring:focus-within .kima-input__icon {
   color: var(--kima-primary);
 }
 
-.kima-input--invalid:focus-within .kima-input__icon {
+.kima-input--invalid.kima-input--focus-ring:focus-within .kima-input__icon {
   color: var(--kima-error);
 }
 
