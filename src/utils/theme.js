@@ -1,5 +1,5 @@
 /* KIMA 配色自动生成：只给一个种子色，用 culori 算出亮暗两套角色色，写进 CSS 变量。
- * 宿主想换主题色只需覆盖 --kima-seed 或给 <html data-kima-seed="#xxxxxx">，无需维护一堆变量。 */
+ * 宿主想换主题色只需覆盖 --kima-seed，无需维护一堆变量。 */
 import { clampChroma, formatHex, lch } from "culori";
 
 export const DEFAULT_KIMA_SEED = "#6750a4";
@@ -71,25 +71,16 @@ function buildScheme(seed, dark) {
   };
 }
 
-/** 读取种子色：显式传入 > <html data-kima-seed> > CSS --kima-seed > 默认紫色。 */
+/** 读取种子色：CSS --kima-seed > 默认紫色。 */
 export function resolveKimaSeed() {
-  if (typeof document === "undefined") return DEFAULT_KIMA_SEED;
-  try {
-    const root = document.documentElement;
-    const attr = root.getAttribute?.("data-kima-seed")?.trim();
-    if (attr) return attr;
-    const lab = document.querySelector?.("[data-kima-seed]")?.getAttribute?.("data-kima-seed")?.trim();
-    if (lab) return lab;
-    const css = typeof getComputedStyle === "function" ? getComputedStyle(root).getPropertyValue("--kima-seed").trim() : "";
-    return css || DEFAULT_KIMA_SEED;
-  } catch {
-    return DEFAULT_KIMA_SEED;
-  }
+  if (typeof window === "undefined") return DEFAULT_KIMA_SEED;
+  const css = getComputedStyle(document.documentElement).getPropertyValue("--kima-seed").trim();
+  return css || DEFAULT_KIMA_SEED;
 }
 
 /** 生成并写入全部 --kima-* 颜色变量；重复调用只会更新同一个 <style>。 */
 export function applyKimaTheme(seed) {
-  if (typeof document === "undefined" || typeof document.createElement !== "function") return;
+  if (typeof window === "undefined") return;
   const value = seed || resolveKimaSeed();
   const light = buildScheme(value, false);
   const dark = buildScheme(value, true);
@@ -103,5 +94,5 @@ export function applyKimaTheme(seed) {
     node.id = STYLE_ID;
     document.head.append(node);
   }
-  if (node.textContent !== css) node.textContent = css;
+  node.textContent = css;
 }

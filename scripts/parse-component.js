@@ -42,7 +42,17 @@ export function parseComponentSource(source, filename) {
 
   const propsNode = findCall('defineProps')?.arguments[0];
   const props = propsNode?.type === 'ObjectExpression' ? propsNode.properties : [];
-  const attributes = props.map((property) => {
+  const modelNode = findCall('defineModel')?.arguments[0];
+  const modelOptions = modelNode?.type === 'ObjectExpression' ? modelNode.properties : [];
+  const modelType = modelOptions.find((node) => node.key?.name === 'type')?.value;
+  const modelDefault = modelOptions.find((node) => node.key?.name === 'default')?.value;
+  const attributes = [
+    ...(findCall('defineModel') ? [{
+      name: 'modelValue',
+      type: modelType ? script.slice(modelType.start, modelType.end) : '—',
+      default: modelDefault ? script.slice(modelDefault.start, modelDefault.end) : '—',
+    }] : []),
+    ...props.map((property) => {
     const value = property.value;
     const type = value.type === 'ObjectExpression'
       ? value.properties.find((node) => node.key?.name === 'type')?.value
@@ -55,16 +65,20 @@ export function parseComponentSource(source, filename) {
       type: type ? script.slice(type.start, type.end) : '—',
       default: initial ? script.slice(initial.start, initial.end) : type?.name === 'Boolean' ? 'false' : '—',
     };
-  });
+    }),
+  ];
 
   const emit = findCall('defineEmits')?.arguments[0];
-  const events = !emit
-    ? []
-    : emit.type === 'ArrayExpression'
-      ? emit.elements.map((node) => node.value)
-      : emit.type === 'ObjectExpression'
-        ? emit.properties.map((node) => node.key.name ?? node.key.value)
-        : [];
+  const events = [
+    ...(findCall('defineModel') ? ['update:modelValue'] : []),
+    ...(!emit
+      ? []
+      : emit.type === 'ArrayExpression'
+        ? emit.elements.map((node) => node.value)
+        : emit.type === 'ObjectExpression'
+          ? emit.properties.map((node) => node.key.name ?? node.key.value)
+          : []),
+  ];
 
   const template = descriptor.template?.content || '';
   const slots = [...new Set(

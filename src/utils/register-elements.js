@@ -5,7 +5,12 @@ import { applyKimaTheme } from "./theme.js";
 
 const STYLE_ID = "kima-component-styles";
 
-function styleNode() {
+function injectStyles(components) {
+  const css = components
+    .map((component) => (component.styles || []).join("\n"))
+    .filter(Boolean)
+    .join("\n");
+  if (!css) return;
   let node = document.getElementById(STYLE_ID);
   if (!node) {
     node = document.createElement("style");
@@ -13,15 +18,17 @@ function styleNode() {
     node.textContent = tokens;
     document.head.append(node);
   }
-  return node;
+  node.textContent += `\n${css}`;
 }
 
-function injectStyles(components) {
-  const css = components
-    .map((component) => (component.styles || []).join("\n"))
-    .filter(Boolean)
-    .join("\n");
-  if (css) styleNode().textContent += `\n${css}`;
+function defineElement(tagName, component, idPrefix) {
+  customElements.define(tagName, defineCustomElement(component, {
+    shadowRoot: false,
+    styles: undefined,
+    configureApp(app) {
+      app.config.idPrefix = idPrefix;
+    },
+  }));
 }
 
 /** 注册单个自定义元素；重复调用同一个标签是安全的。 */
@@ -30,13 +37,7 @@ export function defineKimaElement(tagName, component) {
   applyKimaTheme();
   if (customElements.get(tagName)) return;
   injectStyles([component]);
-  customElements.define(tagName, defineCustomElement(component, {
-    shadowRoot: false,
-    styles: undefined,
-    configureApp(app) {
-      app.config.idPrefix = `${tagName}-0`;
-    },
-  }));
+  defineElement(tagName, component, `${tagName}-0`);
 }
 
 /** slug → 组件对象；返回 kima-<slug> → 组件对象的注册表。 */
@@ -48,15 +49,6 @@ export function defineKimaElements(bySlug) {
   applyKimaTheme();
   const pending = Object.entries(elements).filter(([tagName]) => !customElements.get(tagName));
   injectStyles(pending.map(([, component]) => component));
-  let nextElementId = 0;
-  for (const [tagName, component] of pending) {
-    customElements.define(tagName, defineCustomElement(component, {
-      shadowRoot: false,
-      styles: undefined,
-      configureApp(app) {
-        app.config.idPrefix = `${tagName}-${nextElementId++}`;
-      },
-    }));
-  }
+  pending.forEach(([tagName, component], index) => defineElement(tagName, component, `${tagName}-${index}`));
   return elements;
 }

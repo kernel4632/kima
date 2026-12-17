@@ -26,8 +26,8 @@ export async function generateExports() {
       throw new Error(`Duplicate KIMA component export: ${exportName}`);
     }
     const source = await readFile(new URL(`../src/components/${relative}`, import.meta.url), "utf8");
-    const { events, slots } = parseComponentSource(source, filename);
-    components.push({ exportName, slug: name, relative, path: `./components/${relative}`, events, slots });
+    const { events } = parseComponentSource(source, filename);
+    components.push({ exportName, slug: name, relative, path: `./components/${relative}`, events });
   }
   // Match ES module namespace key order (code-point order, not locale collation).
   components.sort((a, b) => a.exportName < b.exportName ? -1 : a.exportName > b.exportName ? 1 : 0);
@@ -61,8 +61,8 @@ export async function generateExports() {
     'import { createKimaComponent } from "./utils/react-adapter.js";',
     ...components.map(({ exportName, path }) => `import ${exportName}Component from ${JSON.stringify(path)};`),
     "",
-    ...components.map(({ exportName, slug, events, slots }) =>
-      `export const ${exportName} = createKimaComponent(${JSON.stringify(`kima-${slug}`)}, ${exportName}Component, ${JSON.stringify(events)}, ${JSON.stringify(slots)});`),
+    ...components.map(({ exportName, slug, events }) =>
+      `export const ${exportName} = createKimaComponent(${JSON.stringify(`kima-${slug}`)}, ${exportName}Component, ${JSON.stringify(events)});`),
     "",
     `export const componentNames = ${JSON.stringify(components.map(({ exportName }) => exportName), null, 2)};`,
     "",

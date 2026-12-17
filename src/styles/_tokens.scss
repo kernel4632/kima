@@ -1,9 +1,10 @@
 /* KIMA 设计 token —— 颜色不写死：运行时由 src/utils/theme.js 用 culori 从种子色自动生成。
- * 这里只放非颜色基础（动效、圆角）。宿主覆盖 --kima-seed 即可换整套配色。 */
+ * 这里只放种子色和非颜色基础（动效）。宿主覆盖 --kima-seed 即可换整套配色。 */
 
 :root {
   color-scheme: light dark;
 
+  --kima-seed: #6750a4;
   --kima-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --kima-duration-fast: 120ms;
   --kima-duration-standard: 220ms;

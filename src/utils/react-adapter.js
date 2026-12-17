@@ -99,8 +99,8 @@ function applyProps(element, props, events) {
   element.__kimaProps = { ...props };
 }
 
-/** 注册自定义元素并返回 React 包装组件。events / slots 来自组件源码解析。 */
-export function createKimaComponent(tag, Component, events = [], slots = []) {
+/** 注册自定义元素并返回 React 包装组件。events 来自组件源码解析。 */
+export function createKimaComponent(tag, Component, events = []) {
   defineKimaElement(tag, Component);
   return forwardRef(function KimaElement(props, ref) {
     const inner = useRef(null);
@@ -119,10 +119,10 @@ export function createKimaComponent(tag, Component, events = [], slots = []) {
     if (rest.className) attrs.class = rest.className;
     if (rest.style) attrs.style = rest.style;
     const slotNodes = slotContent
-      ? Object.entries(slotContent).map(([name, node]) => {
-          if (isValidElement(node)) return cloneElement(node, { key: "kima-slot-" + name, slot: name });
-          return createElement("span", { key: "kima-slot-" + name, slot: name, style: { display: "contents" } }, node);
-        })
+      ? Object.entries(slotContent).map(([name, node]) =>
+          isValidElement(node)
+            ? cloneElement(node, { key: "kima-slot-" + name, slot: name })
+            : createElement("span", { key: "kima-slot-" + name, slot: name, style: { display: "contents" } }, node))
       : [];
     return createElement(tag, attrs, ...slotNodes, children);
   });

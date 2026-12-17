@@ -6,7 +6,7 @@
 import { createKimaComponent } from "./utils/react-adapter.js";
 import KimaInputComponent from "./components/input.ce.vue";
 
-export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter"], ["icon","leading","trailing","action"]);
+export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter"]);
 
 export const componentNames = [
   "KimaInput"

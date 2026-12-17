@@ -5,20 +5,19 @@
   "带图标": { "placeholder": "搜索", "icon": "search", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容" },
   "密码": { "type": "password", "placeholder": "密码", "icon": "lock" },
-  "多行": { "multiline": true, "rows": 3, "placeholder": "写点什么…" },
-  "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容增高" },
+  "多行": { "multiline": true, "rows": 2, "placeholder": "随内容自动增高" },
+  "限制高度": { "multiline": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
   "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
 -->
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { AnimatePresence, motion } from "motion-v";
 import {
   Calendar03Icon,
   CallIcon,
   Cancel01Icon,
-  EyeIcon,
   Link01Icon,
   LockIcon,
   Mail01Icon,
@@ -29,24 +28,22 @@ import { KimaIcon } from "../utils/icon.js";
 
 const ICONS = {
   search: Search01Icon,
-  close: Cancel01Icon,
   mail: Mail01Icon,
   lock: LockIcon,
   user: UserIcon,
   link: Link01Icon,
   phone: CallIcon,
   calendar: Calendar03Icon,
-  eye: EyeIcon,
 };
 
+const model = defineModel({ type: [String, Number], default: "" });
+
 const props = defineProps({
-  modelValue: { type: [String, Number], default: "" },
   type: { type: String, default: "text" },
   placeholder: { type: String, default: "" },
   icon: { type: String, default: "" },
   multiline: { type: Boolean, default: false },
   rows: { type: Number, default: 3 },
-  grow: { type: Boolean, default: false },
   maxHeight: { type: Number, default: 0 },
   height: { type: Number, default: 44 },
   clearable: { type: Boolean, default: true },
@@ -59,18 +56,21 @@ const props = defineProps({
   autocomplete: { type: String, default: "" },
 });
 
-const emit = defineEmits(["update:modelValue", "focus", "blur", "clear", "enter"]);
+const emit = defineEmits(["focus", "blur", "clear", "enter"]);
 
 const fieldRef = ref(null);
-const toText = (v) => (v === undefined || v === null ? "" : String(v));
-// 受控/非受控兼容：绑定 v-model 时跟随外部值；没绑定时组件自己记住输入，直接可用。
-const value = ref(toText(props.modelValue));
-watch(() => props.modelValue, (next) => { value.value = toText(next); });
+const value = computed(() => String(model.value ?? ""));
 const filled = computed(() => value.value.length > 0);
 const iconData = computed(() => ICONS[props.icon] || null);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
-const rootStyle = computed(() => (props.multiline ? {} : { height: `${props.height}px` }));
+const rootStyle = computed(() => {
+  if (!props.multiline) return { height: `${props.height}px` };
+  return {
+    "--kima-input-rows": props.rows,
+    "--kima-input-max-height": props.maxHeight ? `${props.maxHeight}px` : "none",
+  };
+});
 
 const clearMotion = {
   initial: { opacity: 0, scale: 0.6 },
@@ -80,67 +80,23 @@ const clearMotion = {
 };
 
 function onInput(event) {
-  value.value = event.target.value;
-  emit("update:modelValue", value.value);
+  model.value = event.target.value;
 }
 function onClear() {
-  value.value = "";
-  emit("update:modelValue", "");
+  model.value = "";
   emit("clear");
-  nextTick(() => fieldRef.value?.focus?.());
+  nextTick(() => fieldRef.value?.focus());
 }
 function onKeydown(event) {
   if (event.key === "Enter") emit("enter", event);
 }
 function focus() {
-  fieldRef.value?.focus?.();
+  fieldRef.value?.focus();
 }
 function blur() {
-  fieldRef.value?.blur?.();
+  fieldRef.value?.blur();
 }
 defineExpose({ focus, blur });
-
-/* 多行自动增高：最少 rows 行，超过 maxHeight 后内部滚动；高度变化走 CSS 过渡。 */
-let growLock = null;
-function releaseGrowLock(el) {
-  if (!growLock) return;
-  el.removeEventListener("scroll", growLock);
-  growLock = null;
-}
-function resize() {
-  const el = fieldRef.value;
-  if (!el || !props.multiline || !props.grow || typeof window === "undefined") return;
-  // 记录当前实际渲染高度（可能正处在过渡中途），作为新的过渡起点。
-  const before = el.getBoundingClientRect().height;
-  // 先量出新高度：临时设为 auto 读取内容高度。
-  el.style.height = "auto";
-  const line = parseFloat(getComputedStyle(el).lineHeight) || 21;
-  const least = Math.round(props.rows * line + 24);
-  const full = Math.max(el.scrollHeight, least);
-  const capped = props.maxHeight ? Math.min(full, props.maxHeight) : full;
-  if (Math.abs(before - capped) < 0.5) {
-    el.style.height = `${capped}px`;
-    el.style.overflowY = full > capped ? "auto" : "hidden";
-    return;
-  }
-  // 恢复当前高度并强制重排，这样新高度与旧高度之间才有可过渡的起点。
-  el.style.height = `${before}px`;
-  void el.offsetHeight;
-  el.style.height = `${capped}px`;
-  el.style.overflowY = full > capped ? "auto" : "hidden";
-  // 增高过程中内容比旧高度多，浏览器会为了显示光标临时把内容往上滚；锁住滚动位置，等长高完再放开。
-  if (capped > before) {
-    releaseGrowLock(el);
-    growLock = () => { if (el.scrollTop !== 0) el.scrollTop = 0; };
-    el.addEventListener("scroll", growLock, { passive: true });
-    el.scrollTop = 0;
-    const unlock = () => releaseGrowLock(el);
-    el.addEventListener("transitionend", unlock, { once: true });
-    setTimeout(unlock, 400);
-  }
-}
-watch(() => [value.value, props.multiline, props.grow, props.rows, props.maxHeight], () => nextTick(resize), { immediate: true });
-onBeforeUnmount(() => { if (fieldRef.value) releaseGrowLock(fieldRef.value); });
 </script>
 
 <template>
@@ -168,7 +124,6 @@ onBeforeUnmount(() => { if (fieldRef.value) releaseGrowLock(fieldRef.value); });
       v-if="multiline"
       ref="fieldRef"
       class="kima-input__field"
-      :class="{ 'kima-input__field--grow': grow }"
       :value="value"
       :rows="rows"
       :placeholder="placeholder"
@@ -327,9 +282,10 @@ onBeforeUnmount(() => { if (fieldRef.value) releaseGrowLock(fieldRef.value); });
   display: block;
   width: 100%;
   padding: 12px 14px;
-}
-
-.kima-input__field--grow {
+  field-sizing: content;
+  min-height: calc(var(--kima-input-rows, 3) * 1.55em + 24px);
+  max-height: var(--kima-input-max-height, none);
+  overflow-y: auto;
   transition: height var(--kima-duration-standard) var(--kima-ease-standard), color var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
@@ -528,7 +484,6 @@ onBeforeUnmount(() => { if (fieldRef.value) releaseGrowLock(fieldRef.value); });
 @media (prefers-reduced-motion: reduce) {
   .kima-input,
   .kima-input__field,
-  .kima-input__field--grow,
   .kima-input__icon,
   .kima-input__clear,
   .kima-input__run-cell {
