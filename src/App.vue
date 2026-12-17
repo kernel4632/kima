@@ -1,11 +1,13 @@
-<!-- KIMA 首页：组件展示即首页（原实验台形态）。
-     六分类平铺全部组件，侧栏锚点跳转，顶部主题三态切换。
-     pnpm dev 直接看；无文档路由。 -->
-<script setup>
-import { ref } from 'vue';
-import Lab from './site/lab.vue';
-</script>
-
+<!-- dev 分支首页：全新重构的起点，等待第一个组件。 -->
 <template>
-  <Lab />
+  <main class="home">
+    <h1>KIMA</h1>
+    <p>全新重构中，等待第一个组件。</p>
+  </main>
 </template>
+
+<style scoped>
+.home {
+  padding: 32px;
+}
+</style>

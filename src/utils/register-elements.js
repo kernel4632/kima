@@ -1,7 +1,4 @@
-/* 注册 KIMA 自定义元素：light DOM、样式只注入一次。
- * /elements（全量）和 /elements/core（core 档）共用这一份逻辑，
- * 避免两个入口各写一遍"取 tag、注入样式、defineCustomElement"。
- */
+/* 注册 KIMA 自定义元素：light DOM、样式只注入一次。 */
 import { defineCustomElement } from "vue";
 import tokens from "../styles/_tokens.scss?inline";
 
@@ -18,7 +15,6 @@ function styleNode() {
   return node;
 }
 
-/* 一个页面可能先加载 core 入口、再补注册 extras：样式按组件累加，不整块重写。 */
 function injectStyles(components) {
   const css = components
     .map((component) => (component.styles || []).join("\n"))
@@ -33,8 +29,6 @@ export function defineKimaElements(bySlug) {
     Object.entries(bySlug).map(([slug, component]) => [`kima-${slug}`, component]),
   );
   if (typeof document === "undefined" || typeof customElements === "undefined") return elements;
-  // core 和全量是两个独立包，模块内 Set 不能跨包去重。
-  // 以浏览器真实注册表为准，已注册标签既不重复 define，也不重复追加样式。
   const pending = Object.entries(elements).filter(([tagName]) => !customElements.get(tagName));
   injectStyles(pending.map(([, component]) => component));
   let nextElementId = 0;
@@ -43,7 +37,6 @@ export function defineKimaElements(bySlug) {
       shadowRoot: false,
       styles: undefined,
       configureApp(app) {
-        // Each custom element has its own Vue app; keep useId unique across hosts.
         app.config.idPrefix = `${tagName}-${nextElementId++}`;
       },
     }));
