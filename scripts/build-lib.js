@@ -15,7 +15,7 @@ const report = { startedAt: new Date().toISOString(), exitCode: 1, outputs: [] }
 const notices = thirdPartyNotices();
 await mkdir(new URL('artifacts/', root), { recursive: true });
 try {
-  for (const mode of ['lib', 'elements', 'elements-core']) {
+  for (const mode of ['lib', 'elements', 'elements-core', 'react']) {
     await build({ configFile, mode,
       // Preserve engine package boundaries so consumer bundlers can remove unused engines.
       ...(mode === 'lib' ? { build: { cssCodeSplit: true, rolldownOptions: {

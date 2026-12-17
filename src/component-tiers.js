@@ -10,3 +10,12 @@ export const tierMeta = {
   extras: { label: "扩展", hint: "按需注册，标准水位" },
   experimental: { label: "实验", hint: "装饰与长尾，低水位" },
 };
+
+const tierByComponent = new Map(
+  Object.entries(componentTiers).flatMap(([tier, slugs]) => slugs.map((slug) => [slug, tier])),
+);
+
+export function tierOf(slug) {
+  return tierByComponent.get(slug) || "experimental";
+}
+

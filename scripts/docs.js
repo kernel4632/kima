@@ -27,7 +27,7 @@ export function docsPlugin() {
         this.addWatchFile(fileURLToPath(path));
         const source = await readFile(path, 'utf8');
         const { descriptor } = parse(source);
-        const script = descriptor.scriptSetup.content;
+        const script = descriptor.scriptSetup?.content || "";
         const ast = babelParse(script, { sourceType: 'module' });
         const declarations = ast.program.body.filter((node) => node.type === 'VariableDeclaration').flatMap((node) => node.declarations);
         const props = declarations.find((node) => node.init?.callee?.name === 'defineProps')?.init.arguments[0]?.properties || [];
