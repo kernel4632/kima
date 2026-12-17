@@ -99,13 +99,16 @@ try {
     report.sizes[file] = { bytes: content.length, gzipBytes: gzipSync(content).length };
   }
   const elementsCode = await readFile(new URL('dist/kima-elements.js', root), 'utf8');
-  check('kima-elements.js: AST standalone static/re-export/dynamic imports', () => {
+  check('kima-elements.js: no static imports; icons load from ./icons/ at runtime', () => {
     const ast = babelParse(elementsCode, { sourceType: 'module' });
     walk(ast.program, node => {
-      assert.ok(!(node.type === 'ImportDeclaration' || node.type === 'ImportExpression' || ((node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source) || (node.type === 'CallExpression' && node.callee?.type === 'Import')), `kima-elements.js must not import another module (${node.type})`);
+      assert.ok(!(node.type === 'ImportDeclaration' || ((node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') && node.source)), `kima-elements.js must not statically import another module (${node.type})`);
+      if (node.type === 'ImportExpression') assert.notEqual(node.source.type, 'StringLiteral', 'kima-elements.js must not bundle dynamic chunks');
     });
     assert.doesNotMatch(elementsCode, /\bprocess(?:\.env|\s*\[)/, 'Standalone must not depend on Node process globals');
   });
+  const iconFile = await readFile(new URL('dist/icons/search01-icon.js', root), 'utf8');
+  check('Icon files are published per name', () => assert.match(iconFile, /^export default \[/));
   check('Export registry parity', () => {
     assert.deepEqual(library.componentNames, Object.keys(library).filter(name => name !== 'componentNames'));
     assert.equal(library.componentNames.length, Object.keys(elements).length);

@@ -24,7 +24,7 @@ const model = defineModel({ type: [String, Number], default: "" });
 const props = defineProps({
   type: { type: String, default: "text" },
   placeholder: { type: String, default: "" },
-  icon: { type: Array, default: null },
+  icon: { type: [Array, String], default: null },
   multiline: { type: Boolean, default: false },
   rows: { type: Number, default: 3 },
   grow: { type: Boolean, default: false },
@@ -138,7 +138,7 @@ defineExpose({ focus, blur });
   >
     <span class="kima-input__icon" aria-hidden="true">
       <slot name="icon">
-        <KimaIcon :icon="icon" :size="20" />
+        <KimaIcon v-if="icon" :icon="icon" :size="20" />
       </slot>
     </span>
     <span class="kima-input__leading">
