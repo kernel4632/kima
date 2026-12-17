@@ -1,19 +1,6 @@
 /* 开发预览页专用样式；main.js 引它，组件库入口只引 _tokens.scss。
- * 外壳颜色全部来自组件库全局 token（--kima-*），不写死颜色。 */
+ * 外壳颜色全部直接使用全局 token（--kima-*），不写死颜色、不另起别名。 */
 @use "tokens";
-
-:root {
-  --site-color-surface: var(--kima-surface);
-  --site-color-on-surface: var(--kima-on-surface);
-  --site-color-on-surface-variant: var(--kima-on-surface-variant);
-  --site-color-outline-variant: var(--kima-outline-variant);
-  --site-color-accent: var(--kima-primary);
-  --site-color-on-accent: var(--kima-on-primary);
-  --site-color-accent-soft: color-mix(in srgb, var(--kima-primary) 18%, transparent);
-  --site-color-layer-1: color-mix(in srgb, var(--kima-on-surface) 4%, transparent);
-  --site-color-layer-2: color-mix(in srgb, var(--kima-on-surface) 7%, transparent);
-  --site-color-layer-3: color-mix(in srgb, var(--kima-on-surface) 11%, transparent);
-}
 
 *,
 *::before,
@@ -29,8 +16,8 @@ body {
 
 body {
   min-height: 100vh;
-  color: var(--site-color-on-surface);
-  background: var(--site-color-surface);
+  color: var(--kima-on-surface);
+  background: var(--kima-surface);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }

@@ -133,8 +133,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 <style scoped lang="scss">
 .kima-lab {
   min-height: 100vh;
-  color: var(--site-color-on-surface);
-  background: var(--site-color-surface);
+  color: var(--kima-on-surface);
+  background: var(--kima-surface);
 }
 
 .kima-lab__top {
@@ -147,7 +147,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   justify-content: space-between;
   gap: 12px;
   padding: 12px 24px;
-  background: color-mix(in srgb, var(--site-color-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--kima-surface) 88%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -165,14 +165,14 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 .kima-lab__badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--site-color-accent);
-  color: var(--site-color-on-accent);
+  background: var(--kima-primary);
+  color: var(--kima-on-primary);
   font-size: 12px;
   font-weight: 700;
 }
 
 .kima-lab__hint {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 13px;
 }
 
@@ -182,7 +182,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   gap: 6px;
   min-height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--site-color-outline-variant);
+  border: 1px solid var(--kima-outline-variant);
   border-radius: 999px;
   background: transparent;
   color: inherit;
@@ -192,11 +192,11 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__theme:hover {
-  background: var(--site-color-layer-2);
+  background: color-mix(in srgb, var(--kima-on-surface) 7%, transparent);
 }
 
 .kima-lab__theme:focus-visible {
-  outline: 2px solid var(--site-color-accent);
+  outline: 2px solid var(--kima-primary);
   outline-offset: 2px;
 }
 
@@ -238,20 +238,20 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__nav-item span {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 11px;
 }
 
 .kima-lab__nav-item:hover {
-  background: var(--site-color-layer-2);
+  background: color-mix(in srgb, var(--kima-on-surface) 7%, transparent);
 }
 
 .kima-lab__nav-item--active {
-  background: var(--site-color-accent-soft);
+  background: color-mix(in srgb, var(--kima-primary) 18%, transparent);
 }
 
 .kima-lab__nav-item:focus-visible {
-  outline: 2px solid var(--site-color-accent);
+  outline: 2px solid var(--kima-primary);
   outline-offset: 2px;
 }
 
@@ -264,7 +264,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__empty {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
 }
 
 .kima-lab__section {
@@ -285,7 +285,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__section-title span {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 13px;
   font-weight: 500;
 }
@@ -300,8 +300,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   min-width: 0;
   padding: 16px;
   border-radius: 18px;
-  color: var(--site-color-on-surface);
-  background: var(--site-color-layer-2);
+  color: var(--kima-on-surface);
+  background: color-mix(in srgb, var(--kima-on-surface) 7%, transparent);
   text-align: start;
 }
 
@@ -318,12 +318,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__card-meta {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 12px;
 }
 
 .kima-lab__card-meta code {
-  background: var(--site-color-layer-3);
+  background: color-mix(in srgb, var(--kima-on-surface) 11%, transparent);
   padding: 1px 6px;
   border-radius: 6px;
 }
@@ -337,11 +337,11 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   min-height: 48px;
   padding: 16px;
   border-radius: 12px;
-  background: var(--site-color-layer-1);
+  background: color-mix(in srgb, var(--kima-on-surface) 4%, transparent);
 }
 
 .kima-lab__stage em {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 13px;
 }
 
@@ -361,7 +361,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__variant figcaption {
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
   font-size: 12px;
 }
 
@@ -377,7 +377,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 .kima-lab__api summary {
   cursor: pointer;
   font-size: 13px;
-  color: var(--site-color-on-surface-variant);
+  color: var(--kima-on-surface-variant);
 }
 
 .kima-lab__api table {
@@ -388,7 +388,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 .kima-lab__api th,
 .kima-lab__api td {
-  border: 1px solid var(--site-color-outline-variant);
+  border: 1px solid var(--kima-outline-variant);
   padding: 4px 8px;
   text-align: left;
 }
