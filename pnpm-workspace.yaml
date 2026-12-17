@@ -1,3 +1,7 @@
-onlyBuiltDependencies:
-  - "@parcel/watcher"
+allowBuilds:
+  "@parcel/watcher": true
+  core-js-pure: true
 packages: []
+permissions:
+  '@tanstack/vue-table':
+    skills: false
