@@ -18,6 +18,32 @@ src/components/
 
 其余全部自动生成：Vue 导出、原生自定义元素、React 包装、首页卡片与属性表。样式随组件自动注入，不需要单独引入 CSS。
 
+分类文件夹默认 `actions` `navigation` `containment` `inputs` `content` `progress`，显示名在 `src/site/groups.js`；未登记的文件夹直接显示文件夹名。
+
+## 组件写法
+
+- 普通 Vue 单文件组件，`defineProps` / `defineEmits` / `<slot>`，不写任何兼容代码。
+- 组件文件名用小写短横线，自动得到 `KimaButton` / `<kima-button>` / `KimaButton`(React)。
+- `<style scoped>`，颜色和尺寸走 `--kima-*` 变量，不硬编码颜色。
+- 文件开头第一行注释是卡片说明；「调用示例：」里的 HTML 会显示在首页。
+- 事件用 `defineEmits` 声明；原生端派发同名 CustomEvent（`detail` 是参数数组），React 端自动映射成 `onXxx`。
+
+## 目录结构
+
+```
+src/
+  components/<group>/<name>.ce.vue   组件源码（唯一手写处）
+  demos/<name>.vue                   首页示例（可选）
+  site/                              首页：lab.vue / catalog.js / groups.js / theme-transition
+  styles/_tokens.scss                设计变量（唯一来源）
+  styles/index.scss                  首页外壳样式
+  utils/register-elements.js         自定义元素注册（light DOM，样式注入一次）
+  utils/react-adapter.js             React 适配逻辑（props / 事件 / 插槽）
+  index.js / elements.js / react.js  自动生成的入口
+scripts/                             自动生成、构建、校验脚本
+tests/                               冒烟测试（自动覆盖全部组件）
+```
+
 ## 使用
 
 **Vue**
