@@ -3,9 +3,9 @@
 {
   "默认": { "placeholder": "输入内容" },
   "带图标": { "placeholder": "搜索", "icon": "search", "height": 40 },
-  "有内容可清除": { "modelValue": "已输入的内容" },
+  "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "lock" },
-  "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
+  "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…", "clearable": true },
   "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容自动增高" },
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
@@ -48,7 +48,7 @@ const props = defineProps({
   grow: { type: Boolean, default: false },
   maxHeight: { type: Number, default: 0 },
   height: { type: Number, default: 44 },
-  clearable: { type: Boolean, default: true },
+  clearable: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   invalid: { type: Boolean, default: false },
@@ -95,7 +95,7 @@ function resizeGrow() {
   el.style.height = `${target}px`;
   el.style.overflowY = full > target ? "auto" : "hidden";
   if (Math.abs(from - target) < 0.5) return;
-  root.style.overflow = "hidden";
+  root.style.overflow = "clip";
   root.style.height = `${from}px`;
   heightAnimation = animate(root, { height: `${target}px` }, {
     duration: 0.22,
@@ -326,7 +326,7 @@ defineExpose({ focus, blur });
   width: 100%;
   padding: 12px 14px;
   overflow-y: auto;
-  transition: height var(--kima-duration-standard) var(--kima-ease-standard), color var(--kima-duration-standard) var(--kima-ease-standard);
+  transition: color var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 .kima-input--multiline .kima-input__field--grow {
