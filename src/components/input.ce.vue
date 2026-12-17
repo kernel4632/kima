@@ -104,11 +104,16 @@ defineExpose({ focus, blur });
 function resize() {
   const el = fieldRef.value;
   if (!el || !props.multiline || !props.grow || typeof window === "undefined") return;
+  // 先量出新高度：临时设为 auto 读取内容高度。
+  const previous = el.style.height;
   el.style.height = "auto";
   const line = parseFloat(getComputedStyle(el).lineHeight) || 21;
   const least = Math.round(props.rows * line + 24);
   const full = Math.max(el.scrollHeight, least);
   const capped = props.maxHeight ? Math.min(full, props.maxHeight) : full;
+  // 恢复旧高度并强制重排，这样新高度与旧高度之间才有可过渡的起点。
+  el.style.height = previous;
+  void el.offsetHeight;
   el.style.height = `${capped}px`;
   el.style.overflowY = full > capped ? "auto" : "hidden";
 }
