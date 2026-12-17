@@ -283,9 +283,13 @@ defineExpose({ focus, blur });
   padding-left: 6px;
 }
 
-.kima-input--focus-ring:focus-within {
-  outline: 2px solid var(--kima-primary);
+.kima-input--focus-ring {
+  outline: 2px solid transparent;
   outline-offset: 1px;
+}
+
+.kima-input--focus-ring:focus-within {
+  outline-color: var(--kima-primary);
 }
 
 .kima-input--invalid {
