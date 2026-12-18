@@ -1,11 +1,12 @@
 /* 站点外壳的亮暗切换：主题状态只写 documentElement 的 color-scheme，
  * 全部颜色继续由 light-dark() 解析，View Transition 只负责把这次变化包成一层圆形揭示。 */
-export const THEME_CYCLE = { auto: "light", light: "dark", dark: "auto" };
+export type ThemeMode = "auto" | "light" | "dark";
+export const THEME_CYCLE: Record<ThemeMode, ThemeMode> = { auto: "light", light: "dark", dark: "auto" };
 
-let activeTransition = null;
+let activeTransition: ViewTransition | null = null;
 let fadeTimer = 0;
 
-export function applyThemeMode(mode) {
+export function applyThemeMode(mode: ThemeMode): void {
   document.documentElement.style.colorScheme = mode === "auto" ? "" : mode;
 }
 
@@ -16,13 +17,10 @@ function beginColorFade() {
   fadeTimer = window.setTimeout(() => root.classList.remove("kima-theme-fade"), 320);
 }
 
-export function switchTheme(commit, origin) {
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const startViewTransition = document.startViewTransition?.bind(document);
-
-  if (reduceMotion || !startViewTransition) {
-    if (!reduceMotion) beginColorFade();
-    commit();
+export function switchTheme(commit: () => void | Promise<void>, origin?: Element | null): ViewTransition | null {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    void commit();
     return null;
   }
 
@@ -36,12 +34,12 @@ export function switchTheme(commit, origin) {
   root.style.setProperty("--kima-theme-reveal-y", `${y}px`);
   root.style.setProperty("--kima-theme-reveal-r", `${radius}px`);
 
-  let transition;
+  let transition: ViewTransition;
   try {
-    transition = startViewTransition(commit);
+    transition = document.startViewTransition(commit);
   } catch {
     beginColorFade();
-    commit();
+    void commit();
     return null;
   }
   activeTransition = transition;

@@ -6,6 +6,8 @@ export const DEFAULT_KIMA_SEED = "#6750a4";
 const ERROR_SEED = "#b3261e";
 const STYLE_ID = "kima-tokens";
 
+type Tones = Record<string, number>;
+
 /* 每个角色在亮/暗下的明度（CIE L*），色相和彩度都来自种子色。 */
 const LIGHT_TONES = {
   primary: 40, onPrimary: 100, primaryContainer: 90, onPrimaryContainer: 10,
@@ -13,38 +15,31 @@ const LIGHT_TONES = {
   tertiaryContainer: 90, onTertiaryContainer: 10,
   surface: 98, surfaceContainerLow: 96, surfaceContainer: 94, surfaceContainerHigh: 92, surfaceContainerHighest: 90,
   onSurface: 10, onSurfaceVariant: 30, outline: 50, outlineVariant: 80,
-};
-const DARK_TONES = {
+} satisfies Tones;
+const DARK_TONES: typeof LIGHT_TONES = {
   primary: 80, onPrimary: 20, primaryContainer: 30, onPrimaryContainer: 90,
   secondaryContainer: 30, onSecondaryContainer: 90,
   tertiaryContainer: 30, onTertiaryContainer: 90,
   surface: 6, surfaceContainerLow: 10, surfaceContainer: 12, surfaceContainerHigh: 17, surfaceContainerHighest: 22,
   onSurface: 90, onSurfaceVariant: 80, outline: 60, outlineVariant: 30,
 };
-const ERROR_LIGHT = { error: 40, onError: 100, errorContainer: 90, onErrorContainer: 10 };
-const ERROR_DARK = { error: 80, onError: 20, errorContainer: 30, onErrorContainer: 90 };
+const ERROR_LIGHT = { error: 40, onError: 100, errorContainer: 90, onErrorContainer: 10 } satisfies Tones;
+const ERROR_DARK: typeof ERROR_LIGHT = { error: 80, onError: 20, errorContainer: 30, onErrorContainer: 90 };
 
-function tone(L, C, h) {
-  return formatHex(clampChroma({ mode: "lch", l: L, c: C, h }, "lch"));
-}
+const tone = (L: number, C: number, h: number) => formatHex(clampChroma({ mode: "lch", l: L, c: C, h }, "lch"));
 
-function buildScheme(seed, dark) {
-  const base = lch(seed) || lch(DEFAULT_KIMA_SEED);
+function buildScheme(seed: string, dark: boolean): Record<string, string> {
+  const base = lch(seed) ?? lch(DEFAULT_KIMA_SEED)!;
+  const hue = base.h ?? 0;
   const primaryC = Math.min(base.c, 60);
-  const secondaryC = primaryC / 3;
-  const tertiaryH = (base.h + 60) % 360;
-  const tertiaryC = primaryC / 2;
-  const neutralC = 3;
-  const neutralVarC = 7;
   const t = dark ? DARK_TONES : LIGHT_TONES;
-  const P = (L) => tone(L, primaryC, base.h);
-  const S = (L) => tone(L, secondaryC, base.h);
-  const T = (L) => tone(L, tertiaryC, tertiaryH);
-  const N = (L) => tone(L, neutralC, base.h);
-  const NV = (L) => tone(L, neutralVarC, base.h);
-  const errBase = lch(ERROR_SEED) || base;
-  const errC = Math.min(errBase.c, 60);
-  const E = (L) => tone(L, errC, errBase.h);
+  const P = (L: number) => tone(L, primaryC, hue);
+  const S = (L: number) => tone(L, primaryC / 3, hue);
+  const T = (L: number) => tone(L, primaryC / 2, (hue + 60) % 360);
+  const N = (L: number) => tone(L, 3, hue);
+  const NV = (L: number) => tone(L, 7, hue);
+  const errBase = lch(ERROR_SEED)!;
+  const E = (L: number) => tone(L, Math.min(errBase.c, 60), errBase.h ?? 0);
   const et = dark ? ERROR_DARK : ERROR_LIGHT;
   return {
     primary: P(t.primary),
@@ -72,27 +67,23 @@ function buildScheme(seed, dark) {
 }
 
 /** 读取种子色：CSS --kima-seed > 默认紫色。 */
-export function resolveKimaSeed() {
+export function resolveKimaSeed(): string {
   if (typeof window === "undefined") return DEFAULT_KIMA_SEED;
-  const css = getComputedStyle(document.documentElement).getPropertyValue("--kima-seed").trim();
-  return css || DEFAULT_KIMA_SEED;
+  return getComputedStyle(document.documentElement).getPropertyValue("--kima-seed").trim() || DEFAULT_KIMA_SEED;
 }
 
 /** 生成并写入全部 --kima-* 颜色变量；重复调用只会更新同一个 <style>。 */
-export function applyKimaTheme(seed) {
+export function applyKimaTheme(seed?: string): void {
   if (typeof window === "undefined") return;
   const value = seed || resolveKimaSeed();
   const light = buildScheme(value, false);
   const dark = buildScheme(value, true);
-  const vars = Object.keys(light)
-    .map((role) => `  --kima-${role}: light-dark(${light[role]}, ${dark[role]});`)
-    .join("\n");
-  const css = `:root {\n  color-scheme: light dark;\n${vars}\n}`;
+  const vars = Object.keys(light).map((role) => `  --kima-${role}: light-dark(${light[role]}, ${dark[role]});`).join("\n");
   let node = document.getElementById(STYLE_ID);
   if (!node) {
     node = document.createElement("style");
     node.id = STYLE_ID;
     document.head.append(node);
   }
-  node.textContent = css;
+  node.textContent = `:root {\n  color-scheme: light dark;\n${vars}\n}`;
 }

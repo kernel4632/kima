@@ -23,16 +23,20 @@
   ],
   "main": "./dist/kima.js",
   "module": "./dist/kima.js",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/types/index.d.ts",
       "import": "./dist/kima.js",
       "default": "./dist/kima.js"
     },
     "./elements": {
+      "types": "./dist/types/elements.d.ts",
       "import": "./dist/kima-elements.js",
       "default": "./dist/kima-elements.js"
     },
     "./react": {
+      "types": "./dist/types/react.d.ts",
       "import": "./dist/kima-react.js",
       "default": "./dist/kima-react.js"
     },
@@ -49,10 +53,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:lib": "node scripts/build-lib.js",
-    "verify:lib": "node scripts/verify-package.js",
-    "verify:install": "node scripts/verify-install.js",
-    "release:check": "pnpm build:lib && pnpm verify:lib && pnpm verify:install",
+    "build:lib": "node scripts/build-lib.ts",
+    "verify:lib": "node scripts/verify-package.ts",
+    "verify:install": "node scripts/verify-install.ts",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "release:check": "pnpm typecheck && pnpm build:lib && pnpm verify:lib && pnpm verify:install",
     "prepublishOnly": "pnpm release:check",
     "prepack": "pnpm build:lib",
     "preview": "vite preview --outDir site-dist",
@@ -93,6 +98,10 @@
     "@semantic-release/npm": "^13.2.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@testing-library/vue": "^8.1.0",
+    "@types/culori": "^4.0.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^10.17.0",
@@ -104,8 +113,10 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^1.105.1",
     "semantic-release": "^25.0.9",
+    "typescript": "^6.0.3",
     "vite": "^8.3.5",
     "vitest": "^5.1.2",
-    "vue": "^3.5.42"
+    "vue": "^3.5.42",
+    "vue-tsc": "^3.4.3"
   }
 }

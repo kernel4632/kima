@@ -1,20 +1,20 @@
 <!-- 首页：全部组件按六分类平铺，侧栏锚点导航，顶部三态亮暗切换（跟随系统 / 浅色 / 深色）。
      组件卡、示例和属性表都从组件目录自动生成。 -->
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { catalog, groups } from "./catalog.js";
-import { applyThemeMode, switchTheme, THEME_CYCLE } from "./theme-transition.js";
+import { catalog, groups } from "./catalog.ts";
+import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
 
-const themeMode = ref("auto"); // auto | light | dark
-function cycleTheme(event) {
-  const next = THEME_CYCLE[themeMode.value] ?? "auto";
+const themeMode = ref<ThemeMode>("auto");
+function cycleTheme(event: MouseEvent) {
+  const next = THEME_CYCLE[themeMode.value];
   switchTheme(async () => {
     themeMode.value = next;
     applyThemeMode(next);
     await nextTick();
-  }, event.currentTarget);
+  }, event.currentTarget as Element);
 }
-const themeMeta = {
+const themeMeta: Record<ThemeMode, { label: string; symbol: string }> = {
   auto: { label: "跟随系统", symbol: "◐" },
   light: { label: "浅色主题", symbol: "☀" },
   dark: { label: "深色主题", symbol: "☾" },
@@ -22,23 +22,24 @@ const themeMeta = {
 
 const sections = computed(() => groups);
 
-const activeSection = ref("actions");
-const bodyRoot = ref(null);
-let sectionObserver = null;
+const activeSection = ref("");
+const bodyRoot = ref<HTMLElement | null>(null);
+let sectionObserver: IntersectionObserver | null = null;
 
-function scrollTo(id) {
+function scrollTo(id: string) {
   document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth" });
 }
 
 onMounted(async () => {
   await nextTick();
-  if (typeof IntersectionObserver === "undefined" || !bodyRoot.value) return;
-  sectionObserver = new IntersectionObserver((entries) => {
+  if (!bodyRoot.value) return;
+  const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (entry.isIntersecting) activeSection.value = entry.target.id.replace("section-", "");
     }
   }, { rootMargin: "-30% 0px -60% 0px" });
-  bodyRoot.value.querySelectorAll('[id^="section-"]').forEach((el) => sectionObserver.observe(el));
+  bodyRoot.value.querySelectorAll('[id^="section-"]').forEach((el) => observer.observe(el));
+  sectionObserver = observer;
 });
 onBeforeUnmount(() => sectionObserver?.disconnect());
 </script>

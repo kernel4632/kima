@@ -2,18 +2,12 @@
 import { test, expect } from "@playwright/test";
 
 test("all current components register and render without errors", async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("/tests/smoke-fixture.html");
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
-  const { slugs, missing } = await page.evaluate(() => {
-    const slugs = window.smoke.slugs;
-    const missing = slugs.filter((slug) => !customElements.get(`kima-${slug}`));
-    const unrendered = [...document.querySelectorAll("[data-smoke]")].filter((el) => el.getBoundingClientRect().width === 0 && el.getBoundingClientRect().height === 0).length;
-    return { slugs, missing, unrendered };
-  });
+  const missing = await page.evaluate(() => window.smoke.slugs.filter((slug) => !customElements.get(`kima-${slug}`)));
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
-  expect(slugs.length).toBeGreaterThanOrEqual(0);
 });

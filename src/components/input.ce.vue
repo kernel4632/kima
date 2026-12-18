@@ -13,38 +13,71 @@
   "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
 -->
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { AnimatePresence, animate, motion } from "motion-v";
 import KimaIcon from "./icon.ce.vue";
 
-const model = defineModel({ type: [String, Number], default: "" });
+const model = defineModel<string>({ default: "" });
 
-const props = defineProps({
-  type: { type: String, default: "text" },
-  placeholder: { type: String, default: "" },
-  icon: { type: String, default: "" },
-  multiline: { type: Boolean, default: false },
-  rows: { type: Number, default: 3 },
-  grow: { type: Boolean, default: false },
-  maxHeight: { type: Number, default: 0 },
-  height: { type: Number, default: 44 },
-  clearable: { type: Boolean, default: false },
-  focusRing: { type: Boolean, default: false },
-  disabled: { type: Boolean, default: false },
-  readonly: { type: Boolean, default: false },
-  invalid: { type: Boolean, default: false },
-  describedBy: { type: String, default: "" },
-  name: { type: String, default: "" },
-  maxlength: { type: Number, default: 0 },
-  autocomplete: { type: String, default: "" },
+const props = withDefaults(defineProps<{
+  /** 原生 input 类型，如 text / password / email。 */
+  type?: string;
+  placeholder?: string;
+  /** 左侧图标名：「图标库:图标名」。 */
+  icon?: string;
+  /** 多行文本框。 */
+  multiline?: boolean;
+  /** 多行时显示的行数。 */
+  rows?: number;
+  /** 多行时随内容自动增高。 */
+  grow?: boolean;
+  /** 自动增高的最大高度（像素），0 为不限。 */
+  maxHeight?: number;
+  /** 单行高度（像素）。 */
+  height?: number;
+  /** 有内容时显示清除按钮。 */
+  clearable?: boolean;
+  /** 聚焦时外圈高亮。 */
+  focusRing?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
+  /** 错误状态。 */
+  invalid?: boolean;
+  describedBy?: string;
+  name?: string;
+  maxlength?: number;
+  autocomplete?: string;
+}>(), {
+  type: "text",
+  placeholder: "",
+  icon: "",
+  multiline: false,
+  rows: 3,
+  grow: false,
+  maxHeight: 0,
+  height: 44,
+  clearable: false,
+  focusRing: false,
+  disabled: false,
+  readonly: false,
+  invalid: false,
+  describedBy: "",
+  name: "",
+  maxlength: 0,
+  autocomplete: "",
 });
 
-const emit = defineEmits(["focus", "blur", "clear", "enter"]);
+const emit = defineEmits<{
+  focus: [event: FocusEvent];
+  blur: [event: FocusEvent];
+  clear: [];
+  enter: [event: KeyboardEvent];
+}>();
 
-const rootRef = ref(null);
-const fieldRef = ref(null);
-const value = computed(() => String(model.value ?? ""));
+const rootRef = ref<HTMLElement | null>(null);
+const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
+const value = computed(() => model.value ?? "");
 const filled = computed(() => value.value.length > 0);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
@@ -59,7 +92,7 @@ const rootStyle = computed(() => {
 
 /* 自动增高：内层输入框立即达到目标高度，外层容器用 motion-v 过渡高度并裁剪溢出，
  * 内容始终从顶部开始，不会被输入框滚动带跑。 */
-let heightAnimation = null;
+let heightAnimation: ReturnType<typeof animate> | null = null;
 function resizeGrow() {
   const el = fieldRef.value;
   const root = rootRef.value;
@@ -99,17 +132,17 @@ const clearMotion = {
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.6 },
   transition: { duration: 0.16, ease: [0.2, 0, 0, 1] },
-};
+} as const;
 
-function onInput(event) {
-  model.value = event.target.value;
+function onInput(event: Event) {
+  model.value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
 }
 function onClear() {
   model.value = "";
   emit("clear");
   nextTick(() => fieldRef.value?.focus());
 }
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent) {
   if (event.key === "Enter") emit("enter", event);
 }
 function focus() {

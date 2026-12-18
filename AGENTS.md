@@ -16,7 +16,7 @@
 
 ## 改完必跑
 
-`pnpm build`、`pnpm build:lib`、`pnpm verify:lib`、`pnpm test`、`pnpm verify:install`。
+`pnpm typecheck`、`pnpm build`、`pnpm build:lib`、`pnpm verify:lib`、`pnpm test`、`pnpm verify:install`。
 
 ## 提交
 

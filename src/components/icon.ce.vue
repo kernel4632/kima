@@ -11,17 +11,24 @@
   "加大": { "icon": "hugeicons:favourite", "size": 28 }
 }
 -->
-<script setup>
+<script setup lang="ts">
 import { computed } from "vue";
 import { Icon } from "@iconify/vue";
 
-const props = defineProps({
-  icon: { type: String, default: "" },
-  size: { type: [Number, String], default: 20 },
-  strokeWidth: { type: Number, default: 2 },
+const props = withDefaults(defineProps<{
+  /** 图标名：「图标库:图标名」，如 hugeicons:search-01。 */
+  icon?: string;
+  /** 图标边长（像素）。 */
+  size?: number;
+  /** 描边类图标的线宽。 */
+  strokeWidth?: number;
+}>(), {
+  icon: "",
+  size: 20,
+  strokeWidth: 2,
 });
 
-const box = computed(() => `${Number.parseFloat(props.size) || 20}px`);
+const box = computed(() => `${props.size}px`);
 </script>
 
 <template>

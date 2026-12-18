@@ -2,7 +2,7 @@
 
 **K**inetic · **I**nteraction · **M**otion · **A**live。
 
-KIMA 是面向 Web 应用的 UI 设计系统与组件库，一套 Vue 组件源码同时产出 **Vue 组件**、**React 包装**与**原生自定义元素**。
+KIMA 是面向 Web 应用的 UI 设计系统与组件库，一套 Vue + TypeScript 组件源码同时产出 **Vue 组件**、**React 包装**与**原生自定义元素**，并自带类型声明。
 
 当前分支 `dev` 为全新重构版本。
 
@@ -22,18 +22,32 @@ src/components/
   inputs/input.ce.vue        → 首页自动出现在“inputs”组
 ```
 
-其余全部自动生成：Vue 导出、原生自定义元素、React 包装、首页卡片与属性表。样式随组件自动注入，不需要单独引入 CSS。
+其余全部自动生成：Vue 导出、原生自定义元素、React 包装、类型声明、首页卡片与属性表。样式随组件自动注入，不需要单独引入 CSS。
 
-分类暂未固定，显示名与排序在 `src/site/groups.js`；未登记的文件夹直接显示文件夹名。
+分类暂未固定，显示名与排序在 `src/site/groups.ts`；未登记的文件夹直接显示文件夹名。
 
 ## 组件写法
 
-- 普通 Vue 单文件组件，`defineProps` / `defineEmits` / `<slot>`，不写任何兼容代码。
-- 组件文件名用小写短横线，自动得到 `KimaButton` / `<kima-button>` / `KimaButton`(React)。
+全部用 TypeScript 写。组件是普通 Vue 单文件组件，`<script setup lang="ts">`，不写任何兼容代码：
+
+```vue
+<script setup lang="ts">
+const model = defineModel<string>({ default: "" });
+const props = withDefaults(defineProps<{
+  /** 属性说明会出现在宿主编辑器的提示里。 */
+  size?: number;
+  disabled?: boolean;
+}>(), { size: 20, disabled: false });
+const emit = defineEmits<{ clear: [] }>();
+</script>
+```
+
+- 组件文件名用小写短横线，自动得到 `KimaInput` / `<kima-input>` / `KimaInput`(React)。
 - `<style scoped>`，颜色和尺寸走 `--kima-*` 变量，不硬编码颜色。
 - 文件开头第一行注释是卡片说明；「调用示例：」里的 HTML 会显示在首页。
 - 事件用 `defineEmits` 声明；原生端派发同名 CustomEvent（`detail` 是参数数组），React 端自动映射成 `onXxx`。
 - 顶部注释可写「效果：」JSON，首页按清单自动渲染全部效果。
+- 发布包自带类型声明：Vue 和 React 宿主都能拿到每个组件的属性、事件类型和说明。
 
 ## 图标
 
@@ -60,13 +74,14 @@ src/components/
 src/
   components/<name>.ce.vue           组件源码（唯一手写处；可建分类文件夹）
   demos/<name>.vue                   首页示例（可选）
-  site/                              首页：lab.vue / catalog.js / groups.js / theme-transition
+  site/                              首页：lab.vue / catalog.ts / groups.ts / theme-transition
   styles/_tokens.scss                设计变量（唯一来源）
   styles/index.scss                  首页外壳样式
-  utils/register-elements.js         自定义元素注册（light DOM，样式注入一次）
-  utils/react-adapter.js             React 适配逻辑（props / 事件 / 插槽）
-  index.js / elements.js / react.js  自动生成的入口
-scripts/                             自动生成、构建、校验脚本
+  utils/register-elements.ts         自定义元素注册（light DOM，样式注入一次）
+  utils/react-adapter.ts             React 适配逻辑（props / 事件 / 插槽，类型取自 Vue 组件）
+  utils/theme.ts                     种子色自动生成配色
+  index.ts / elements.ts / react.ts  入口（index / react 自动生成）
+scripts/                             自动生成、构建、校验脚本（TypeScript，Node 直接运行）
 tests/                               冒烟测试（自动覆盖全部组件）
 ```
 
@@ -74,24 +89,24 @@ tests/                               冒烟测试（自动覆盖全部组件）
 
 **Vue**
 
-```js
-import { KimaButton } from "@kernel4632/kima";
+```ts
+import { KimaInput } from "@kernel4632/kima";
 ```
 
 **React**
 
-```js
-import { KimaButton } from "@kernel4632/kima/react";
+```ts
+import { KimaInput } from "@kernel4632/kima/react";
 ```
 
 **原生网页**
 
-```js
+```ts
 import "@kernel4632/kima/elements";
 ```
 
 ```html
-<kima-button>保存</kima-button>
+<kima-input placeholder="搜索"></kima-input>
 ```
 
 ## 命令
@@ -99,10 +114,11 @@ import "@kernel4632/kima/elements";
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm dev` | 启动本地首页 |
+| `pnpm typecheck` | 类型检查（组件、首页、脚本、测试） |
 | `pnpm build` | 构建首页站点 |
-| `pnpm build:lib` | 构建库产物 |
+| `pnpm build:lib` | 构建库产物和类型声明 |
 | `pnpm verify:lib` | 校验库产物 |
-| `pnpm verify:install` | 真实 tarball 安装验证（Vue / 原生 / React） |
+| `pnpm verify:install` | 真实 tarball 安装验证（Vue / 原生 / React / TypeScript） |
 | `pnpm test` | 冒烟测试 |
 
 ## 许可证

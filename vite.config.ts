@@ -1,20 +1,20 @@
 /* Build the site or one library target with the matching Vue style compiler.
- * Usage: pnpm build (site-dist), pnpm build:lib (both dist entries).
+ * Usage: pnpm build (site-dist), pnpm build:lib (all dist entries).
  * New components are discovered whenever Vite loads this configuration.
  */
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig } from "vite";
-import { generateExports } from "./scripts/components.js";
-import { docsPlugin } from "./scripts/docs.js";
+import { defineConfig, type UserConfig } from "vite";
+import { generateExports } from "./scripts/components.ts";
+import { docsPlugin } from "./scripts/docs.ts";
 
-export default defineConfig(async ({ mode }) => {
+export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   await generateExports();
   const library = ["lib", "elements", "react"].includes(mode);
   const elements = mode === "elements";
   const react = mode === "react";
   const entryName = react ? "kima-react" : elements ? "kima-elements" : "kima";
-  const entryFile = react ? "./src/react.js" : elements ? "./src/elements.js" : "./src/index.js";
+  const entryFile = react ? "./src/react.ts" : elements ? "./src/elements.ts" : "./src/index.ts";
 
   return {
     root: fileURLToPath(new URL("./", import.meta.url)),
@@ -24,7 +24,7 @@ export default defineConfig(async ({ mode }) => {
     // The self-contained browser entry must not depend on Node globals.
     define: elements || react ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
     // Ordinary Vue mounts need extracted CSS; only elements need component.styles.
-    plugins: [vue({ customElement: elements || react, compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } }), ...(!library ? [docsPlugin()] : [])],
+    plugins: [vue({ customElement: elements || react, template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } } }), ...(!library ? [docsPlugin()] : [])],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -32,11 +32,11 @@ export default defineConfig(async ({ mode }) => {
     },
     build: library ? {
       outDir: "dist",
-      // The Vue build clears old library files; the elements build preserves its CSS.
+      // The Vue build clears old library files; later builds keep them.
       emptyOutDir: mode === "lib",
       lib: {
         entry: fileURLToPath(new URL(entryFile, import.meta.url)),
-        formats: ["es"],
+        formats: ["es" as const],
         fileName: () => `${entryName}.js`,
         cssFileName: "style",
       },

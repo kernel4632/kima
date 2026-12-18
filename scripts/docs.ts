@@ -1,10 +1,11 @@
-/* 文档元数据：用 Vue/JS 解析器读取组件属性、事件与插槽，不执行组件代码。
- * vite.config.js 注册 docsPlugin()；虚拟目录由 components/ 自动生成。 */
+/* 文档元数据：用 Vue/TS 解析器读取组件属性、事件与插槽，不执行组件代码。
+ * vite.config.ts 注册 docsPlugin()；虚拟目录由 components/ 自动生成。 */
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { collectComponents, parseComponentSource } from './parse-component.js';
+import type { Plugin } from 'vite';
+import { collectComponents, parseComponentSource } from './parse-component.ts';
 
-export function docsPlugin() {
+export function docsPlugin(): Plugin {
   return {
     name: 'kima-docs',
     resolveId(id) { if (id === 'virtual:kima-docs') return '\0kima-docs'; },
@@ -14,8 +15,7 @@ export function docsPlugin() {
       const entries = [];
       for (const { filename, path, group, name } of await collectComponents(directory)) {
         this.addWatchFile(fileURLToPath(path));
-        const source = await readFile(path, 'utf8');
-        entries.push({ slug: name, group, ...parseComponentSource(source, filename) });
+        entries.push({ slug: name, group, ...parseComponentSource(await readFile(path, 'utf8'), filename) });
       }
       return `export default ${JSON.stringify(entries)};`;
     },
