@@ -1,7 +1,8 @@
 <!-- choice：选择控制三合一——勾选框、单选框、开关，type 属性切换形态。
      三者说的都是同一件事「选没选上」，结构共享一份：隐藏的原生 input 管状态、键盘和单选互斥，
-     自定义控件管外观，标签走插槽。规格值跟 m3e-canvas：勾选框 18 圆角 3、单选圈 20 内点 10、
-     开关轨道 52×32 滑块 16→24、触点 40、标签 16 号。
+     自定义控件管外观，标签走插槽。规格：勾选框是 24px Hugeicons 整图标（空框/实心勾叠放弹出，main 同款）、
+     单选圈 20 内点 10 弹出、开关轨道 52×32 球 16→24（按压涨 28 贴边，M3E 同款）、触点 40、
+     勾选框/单选标签 16 号、开关标签 14 号且行序轨道在前。
 效果：
 {
   "勾选框": { "slots": { "default": "我同意" } },
@@ -73,7 +74,7 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
           <KimaIcon class="kima-choice__mark kima-choice__mark--empty" icon="hugeicons:square" :size="24" />
           <KimaIcon class="kima-choice__mark kima-choice__mark--tick" icon="hugeicons:checkmark-square-02" :size="24" />
         </template>
-        <span v-else-if="model" class="kima-choice__dot" />
+        <span v-else class="kima-choice__dot" />
       </span>
     </span>
     <span class="kima-choice__label"><slot /></span>
@@ -118,7 +119,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     pointer-events: none;
   }
 
-  &__input:focus-visible ~ .kima-choice__control {
+  &__input:focus-visible ~ &__control {
     outline: 2px solid var(--kima-primary);
     outline-offset: 2px;
   }
@@ -157,13 +158,10 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     border-color: transparent;
   }
 
-  /* 按压（main/M3E .track.pressed）：球涨到 28 贴边，位移换更快的弹簧。 */
+  /* 按压（main/M3E .track.pressed）：球涨到 28、位移换更快的弹簧、贴左；选中态把贴边翻到右。 */
   &--switch:active:not(.kima-choice--disabled) &__control {
     --thumb-size: 28px;
     --thumb-effect: var(--kima-spring-effects);
-  }
-
-  &--switch:active:not(.kima-choice--disabled):not(.kima-choice--checked) &__control {
     --thumb-start: 0px;
     --thumb-end: 20px;
   }
@@ -194,16 +192,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     background: var(--kima-on-primary);
   }
 
-  &--switch:hover:not(.kima-choice--disabled) &__thumb {
+  &--switch:hover:not(.kima-choice--disabled) &__thumb,
+  &--switch:active:not(.kima-choice--disabled) &__thumb {
     background: var(--kima-on-surface-variant);
   }
 
   &--switch.kima-choice--checked:hover:not(.kima-choice--disabled) &__thumb {
     background: color-mix(in srgb, var(--kima-on-primary) 82%, var(--kima-primary));
-  }
-
-  &--switch:active:not(.kima-choice--disabled) &__thumb {
-    background: var(--kima-on-surface-variant);
   }
 
   /* 状态层：40px 圆跟随球心；悬停 8%、聚焦与按压 10%（main 同款）。 */
@@ -231,22 +226,21 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     opacity: 0.1;
   }
 
+  /* 方框公共件：相对定位（勾选框的图标要绝对叠放）、内容居中、文字与边框色过渡。 */
   &__box {
+    position: relative;
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    transition: background $motion-fast, border-color $motion-fast;
+    transition: color $motion-fast, border-color $motion-fast;
   }
 
   /* 勾选框方框是整图标（main 同款视觉）：空框线稿与实心勾叠在同一格，scale 弹出切换，
    * 图标自带造型，不再手绘边框填色。未选 on-surface-variant、选中 primary、悬停提亮 on-surface。 */
   &--checkbox &__box {
-    position: relative;
-    display: block;
     width: 24px;
     height: 24px;
     color: var(--kima-on-surface-variant);
-    transition: color $motion-fast;
   }
 
   &--checkbox.kima-choice--checked &__box {
@@ -291,11 +285,18 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     border-color: var(--kima-primary);
   }
 
+  /* 单选内点跟勾选框的勾同一套算法：常在 DOM 里，scale 弹出切换。 */
   &__dot {
     width: 10px;
     height: 10px;
     border-radius: 50%;
     background: var(--kima-primary);
+    transform: scale(0);
+    transition: transform var(--kima-duration-standard) var(--kima-ease-spring);
+  }
+
+  &--checked &__dot {
+    transform: scale(1);
   }
 }
 
