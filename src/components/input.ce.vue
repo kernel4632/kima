@@ -81,14 +81,7 @@ const value = computed(() => model.value ?? "");
 const filled = computed(() => value.value.length > 0);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
-const rootStyle = computed(() => {
-  if (!props.multiline) return { height: `${props.height}px` };
-  if (!props.grow) return { "--kima-input-rows": props.rows };
-  return {
-    "--kima-input-rows": props.rows,
-    "--kima-input-max-height": props.maxHeight ? `${props.maxHeight}px` : "none",
-  };
-});
+const rootStyle = computed(() => (props.multiline ? {} : { height: `${props.height}px` }));
 
 /* 自动增高：内层输入框立即达到目标高度，外层容器用 motion-v 过渡高度并裁剪溢出，
  * 内容始终从顶部开始，不会被输入框滚动带跑。 */
@@ -96,14 +89,16 @@ let heightAnimation: ReturnType<typeof animate> | null = null;
 function resizeGrow() {
   const el = fieldRef.value;
   const root = rootRef.value;
-  if (!el || !root || !props.multiline || !props.grow || typeof window === "undefined") return;
+  if (!el || !root || !props.multiline || !props.grow) return;
   const from = root.getBoundingClientRect().height;
   heightAnimation?.stop();
   root.style.height = "";
   root.style.overflow = "";
   el.style.height = "auto";
-  const line = parseFloat(getComputedStyle(el).lineHeight) || 21;
-  const min = Math.round(props.rows * line + 24);
+  const style = getComputedStyle(el);
+  const line = parseFloat(style.lineHeight);
+  const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  const min = Math.round(props.rows * line + padding);
   const full = el.scrollHeight;
   const target = Math.max(min, props.maxHeight ? Math.min(full, props.maxHeight) : full);
   el.style.height = `${target}px`;
@@ -131,7 +126,7 @@ const clearMotion = {
   initial: { opacity: 0, scale: 0.6 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.6 },
-  transition: { duration: 0.16, ease: [0.2, 0, 0, 1] },
+  transition: { duration: 0.22, ease: [0.2, 0, 0, 1] },
 } as const;
 
 function onInput(event: Event) {
@@ -182,7 +177,6 @@ defineExpose({ focus, blur });
       v-if="multiline"
       ref="fieldRef"
       class="kima-input__field"
-      :class="{ 'kima-input__field--grow': grow }"
       :value="value"
       :rows="rows"
       :placeholder="placeholder"
@@ -323,7 +317,6 @@ defineExpose({ focus, blur });
   font: inherit;
   font-size: 14px;
   line-height: 1.55;
-  font-family: inherit;
   resize: none;
   appearance: none;
   transition: color var(--kima-duration-standard) var(--kima-ease-standard);
@@ -339,12 +332,6 @@ defineExpose({ focus, blur });
   width: 100%;
   padding: 12px 14px;
   overflow-y: auto;
-  transition: color var(--kima-duration-standard) var(--kima-ease-standard);
-}
-
-.kima-input--multiline .kima-input__field--grow {
-  min-height: calc(var(--kima-input-rows, 3) * 1.55em + 24px);
-  max-height: var(--kima-input-max-height, none);
 }
 
 .kima-input__field::placeholder {
@@ -402,11 +389,11 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__leading {
-  left: 36px;
+  left: 40px;
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__field {
-  padding-left: 42px;
+  padding-left: 40px;
 }
 
 .kima-input--multiline:has(> .kima-input__leading:not(:empty)) .kima-input__field {
@@ -414,12 +401,12 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)):has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 74px;
+  padding-left: 80px;
 }
 
 .kima-input--multiline:has(.kima-input__clear) .kima-input__field,
 .kima-input--multiline:has(> .kima-input__end > .kima-input__trailing:not(:empty)) .kima-input__field {
-  padding-right: 42px;
+  padding-right: 44px;
 }
 
 .kima-input__end {
@@ -534,7 +521,6 @@ defineExpose({ focus, blur });
 @media (prefers-reduced-motion: reduce) {
   .kima-input,
   .kima-input__field,
-  .kima-input__field--grow,
   .kima-input__icon,
   .kima-input__clear,
   .kima-input__run-cell {

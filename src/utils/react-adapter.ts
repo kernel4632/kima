@@ -96,7 +96,7 @@ function applyProps(element: KimaHost, props: Record<string, unknown>, events: s
     const handler = value as Handler;
     // 组件 emit 的事件是 CustomEvent（detail 是参数数组）；原生 DOM 事件（如 click）直接传事件对象。
     const listener: Listener = (event) => {
-      if (declared.has(eventName) && eventName !== "click" && event instanceof CustomEvent && Array.isArray(event.detail)) handler(...event.detail);
+      if (declared.has(eventName) && event instanceof CustomEvent && Array.isArray(event.detail)) handler(...event.detail);
       else handler(event);
     };
     element.addEventListener(eventName, listener);

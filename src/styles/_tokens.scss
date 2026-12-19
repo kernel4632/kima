@@ -1,4 +1,4 @@
-/* KIMA 设计 token —— 颜色不写死：运行时由 src/utils/theme.js 用 culori 从种子色自动生成。
+/* KIMA 设计 token —— 颜色不写死：运行时由 src/utils/theme.ts 用 culori 从种子色自动生成。
  * 这里只放种子色和非颜色基础（动效）。宿主覆盖 --kima-seed 即可换整套配色。 */
 
 :root {

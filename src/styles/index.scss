@@ -1,4 +1,4 @@
-/* 开发预览页专用样式；main.js 引它，组件库入口只引 _tokens.scss。
+/* 开发预览页专用样式；main.ts 引它，组件库入口只引 _tokens.scss。
  * 外壳颜色全部直接使用全局 token（--kima-*），不写死颜色、不另起别名。 */
 @use "tokens";
 
