@@ -187,20 +187,21 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 .kima-lab__layout {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
-  gap: 32px;
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 24px 24px 64px;
+  /* 全宽贴边：侧边栏贴左缘、主体吃满剩余宽度，不再居中限宽。 */
 }
 
 .kima-lab__nav {
   position: sticky;
-  top: 88px;
+  top: 64px;
   align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-height: calc(100dvh - 120px);
+  gap: 4px;
+  /* 整条-sidebar：背景色垫底（不再浮在页面底色上）、贴左缘、全高（顶栏以下），分类项居中、多则竖滑。 */
+  height: calc(100dvh - 64px);
+  padding: 16px 12px;
+  background: var(--kima-surface-container-low);
   overflow-y: auto;
 }
 
@@ -213,10 +214,11 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 .kima-lab__body {
   min-width: 0;
-  max-width: 1280px;
+  /* 吃满剩余宽度、自适应（不再限宽）；内边距给内容留呼吸。 */
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 24px 32px 64px;
 }
 
 .kima-lab__empty {
@@ -365,15 +367,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 @media (max-width: 1199px) {
   .kima-lab__layout {
     grid-template-columns: 168px minmax(0, 1fr);
-    gap: 24px;
   }
 }
 
 @media (max-width: 999px) {
   .kima-lab__layout {
     grid-template-columns: 140px minmax(0, 1fr);
-    gap: 16px;
-    padding-inline: 16px;
   }
 
   .kima-lab__top {
@@ -383,18 +382,15 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 @media (max-width: 759px) {
   .kima-lab__layout {
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 8px;
-    padding: 16px 8px 48px;
+    grid-template-columns: 112px minmax(0, 1fr);
   }
 
   .kima-lab__top {
     padding-inline: 8px;
   }
 
-  .kima-lab__nav-item {
-    flex-direction: column;
-    gap: 0;
+  .kima-lab__body {
+    padding: 16px 12px 48px;
   }
 }
 
