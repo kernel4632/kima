@@ -95,8 +95,9 @@ const segThree = ref(false);
   align-self: flex-start;
 }
 
-/* 分段：零间距铺成一条壳，等宽占满行。 */
+/* 分段：零间距铺成一条壳，等宽占满行；贴内容宽，和芯片行一样不拉满卡片。 */
 .choice-demo__segments {
   display: flex;
+  align-self: flex-start;
 }
 </style>
