@@ -20,12 +20,12 @@ const props = withDefaults(defineProps<{
   icon?: string;
   /** 图标边长（像素）。 */
   size?: number;
-  /** 描边类图标的线宽；不传就用图标自己的默认值（hugeicons 为 1.5）。 */
+  /** 描边类图标的线宽，KIMA 统一为 2；传 0 用图标自己的线宽。 */
   strokeWidth?: number;
 }>(), {
   icon: "",
   size: 20,
-  strokeWidth: 0,
+  strokeWidth: 2,
 });
 
 const box = computed(() => `${props.size}px`);

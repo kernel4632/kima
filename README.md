@@ -51,7 +51,7 @@ const emit = defineEmits<{ clear: [] }>();
 
 ## 图标
 
-图标基于 [Iconify](https://icon-sets.iconify.design/)，可使用 200 多个图标库。名字写成「图标库:图标名」，用到哪个才请求哪个；描边类图标默认用自己的线宽（hugeicons 为 1.5），要统一改线宽用图标组件的 `strokeWidth`。
+图标基于 [Iconify](https://icon-sets.iconify.design/)，可使用 200 多个图标库。名字写成「图标库:图标名」，用到哪个才请求哪个；描边类图标线宽 KIMA 统一为 2，用图标组件的 `strokeWidth` 修改，传 0 用图标自己的线宽。
 
 ```html
 <kima-input icon="hugeicons:search-01" placeholder="搜索"></kima-input>
