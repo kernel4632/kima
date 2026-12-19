@@ -121,6 +121,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 芯片样式：整行变色块芯片，控件藏起来、文字就是芯片的面；
    * 选中换底色的规则三种 type 共用（开关打开即填底）。 */
   &--chip {
+    /* 竖向 flex/grid 父容器会把子项 stretch 拉满行宽；芯片是有色块造型件，保持内容宽。 */
+    width: fit-content;
     padding: 0 14px;
     border-radius: 8px;
     background: var(--kima-surface-container-high);
