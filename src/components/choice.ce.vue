@@ -94,8 +94,9 @@ function updateSegPill(): void {
     return;
   }
   pill.style.opacity = "1";
-  pill.style.width = `${checked.offsetWidth}px`;
-  pill.style.transform = `translateX(${checked.offsetLeft}px)`;
+  /* 胶囊 = 选中段的可点胶囊面：段宽减左右内边距 8、左缘内移 4，和壳留出 4 的呼吸。 */
+  pill.style.width = `${checked.offsetWidth - 8}px`;
+  pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
   requestAnimationFrame(() => {
     pill!.style.transition = SEG_PILL_TRANSITION;
   });
