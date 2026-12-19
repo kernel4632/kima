@@ -7,14 +7,14 @@ import KimaList from "../components/list.ce.vue";
   <div class="list-demo">
     <section class="list-demo__group">
       <h4>通用设置</h4>
-      <div class="list-demo__card">
+      <div class="list-demo__card kima-list-card">
         <KimaList icon="hugeicons:settings-01" label="通用" supporting="主题、强调色、界面偏好和工具过程" arrow />
       </div>
     </section>
 
     <section class="list-demo__group">
       <h4>模型与服务</h4>
-      <div class="list-demo__card">
+      <div class="list-demo__card kima-list-card">
         <KimaList icon="hugeicons:globe" label="模型供应商" supporting="连接模型服务并管理可用模型" arrow />
         <KimaList icon="hugeicons:ai-magic" label="模型" supporting="默认模型和任务分工" arrow />
         <KimaList icon="hugeicons:file-link" label="上下文" supporting="自动压缩阈值、保留原文和上下文用量" arrow />
@@ -47,10 +47,9 @@ import KimaList from "../components/list.ce.vue";
   font-weight: 600;
 }
 
-/* 行自己就是圆角色块卡片，容器只分行距。 */
+/* 行容器 = 连续卡片：底色与首尾圆角归它（组件的 .kima-list-card 规则）；行之间无缝无分隔线。 */
 .list-demo__card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 </style>
