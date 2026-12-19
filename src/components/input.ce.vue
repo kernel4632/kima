@@ -1,4 +1,6 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
+     单行多行共用一套 flex 布局：图标、控件、清除、操作全在普通流里，间距全靠 gap；
+     字段属性只有一份绑定，清除按钮全组件只有一个。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
@@ -132,6 +134,12 @@ const clearMotion = {
 function onInput(event: Event) {
   model.value = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
 }
+function onFocus(event: FocusEvent) {
+  emit("focus", event);
+}
+function onBlur(event: FocusEvent) {
+  emit("blur", event);
+}
 function onClear() {
   model.value = "";
   emit("clear");
@@ -148,6 +156,23 @@ function blur() {
   fieldRef.value?.blur();
 }
 defineExpose({ focus, blur });
+
+/* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
+const fieldBindings = computed(() => ({
+  class: "kima-input__field",
+  value: value.value,
+  placeholder: props.placeholder,
+  disabled: props.disabled,
+  readonly: props.readonly,
+  name: props.name || undefined,
+  maxlength: props.maxlength || undefined,
+  "aria-invalid": props.invalid || undefined,
+  "aria-describedby": props.describedBy || undefined,
+  onInput,
+  onFocus,
+  onBlur,
+  onKeydown,
+}));
 </script>
 
 <template>
@@ -173,43 +198,10 @@ defineExpose({ focus, blur });
       <slot name="leading" />
     </span>
 
-    <textarea
-      v-if="multiline"
-      ref="fieldRef"
-      class="kima-input__field"
-      :value="value"
-      :rows="rows"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      :readonly="readonly"
-      :name="name || undefined"
-      :maxlength="maxlength || undefined"
-      :aria-invalid="invalid || undefined"
-      :aria-describedby="describedBy || undefined"
-      @input="onInput"
-      @focus="emit('focus', $event)"
-      @blur="emit('blur', $event)"
-      @keydown="onKeydown"
-    />
-    <input
-      v-else
-      ref="fieldRef"
-      class="kima-input__field"
-      :type="type"
-      :value="value"
-      :placeholder="placeholder"
-      :disabled="disabled"
-      :readonly="readonly"
-      :name="name || undefined"
-      :maxlength="maxlength || undefined"
-      :autocomplete="autocomplete || undefined"
-      :aria-invalid="invalid || undefined"
-      :aria-describedby="describedBy || undefined"
-      @input="onInput"
-      @focus="emit('focus', $event)"
-      @blur="emit('blur', $event)"
-      @keydown="onKeydown"
-    />
+    <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
+    <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" />
+
+    <div class="kima-input__fade" aria-hidden="true" />
 
     <span class="kima-input__end">
       <span class="kima-input__trailing">
@@ -229,30 +221,10 @@ defineExpose({ focus, blur });
           <KimaIcon icon="hugeicons:multiplication-sign" :size="16" />
         </motion.button>
       </AnimatePresence>
+      <span class="kima-input__action">
+        <slot name="action" />
+      </span>
     </span>
-
-    <template v-if="multiline">
-      <div class="kima-input__fade" aria-hidden="true" />
-      <div class="kima-input__run">
-        <AnimatePresence>
-          <motion.span
-            v-if="canClear"
-            key="run-clear"
-            class="kima-input__run-cell kima-input__run-cell--first"
-            v-bind="clearMotion"
-          >
-            <button type="button" class="kima-input__clear" aria-label="清除" title="清除" @click="onClear">
-              <KimaIcon icon="hugeicons:multiplication-sign" :size="16" />
-            </button>
-          </motion.span>
-        </AnimatePresence>
-        <span class="kima-input__run-cell kima-input__run-cell--last">
-          <span class="kima-input__action">
-            <slot name="action" />
-          </span>
-        </span>
-      </div>
-    </template>
   </div>
 </template>
 
@@ -262,6 +234,10 @@ defineExpose({ focus, blur });
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
   border-radius: 18px;
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
@@ -276,10 +252,6 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--single {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
   border-radius: 999px;
 }
 
@@ -310,6 +282,7 @@ defineExpose({ focus, blur });
   min-width: 0;
   box-sizing: border-box;
   margin: 0;
+  padding: 0;
   border: none;
   outline: none;
   background: transparent;
@@ -324,14 +297,28 @@ defineExpose({ focus, blur });
 
 .kima-input--single .kima-input__field {
   height: 100%;
-  padding: 0;
+}
+
+/* 多行：侧项对齐第一行——文字顶 12、行高 1.55em ≈ 22px；
+ * 图标贴 line 顶，32px 控件和 16px 清除相对 line 居中。间距全靠容器 gap 8。 */
+.kima-input--multiline {
+  align-items: flex-start;
 }
 
 .kima-input--multiline .kima-input__field {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.kima-input--multiline .kima-input__icon {
+  margin-top: 12px;
+}
+
+.kima-input--multiline .kima-input__leading {
+  margin-top: 6px;
+}
+
+.kima-input--multiline .kima-input__end {
+  margin-top: 15px;
 }
 
 .kima-input__field::placeholder {
@@ -369,70 +356,41 @@ defineExpose({ focus, blur });
 
 .kima-input__icon:empty,
 .kima-input__leading:empty,
-.kima-input__trailing:empty {
+.kima-input__trailing:empty,
+.kima-input__action:empty {
   display: none;
 }
 
-/* 单行没有清除按钮且 trailing 插槽为空时，空 wrapper 不该再占一份 gap。 */
-.kima-input--single .kima-input__end:has(> .kima-input__trailing:empty):not(:has(.kima-input__clear)) {
-  display: none;
-}
-
-.kima-input--multiline .kima-input__icon {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.kima-input--multiline .kima-input__leading {
-  position: absolute;
-  left: 12px;
-  top: 6px;
-  z-index: 1;
-}
-
-.kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__leading {
-  left: 40px;
-}
-
-.kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__field {
-  padding-left: 40px;
-}
-
-.kima-input--multiline:has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 52px;
-}
-
-.kima-input--multiline:has(> .kima-input__icon:not(:empty)):has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 80px;
-}
-
-.kima-input--multiline:has(.kima-input__clear) .kima-input__field,
-.kima-input--multiline:has(> .kima-input__end > .kima-input__trailing:not(:empty)) .kima-input__field {
-  padding-right: 36px;
-}
-
+/* 尾簇默认隐藏，有 trailing / 清除 / action 任一项才出现。 */
 .kima-input__end {
   flex: 0 0 auto;
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 2px;
 }
 
-.kima-input--multiline .kima-input__end {
-  position: absolute;
-  right: 12px;
-  top: 15px;
-  z-index: 1;
+.kima-input__end:has(.kima-input__clear),
+.kima-input__end:has(> .kima-input__trailing:not(:empty)),
+.kima-input__end:has(> .kima-input__action:not(:empty)) {
+  display: inline-flex;
 }
 
-.kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__end {
-  display: none;
+/* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
+.kima-input--multiline:has(> .kima-input__end > .kima-input__action:not(:empty)) .kima-input__end {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  margin-top: 0;
+  background: var(--kima-surface-container-highest);
+  border-radius: 15px;
 }
 
 .kima-input__trailing {
+  display: inline-flex;
+  align-items: center;
+}
+
+.kima-input__action {
   display: inline-flex;
   align-items: center;
 }
@@ -478,19 +436,6 @@ defineExpose({ focus, blur });
   pointer-events: none;
 }
 
-.kima-input__run {
-  display: none;
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  gap: 2px;
-  z-index: 1;
-}
-
-.kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__run {
-  display: flex;
-}
-
 .kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__fade {
   display: block;
 }
@@ -499,34 +444,11 @@ defineExpose({ focus, blur });
   padding-bottom: 40px;
 }
 
-.kima-input__run-cell {
-  display: inline-flex;
-  overflow: hidden;
-  background: var(--kima-surface-container-highest);
-  transition: background-color var(--kima-duration-standard) var(--kima-ease-standard);
-}
-
-.kima-input__run-cell--first {
-  border-top-left-radius: 15px;
-  border-bottom-left-radius: 15px;
-}
-
-.kima-input__run-cell--last {
-  border-top-right-radius: 15px;
-  border-bottom-right-radius: 15px;
-}
-
-.kima-input__action {
-  display: inline-flex;
-  align-items: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .kima-input,
   .kima-input__field,
   .kima-input__icon,
-  .kima-input__clear,
-  .kima-input__run-cell {
+  .kima-input__clear {
     transition: none;
   }
 }
