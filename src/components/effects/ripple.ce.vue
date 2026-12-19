@@ -1,11 +1,8 @@
 <!-- 涟漪层：放进任何 position: relative 的表面里，按下时从触点扩开一圈光，
      颜色取表面的文字色（currentColor），松开淡出。参数与 m3e-canvas 一致：
      扩散 0.42s、透明度 0.16 → 0.12、松开淡出 0.3s、圆直径按触点到最远角的距离算。
-调用示例：
-<div style="position:relative">
-  <kima-ripple />
-  <button>按钮</button>
-</div>
+调用示例：把层放进表面里，表面是什么形状就裁什么形状——按钮本身就是表面：
+<kima-button>添加<kima-ripple /></kima-button>
 效果：
 {
   "按表面试试": {}

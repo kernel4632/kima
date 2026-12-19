@@ -369,6 +369,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 .kima-lab__variant-stage {
+  /* 展示栏也是表面：效果层组件（涟漪）放进来要有定位父级。 */
+  position: relative;
   display: flex;
   flex-direction: column;
   /* 按钮这类内容宽组件不被拉伸，输入框自带 width:100% 不受影响。 */

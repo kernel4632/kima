@@ -60,6 +60,8 @@ withDefaults(defineProps<{
 
 <style scoped lang="scss">
 .kima-button {
+  /* 涟漪层等叠加层要进来裁形状，按钮得是定位父级。 */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
