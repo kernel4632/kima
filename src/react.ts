@@ -5,15 +5,18 @@
  */
 import { createKimaComponent } from "./utils/react-adapter.ts";
 import KimaButtonComponent from "./components/button.ce.vue";
+import KimaChoiceComponent from "./components/choice.ce.vue";
 import KimaIconComponent from "./components/icon.ce.vue";
 import KimaInputComponent from "./components/input.ce.vue";
 
 export const KimaButton = createKimaComponent("kima-button", KimaButtonComponent, []);
+export const KimaChoice = createKimaComponent("kima-choice", KimaChoiceComponent, ["update:modelValue"]);
 export const KimaIcon = createKimaComponent("kima-icon", KimaIconComponent, []);
 export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter"]);
 
 export const componentNames = [
   "KimaButton",
+  "KimaChoice",
   "KimaIcon",
   "KimaInput"
 ] as const;
