@@ -2,6 +2,7 @@
      几何与配色照 m3e-canvas 的 M3 dialog：卡片 surface-container-high 底、28 圆角、投影，
      内边距 24、纵排间距 12；标题 24，正文 14/1.5 on-surface-variant，右下取消/确定文字按钮。
      关闭途径：点遮罩、按 Escape、点右上角 ×（closable）、点取消；确定按钮发 ok 后关闭。
+     placement 切位置：center 居中卡片（现状）、bottom 底部抽屉（贴底、顶部圆角、自下而上进场）。
      打开时焦点移入卡片、关闭后还给触发元素；正文可用默认插槽换成任意内容（如列表），
      底部操作用 actions 插槽覆盖；不要底部按钮用 :actions="false"——Vue 编译器会把空模板插槽
      直接丢掉，「插槽传空」在 Vue 宿主里不可靠（#26）。
@@ -24,6 +25,8 @@ const props = withDefaults(defineProps<{
   width?: number;
   /** 右上角显示关闭按钮。 */
   closable?: boolean;
+  /** 位置：center 居中卡片、bottom 底部抽屉（贴底、顶部圆角、自下而上进场）。 */
+  placement?: "center" | "bottom";
   /** 底部操作区显隐：false 时取消/确定与 actions 插槽都不渲染（原生宿主用 el.actions = false）。 */
   actions?: boolean;
 }>(), {
@@ -33,6 +36,7 @@ const props = withDefaults(defineProps<{
   width: 312,
   closable: true,
   actions: true,
+  placement: "center",
 });
 
 const emit = defineEmits<{
@@ -80,6 +84,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
     <div
       v-if="open"
       class="kima-dialog"
+      :class="{ 'kima-dialog--bottom': placement === 'bottom' }"
       :style="{ '--kima-dialog-w': `${width}px` }"
     >
       <div class="kima-dialog__scrim" @click="close" />
@@ -136,6 +141,20 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   align-items: center;
   justify-content: center;
   padding: 24px;
+}
+
+/* 底部抽屉：容器沉底不留底边距，卡片只留顶部圆角，进场自下而上滑入。 */
+.kima-dialog--bottom {
+  align-items: flex-end;
+  padding: 24px 24px 0;
+
+  .kima-dialog__card {
+    border-radius: 28px 28px 0 0;
+
+    @starting-style {
+      transform: translateY(calc(100% + 24px));
+    }
+  }
 }
 
 .kima-dialog__scrim {
