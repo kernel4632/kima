@@ -4,6 +4,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { catalog, groups } from "./catalog.ts";
 import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
+import KimaButton from "../components/button.ce.vue";
+import KimaChoice from "../components/choice.ce.vue";
 
 const themeMode = ref<ThemeMode>("auto");
 function cycleTheme(event: MouseEvent) {
@@ -30,6 +32,12 @@ function scrollTo(id: string) {
   document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth" });
 }
 
+/* 点导航：立即把目标分类置为当前（高亮跟上），再平滑滚过去；滚动观察器随后确认。 */
+function goTo(id: string) {
+  activeSection.value = id;
+  scrollTo(id);
+}
+
 onMounted(async () => {
   await nextTick();
   if (!bodyRoot.value) return;
@@ -52,31 +60,29 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <span class="kima-lab__badge">LAB</span>
         <span class="kima-lab__hint">全部组件平铺，随便点</span>
       </div>
-      <button
-        class="kima-lab__theme"
-        type="button"
+      <KimaButton
+        variant="outlined"
         :aria-label="themeMeta[themeMode].label"
         :title="themeMeta[themeMode].label"
         @click="cycleTheme"
       >
-        <span aria-hidden="true">{{ themeMeta[themeMode].symbol }}</span>
-        <span class="kima-lab__theme-label">{{ themeMeta[themeMode].label }}</span>
-      </button>
+        <template #icon><span aria-hidden="true">{{ themeMeta[themeMode].symbol }}</span></template>
+        {{ themeMeta[themeMode].label }}
+      </KimaButton>
     </header>
 
     <div class="kima-lab__layout">
       <nav class="kima-lab__nav" aria-label="组件分类">
-        <button
+        <KimaChoice
           v-for="section in sections"
           :key="section.id"
-          class="kima-lab__nav-item"
-          :class="{ 'kima-lab__nav-item--active': section.id === activeSection }"
-          type="button"
-          :aria-current="section.id === activeSection ? 'true' : undefined"
-          @click="scrollTo(section.id)"
+          variant="segmented"
+          direction="vertical"
+          :model-value="section.id === activeSection"
+          @click="goTo(section.id)"
         >
-          {{ section.label }} <span>{{ section.en }}</span>
-        </button>
+          {{ section.label }}<span class="kima-lab__nav-en">{{ section.en }}</span>
+        </KimaChoice>
       </nav>
 
       <main class="kima-lab__body" ref="bodyRoot">
@@ -177,30 +183,6 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   font-size: 13px;
 }
 
-.kima-lab__theme {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--kima-outline-variant);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.kima-lab__theme:hover {
-  background: var(--kima-surface-container-high);
-}
-
-.kima-lab__theme:focus-visible {
-  outline: 2px solid var(--kima-primary);
-  outline-offset: 2px;
-}
-
 .kima-lab__layout {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -216,46 +198,15 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   align-self: start;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   max-height: calc(100dvh - 120px);
   overflow-y: auto;
 }
 
-.kima-lab__nav-item {
-  display: flex;
-  justify-content: flex-start;
-  align-items: baseline;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
+/* 分类副名（英文）：跟在分类名后、小一号淡一档（竖排分段标签里，间距由标签的 gap 给）。 */
+.kima-lab__nav-en {
   color: inherit;
-  font: inherit;
-  font-size: 13px;
-  text-align: start;
-  cursor: pointer;
-}
-
-.kima-lab__nav-item span {
-  color: inherit;
-  opacity: 0.7;
+  opacity: 0.6;
   font-size: 11px;
-}
-
-.kima-lab__nav-item:hover {
-  background: var(--kima-surface-container-high);
-}
-
-.kima-lab__nav-item--active {
-  background: var(--kima-secondary-container);
-  color: var(--kima-on-secondary-container);
-}
-
-.kima-lab__nav-item:focus-visible {
-  outline: 2px solid var(--kima-primary);
-  outline-offset: 2px;
 }
 
 .kima-lab__body {
@@ -446,8 +397,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 @media (max-width: 360px) {
-  .kima-lab__hint,
-  .kima-lab__theme-label {
+  .kima-lab__hint {
     display: none;
   }
 }
