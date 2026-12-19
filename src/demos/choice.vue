@@ -95,10 +95,10 @@ const segThree = ref(false);
   align-self: flex-start;
 }
 
-/* 分段：零间距铺成一条壳；宽度对齐上面芯片行（216），装不下时组件自动横向滑动查看。 */
+/* 分段：零间距铺成一条壳；宽度贴内容（n × 最宽段），刚刚好装下全部选项；
+ * 容器比内容窄时组件自动横向滑动查看。 */
 .choice-demo__segments {
   display: flex;
   align-self: flex-start;
-  width: 216px;
 }
 </style>
