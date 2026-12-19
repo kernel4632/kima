@@ -8,11 +8,14 @@ const STYLE_ID = "kima-tokens";
 
 type Tones = Record<string, number>;
 
-/* 每个角色在亮/暗下的明度（CIE L*），色相和彩度都来自种子色。 */
+/* 每个角色在亮/暗下的明度（CIE L*），色相和彩度都来自种子色。
+ * accent-blue/green 是种子的色相派生角色（列表图标块等强调色用）：色相从种子旋转，
+ * 明度照 M3 强调色档（亮 45 / 暗 80），彩度跟 primary 同档。 */
 const LIGHT_TONES = {
   primary: 40, onPrimary: 100, primaryContainer: 90, onPrimaryContainer: 10,
   secondaryContainer: 90, onSecondaryContainer: 10,
   tertiaryContainer: 90, onTertiaryContainer: 10,
+  accentBlue: 45, accentGreen: 45,
   surface: 98, surfaceContainerLow: 96, surfaceContainer: 94, surfaceContainerHigh: 92, surfaceContainerHighest: 90,
   onSurface: 10, onSurfaceVariant: 30, outline: 50, outlineVariant: 80,
 } satisfies Tones;
@@ -20,6 +23,7 @@ const DARK_TONES: typeof LIGHT_TONES = {
   primary: 80, onPrimary: 20, primaryContainer: 30, onPrimaryContainer: 90,
   secondaryContainer: 30, onSecondaryContainer: 90,
   tertiaryContainer: 30, onTertiaryContainer: 90,
+  accentBlue: 80, accentGreen: 80,
   surface: 6, surfaceContainerLow: 10, surfaceContainer: 12, surfaceContainerHigh: 17, surfaceContainerHighest: 22,
   onSurface: 90, onSurfaceVariant: 80, outline: 60, outlineVariant: 30,
 };
@@ -36,6 +40,9 @@ function buildScheme(seed: string, dark: boolean): Record<string, string> {
   const P = (L: number) => tone(L, primaryC, hue);
   const S = (L: number) => tone(L, primaryC / 3, hue);
   const T = (L: number) => tone(L, primaryC / 2, (hue + 60) % 360);
+  /* 强调色：色相从种子旋转（蓝 -70°、绿 -155°），彩度跟 primary。 */
+  const B = (L: number) => tone(L, primaryC, (hue - 70 + 360) % 360);
+  const G = (L: number) => tone(L, primaryC, (hue - 155 + 360) % 360);
   const N = (L: number) => tone(L, 3, hue);
   const NV = (L: number) => tone(L, 7, hue);
   const errBase = lch(ERROR_SEED)!;
@@ -50,6 +57,8 @@ function buildScheme(seed: string, dark: boolean): Record<string, string> {
     "on-secondary-container": S(t.onSecondaryContainer),
     "tertiary-container": T(t.tertiaryContainer),
     "on-tertiary-container": T(t.onTertiaryContainer),
+    "accent-blue": B(t.accentBlue),
+    "accent-green": G(t.accentGreen),
     surface: N(t.surface),
     "surface-container-low": N(t.surfaceContainerLow),
     "surface-container": N(t.surfaceContainer),
