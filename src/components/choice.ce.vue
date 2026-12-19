@@ -52,7 +52,75 @@ function layoutSegmented(): void {
   for (const seg of segs) seg.style.width = "auto";
   const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
   for (const seg of segs) seg.style.width = `${widest}px`;
+  /* 整条 = n × 最宽；比行容器宽就让它横向滑动查看（滚动条隐藏），否则溢出破壳。
+   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
+  const total = widest * segs.length;
+  const overflow = total > parent.clientWidth;
+  parent.style.overflowX = overflow ? "auto" : "";
+  parent.style.borderRadius = "999px";
+  if (overflow) {
+    parent.style.scrollbarWidth = "none";
+    enableSegScroll(parent);
+  }
   updateSegPill();
+}
+
+/* 鼠标滑动：滚轮纵滚折成横滚（原生横滚 deltaX 直通）；按住拖过阈值即拖拽滚动，
+ * 拖拽期间 pointer 捕获改挂行容器，click 跟着重定向到容器，选项不会被误切。 */
+function enableSegScroll(parent: HTMLElement): void {
+  if (parent.dataset.segScroll === "1") return;
+  parent.dataset.segScroll = "1";
+  /* 关滚动锚定：胶囊平移等布局变动会让 Chrome 偷调 scrollLeft，拖到尽头差一截。 */
+  parent.style.overflowAnchor = "none";
+
+  parent.addEventListener(
+    "wheel",
+    (e) => {
+      if (parent.scrollWidth <= parent.clientWidth || e.deltaX !== 0) return;
+      e.preventDefault();
+      parent.scrollLeft += e.deltaY;
+    },
+    { passive: false },
+  );
+
+  let startX = 0;
+  let startScroll = 0;
+  let captured = false;
+  let down = false;
+  let lastScroll = 0;
+
+  parent.addEventListener("pointerdown", (e) => {
+    if (parent.scrollWidth <= parent.clientWidth || e.button !== 0) return;
+    down = true;
+    captured = false;
+    startX = e.clientX;
+    startScroll = parent.scrollLeft;
+  });
+
+  parent.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (!captured && Math.abs(dx) > 3) {
+      captured = true;
+      parent.setPointerCapture(e.pointerId);
+      parent.style.cursor = "grabbing";
+    }
+    if (captured) {
+      lastScroll = startScroll - dx;
+      parent.scrollLeft = lastScroll;
+    }
+  });
+
+  const end = () => {
+    /* 松开时 Chrome 原生滚动会覆写一截：回写拖拽应达值，停在指针说的位置。 */
+    const wasDragging = captured;
+    down = false;
+    captured = false;
+    parent.style.cursor = "";
+    if (wasDragging) parent.scrollLeft = lastScroll;
+  };
+  parent.addEventListener("pointerup", end);
+  parent.addEventListener("pointercancel", end);
 }
 
 /* 滑动胶囊：行内共享的绝对定位元素（首个分段挂载时创建），选中变化时平移到新段。
