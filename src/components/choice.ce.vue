@@ -7,8 +7,8 @@
      未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
      segmented 等宽分段（tabs 形态）：分段铺成 surface-container-high 药丸壳（首段左药丸、尾段右药丸、中间直角），
-     段内边距 4、字 14/500；选中标签变 primary-container 胶囊 + on-primary-container 字，
-     未选悬停胶囊面挂状态层；宽度自算：数行容器里分段个数等分铺满，flex 与块级容器都行。
+     段内边距 4、字 14/500；每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；容器比内容窄时横滑查看
+     （滚轮/拖拽）；选中是行内共享胶囊平移滑动，涟漪在胶囊内扩开。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
@@ -41,20 +41,23 @@ const rootRef = ref<HTMLElement | null>(null);
  * 兄弟增减由 MutationObserver 重算。 */
 let segObserver: MutationObserver | null = null;
 
-function layoutSegmented(): void {
-  const el = rootRef.value;
-  const parent = el?.parentElement;
-  if (!parent || props.variant !== "segmented") return;
-  const segs = [...parent.children].filter(
+/* 行容器里的分段兄弟（共享胶囊是 div，按类名认）。 */
+function segmentedSiblings(parent: HTMLElement): HTMLElement[] {
+  return [...parent.children].filter(
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-choice--segmented"),
   );
+}
+
+function layoutSegmented(): void {
+  const parent = rootRef.value?.parentElement;
+  if (!parent || props.variant !== "segmented") return;
+  const segs = segmentedSiblings(parent);
   if (segs.length === 0) return;
   for (const seg of segs) seg.style.width = "auto";
   const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
   for (const seg of segs) seg.style.width = `${widest}px`;
   /* 整条 = n × 最宽；比行容器宽就让它横向滑动查看（滚动条隐藏），否则溢出破壳。
-   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。
-   * 涟漪挂标签胶囊面：整颗胶囊内从触点扩开、裁切跟胶囊圆角。 */
+   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
   const total = widest * segs.length;
   const overflow = total > parent.clientWidth;
   parent.style.overflowX = overflow ? "auto" : "";
@@ -124,15 +127,12 @@ function enableSegScroll(parent: HTMLElement): void {
   parent.addEventListener("pointercancel", end);
 }
 
-/* 滑动胶囊：行内共享的绝对定位元素（首个分段挂载时创建），选中变化时平移到新段。
- * 几何 = 选中段的 offsetLeft / offsetWidth；首次定位不带过渡，之后 transform/width 过渡滑动。 */
+/* 滑动胶囊：行内共享的绝对定位元素（首个分段挂载时创建，样式在 :global 块），选中变化时平移到新段。
+ * 几何 = 选中段的 offsetLeft / offsetWidth；首次定位不带过渡（挂 --animate 类后才滑）。 */
 const SEG_PILL = "kima-choice__seg-pill";
-const SEG_PILL_TRANSITION =
-  "transform var(--kima-duration-standard) var(--kima-ease-standard), width var(--kima-duration-standard) var(--kima-ease-standard)";
 
 function updateSegPill(): void {
-  const el = rootRef.value;
-  const parent = el?.parentElement;
+  const parent = rootRef.value?.parentElement;
   if (!parent || props.variant !== "segmented") return;
 
   let pill = [...parent.children].find(
@@ -141,23 +141,11 @@ function updateSegPill(): void {
   if (!pill) {
     if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
     pill = document.createElement("div");
-    pill.classList.add(SEG_PILL);
-    pill.style.position = "absolute";
-    pill.style.top = "4px";
-    pill.style.bottom = "4px";
-    pill.style.left = "0";
-    pill.style.zIndex = "0";
-    pill.style.borderRadius = "999px";
-    pill.style.background = "var(--kima-primary-container)";
-    pill.style.pointerEvents = "none";
-    pill.style.transition = "none";
+    pill.className = SEG_PILL;
     parent.append(pill);
   }
 
-  const segs = [...parent.children].filter(
-    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-choice--segmented"),
-  );
-  const checked = segs.find((seg) => seg.classList.contains("kima-choice--checked"));
+  const checked = segmentedSiblings(parent).find((seg) => seg.classList.contains("kima-choice--checked"));
   if (!checked) {
     pill.style.opacity = "0";
     return;
@@ -166,9 +154,7 @@ function updateSegPill(): void {
   /* 胶囊 = 选中段的可点胶囊面：段宽减左右内边距 8、左缘内移 4，和壳留出 4 的呼吸。 */
   pill.style.width = `${checked.offsetWidth - 8}px`;
   pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
-  requestAnimationFrame(() => {
-    pill!.style.transition = SEG_PILL_TRANSITION;
-  });
+  requestAnimationFrame(() => pill.classList.add(`${SEG_PILL}--animate`));
 }
 
 watch(model, () => {
@@ -176,6 +162,7 @@ watch(model, () => {
 }, { flush: "post" });
 
 onMounted(() => {
+  document.addEventListener("change", onDocumentChange);
   layoutSegmented();
   const parent = rootRef.value?.parentElement;
   if (parent && props.variant === "segmented") {
@@ -184,7 +171,10 @@ onMounted(() => {
   }
 });
 
-onBeforeUnmount(() => segObserver?.disconnect());
+onBeforeUnmount(() => {
+  document.removeEventListener("change", onDocumentChange);
+  segObserver?.disconnect();
+});
 
 /* 状态同步走 document 上的 change：自己被打勾就跟上；同组单选被队友顶掉时（被顶掉不发 change），
  * 把模型归 false，免得根类还挂着已选。不用 v-model：动态 type 的 input 上它会吞掉单选的首值。 */
@@ -293,7 +283,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: background $motion-fast, color $motion-fast;
   }
 
-  &--chip &__control {
+  &--chip &__control,
+  &--segmented &__control {
     display: none;
   }
 
@@ -330,10 +321,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     min-height: 48px;
     /* 宽度由 layoutSegmented 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
     flex: 0 0 auto;
-    /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走 flex:1 等分。宽度由 layoutSegmented 自算。 */
+    /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走定宽排。宽度由 layoutSegmented 自算。 */
     float: inline-start;
-    width: auto;
-    min-width: 0;
     padding: 4px;
     background: var(--kima-surface-container-high);
     color: var(--kima-on-surface-variant);
@@ -350,10 +339,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   &--segmented:last-of-type {
     border-start-end-radius: 999px;
     border-end-end-radius: 999px;
-  }
-
-  &--segmented &__control {
-    display: none;
   }
 
   /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、悬停挂状态层。
@@ -373,10 +358,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   &--segmented.kima-choice--checked {
-    color: var(--kima-on-primary-container);
-  }
-
-  &--segmented.kima-choice--checked &__label {
     color: var(--kima-on-primary-container);
   }
 
@@ -606,6 +587,25 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   &--checked &__dot {
     transform: scale(1);
   }
+}
+
+/* 滑动胶囊：JS 建在行容器里（共享元素挂不到 scoped 属性上），样式住这里；
+ * 首次定位后挂 --animate 类才有平移滑动过渡。 */
+:global(.kima-choice__seg-pill) {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--kima-primary-container);
+  pointer-events: none;
+}
+
+:global(.kima-choice__seg-pill--animate) {
+  transition:
+    transform var(--kima-duration-standard) var(--kima-ease-standard),
+    width var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
