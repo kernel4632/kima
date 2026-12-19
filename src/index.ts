@@ -11,9 +11,11 @@ applyKimaTheme();
 export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaIcon } from "./components/icon.ce.vue";
 export { default as KimaInput } from "./components/input.ce.vue";
+export { default as KimaRipple } from "./components/effects/ripple.ce.vue";
 
 export const componentNames = [
   "KimaButton",
   "KimaIcon",
-  "KimaInput"
+  "KimaInput",
+  "KimaRipple"
 ] as const;
