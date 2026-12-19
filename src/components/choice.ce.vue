@@ -3,9 +3,12 @@
      自定义控件管外观，标签走插槽。规格：勾选框是 24px Hugeicons 整图标（空框/实心勾叠放弹出，main 同款）、
      单选圈 20 内点 10 弹出、开关轨道 52×32 球 16→24（按压涨 28 贴边，M3E 同款）、触点 40、
      勾选框/单选标签 16 号、开关标签 14 号且行序轨道在前。
-     variant 切两种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
+     variant 切三种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
      未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
+     segmented 等宽分段（tabs 形态）：分段铺成 surface-container-high 药丸壳（首段左药丸、尾段右药丸、中间直角），
+     段内边距 4、字 14/500；选中标签变 primary-container 胶囊 + on-primary-container 字，
+     未选悬停胶囊面挂状态层；宽度自算：数行容器里分段个数等分铺满，flex 与块级容器都行。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
@@ -19,8 +22,8 @@ const props = withDefaults(defineProps<{
   type?: "checkbox" | "radio" | "switch";
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
-  /** 样式：control 控件+文字左右排；chip 整行色块芯片（单选多选开关通用）。 */
-  variant?: "control" | "chip";
+  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）。 */
+  variant?: "control" | "chip" | "segmented";
   disabled?: boolean;
 }>(), {
   type: "checkbox",
@@ -30,6 +33,34 @@ const props = withDefaults(defineProps<{
 });
 
 const inputRef = ref<HTMLInputElement | null>(null);
+const rootRef = ref<HTMLElement | null>(null);
+
+/* 分段等宽铺满自算：行容器数一下同名分段个数，把每段宽度设成 100%/n。
+ * flex 容器里 float 被忽略、走 flex:1 等分；块级容器里 float 平铺成一条，
+ * 两种容器都不用手写宽度。兄弟增减由 MutationObserver 重算。 */
+let segObserver: MutationObserver | null = null;
+
+function layoutSegmented(): void {
+  const el = rootRef.value;
+  const parent = el?.parentElement;
+  if (!parent || props.variant !== "segmented") return;
+  const segs = [...parent.children].filter(
+    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-choice--segmented"),
+  );
+  if (segs.length === 0) return;
+  for (const seg of segs) seg.style.width = `${100 / segs.length}%`;
+}
+
+onMounted(() => {
+  layoutSegmented();
+  const parent = rootRef.value?.parentElement;
+  if (parent && props.variant === "segmented") {
+    segObserver = new MutationObserver(layoutSegmented);
+    segObserver.observe(parent, { childList: true });
+  }
+});
+
+onBeforeUnmount(() => segObserver?.disconnect());
 
 /* 状态同步走 document 上的 change：自己被打勾就跟上；同组单选被队友顶掉时（被顶掉不发 change），
  * 把模型归 false，免得根类还挂着已选。不用 v-model：动态 type 的 input 上它会吞掉单选的首值。 */
@@ -47,10 +78,16 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
 
 <template>
   <label
+    ref="rootRef"
     class="kima-choice"
     :class="[
       `kima-choice--${type}`,
-      { 'kima-choice--checked': model, 'kima-choice--disabled': disabled, 'kima-choice--chip': variant === 'chip' },
+      {
+        'kima-choice--checked': model,
+        'kima-choice--disabled': disabled,
+        'kima-choice--chip': variant === 'chip',
+        'kima-choice--segmented': variant === 'segmented',
+      },
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
     :press-scale="variant === 'chip' ? '' : null"
@@ -154,10 +191,63 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-end-end-radius: 20px;
   }
 
-  /* 芯片没有控件挂聚焦环，环挂芯片块自身。 */
-  &--chip:has(&__input:focus-visible) {
+  /* 芯片/分段没有控件挂聚焦环，环挂色块自身。 */
+  &--chip:has(&__input:focus-visible),
+  &--segmented:has(&__input:focus-visible) {
     outline: 2px solid var(--kima-primary);
     outline-offset: 2px;
+  }
+
+  /* 分段样式（tabs 形态）：等宽分段铺成一条壳——壳底 surface-container-high，
+   * 首段左药丸、尾段右药丸、中间直角，相邻同色拼成连续条；控件隐藏。 */
+  &--segmented {
+    box-sizing: border-box;
+    flex: 1 0 0;
+    /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走 flex:1 等分。宽度由 layoutSegmented 自算。 */
+    float: inline-start;
+    width: auto;
+    min-width: 0;
+    padding: 4px;
+    background: var(--kima-surface-container-high);
+    color: var(--kima-on-surface-variant);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  &--segmented:first-child {
+    border-start-start-radius: 999px;
+    border-end-start-radius: 999px;
+  }
+
+  &--segmented:last-child {
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+  }
+
+  &--segmented &__control {
+    display: none;
+  }
+
+  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、选中填 primary-container。 */
+  &--segmented &__label {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    transition: background $motion-fast, color $motion-fast;
+  }
+
+  &--segmented.kima-choice--checked &__label {
+    background: var(--kima-primary-container);
+    color: var(--kima-on-primary-container);
+  }
+
+  /* 未选悬停：胶囊面挂状态层（M3E segmented 悬停同档 8%）。 */
+  &--segmented:not(.kima-choice--checked):not(.kima-choice--disabled):hover &__label {
+    background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
   /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发。 */

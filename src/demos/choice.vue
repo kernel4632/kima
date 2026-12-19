@@ -14,6 +14,9 @@ const runThree = ref(false);
 const tagA = ref(true);
 const tagB = ref(false);
 const tagC = ref(true);
+const segOne = ref(true);
+const segTwo = ref(false);
+const segThree = ref(false);
 </script>
 
 <template>
@@ -43,6 +46,15 @@ const tagC = ref(true);
         <KimaChoice variant="chip" v-model="tagA">标签甲</KimaChoice>
         <KimaChoice variant="chip" v-model="tagB">标签乙</KimaChoice>
         <KimaChoice variant="chip" v-model="tagC">标签丙</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>分段 · 单选行</h4>
+      <div class="choice-demo__segments">
+        <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segOne">配置</KimaChoice>
+        <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segTwo">模型</KimaChoice>
+        <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segThree">高级设置</KimaChoice>
       </div>
     </section>
   </div>
@@ -81,5 +93,10 @@ const tagC = ref(true);
   display: flex;
   gap: 3px;
   align-self: flex-start;
+}
+
+/* 分段：零间距铺成一条壳，等宽占满行。 */
+.choice-demo__segments {
+  display: flex;
 }
 </style>
