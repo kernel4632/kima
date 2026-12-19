@@ -205,6 +205,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
    * 首段左药丸、尾段右药丸、中间直角，相邻同色拼成连续条；控件隐藏。 */
   &--segmented {
     box-sizing: border-box;
+    /* 壳高 48 = 胶囊 40（与芯片同高）+ 上下内边距 8；芯片的 40 来自基础 min-height 触点高。 */
+    min-height: 48px;
     /* 宽度由 layoutSegmented 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
     flex: 0 0 auto;
     /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走 flex:1 等分。宽度由 layoutSegmented 自算。 */
@@ -232,13 +234,14 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     display: none;
   }
 
-  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、选中填 primary-container。 */
+  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、选中填 primary-container。
+   * 胶囊高 40 与芯片同高。 */
   &--segmented &__label {
     flex: 1;
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    min-height: 32px;
+    min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
     transition: background $motion-fast, color $motion-fast;
