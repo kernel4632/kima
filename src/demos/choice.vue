@@ -76,9 +76,10 @@ const tagC = ref(true);
   gap: 12px;
 }
 
-/* 连排：间距 3，首尾药丸角归组件管。 */
+/* 连排：间距 3，首尾药丸角归组件管；竖向 flex 父会把容器拉满行宽，贴内容宽。 */
 .choice-demo__run {
   display: flex;
   gap: 3px;
+  align-self: flex-start;
 }
 </style>
