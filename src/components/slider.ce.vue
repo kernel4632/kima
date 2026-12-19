@@ -699,8 +699,20 @@ $slider-shape-groups: (
 .kima-slider--vertical :deep(.noUi-base) {
   transform: scaleY(-1);
 }
-.kima-slider--vertical :deep(.noUi-handle) {
-  transform: scaleY(-1);
+/* handle 位移补偿：nouislider 的 thumb 中心 = v%×W−8，M3E 官方 bar 中心 = r×span+8，
+ * 差 16(1−r) 随值变化；lower/upper 各自的 ratio 变量补回去，两者逐位重合。 */
+.kima-slider :deep(.noUi-handle-lower) {
+  transform: translateX(calc((1 - var(--_slider-ratio-l, var(--_slider-ratio, 0))) * var(--kima-slider-thumb-size, 16px)));
+}
+.kima-slider :deep(.noUi-handle-upper) {
+  transform: translateX(calc((1 - var(--_slider-ratio-u, 1)) * var(--kima-slider-thumb-size, 16px)));
+}
+.kima-slider--vertical :deep(.noUi-handle-lower) {
+  /* base 已翻转：scaleY(-1) 会反 translateY 符号，故取正 r，净局部位移 -16r。 */
+  transform: scaleY(-1) translateY(calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * var(--kima-slider-thumb-size, 16px)));
+}
+.kima-slider--vertical :deep(.noUi-handle-upper) {
+  transform: scaleY(-1) translateY(calc(var(--_slider-ratio-u, 1) * var(--kima-slider-thumb-size, 16px)));
 }
 .kima-slider :deep(.noUi-connects) {
   position: absolute;
@@ -880,9 +892,9 @@ $slider-shape-groups: (
     transparent
   );
 }
-/* 水平：轨道高居中；几何锚点 = nouislider handle 中心 C = v% × W − 8。
- * 留白两段 = 官方 track-inactive：首段 [0, posL]、尾段 [posU, W]；
- * 活动段 = [posL, posU]（单 thumb 由 hole-start 改画活动色，双 thumb 用 hole-active）。 */
+/* 水平：轨道高居中；几何 = 官方 M3E 公式 pos = r × span（span = W − 拇指宽）。
+ * 留白首段 [0, posL]、活动段 [posL, posU]、留白尾段 [posU, W]；
+ * 单 thumb 活动段由 hole-start 改画活动色（nouislider 单 thumb 不产 connect）。 */
 .kima-slider__hole-start,
 .kima-slider__hole-active,
 .kima-slider__hole-end {
@@ -892,20 +904,23 @@ $slider-shape-groups: (
 }
 .kima-slider__hole-start {
   left: 0;
-  width: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100% - var(--kima-slider-thumb-size, 16px));
+  width: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)));
   border-radius: var(--_slider-inactive-track-start-shape);
 }
 .kima-slider__hole-active {
-  inset-inline-start: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100%);
+  inset-inline-start: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)));
   width: calc(
-    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) * 100% -
-      var(--kima-slider-thumb-size, 16px)
+    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) *
+      (100% - var(--kima-slider-thumb-size, 16px))
   );
   background-color: var(--kima-slider-active-track-color, var(--kima-primary));
 }
 .kima-slider__hole-end {
-  inset-inline-start: calc(var(--_slider-ratio-u, var(--_slider-ratio, 0)) * 100%);
-  width: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * 100%);
+  inset-inline-start: calc(
+    var(--_slider-ratio-u, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)) +
+      var(--kima-slider-thumb-size, 16px)
+  );
+  width: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * (100% - var(--kima-slider-thumb-size, 16px)));
   border-radius: var(--_slider-inactive-track-end-shape);
 }
 .kima-slider:not(.kima-slider--range) .kima-slider__hole-start {
@@ -920,7 +935,7 @@ $slider-shape-groups: (
     transparent
   );
 }
-/* 垂直：自底向上。 */
+/* 垂直：自底向上，同一组 span 公式。 */
 .kima-slider--vertical .kima-slider__hole-start,
 .kima-slider--vertical .kima-slider__hole-active,
 .kima-slider--vertical .kima-slider__hole-end {
@@ -932,21 +947,24 @@ $slider-shape-groups: (
 }
 .kima-slider--vertical .kima-slider__hole-start {
   bottom: 0;
-  height: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100% - var(--kima-slider-thumb-size, 16px));
+  height: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)));
 }
 .kima-slider--vertical .kima-slider__hole-active {
-  bottom: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100%);
+  bottom: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)));
   height: calc(
-    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) * 100% -
-      var(--kima-slider-thumb-size, 16px)
+    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) *
+      (100% - var(--kima-slider-thumb-size, 16px))
   );
   background-color: var(--kima-slider-active-track-color, var(--kima-primary));
 }
 .kima-slider--vertical .kima-slider__hole-end {
   inset-inline-start: 50%;
   translate: -50% 0;
-  bottom: calc(var(--_slider-ratio-u, var(--_slider-ratio, 0)) * 100%);
-  height: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * 100%);
+  bottom: calc(
+    var(--_slider-ratio-u, var(--_slider-ratio, 0)) * (100% - var(--kima-slider-thumb-size, 16px)) +
+      var(--kima-slider-thumb-size, 16px)
+  );
+  height: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * (100% - var(--kima-slider-thumb-size, 16px)));
 }
 
 /* ---- 刻度（官方 .ticks / .tick）---- */
@@ -959,8 +977,11 @@ $slider-shape-groups: (
   position: absolute;
   top: 50%;
   translate: 0 -50%;
-  /* 刻度中心对齐 nouislider handle 中心（p% × W − 8）：left = 中心 − 2。 */
-  inset-inline-start: calc(var(--_tick-ratio, 0) * 100% - 10px);
+  /* 官方刻度公式：6px + r × span，中心 = r × span + 8 = handle bar 中心。 */
+  inset-inline-start: calc(
+    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
+      var(--_tick-ratio, 0) * (100% - var(--kima-slider-thumb-size, 16px))
+  );
   width: var(--kima-slider-tick-size, 4px);
   height: var(--kima-slider-tick-size, 4px);
   border-radius: var(--kima-slider-tick-shape, var(--kima-radius-full));
@@ -983,12 +1004,15 @@ $slider-shape-groups: (
 .kima-slider:not(.kima-slider--discrete) .kima-slider__tick.active {
   display: none;
 }
-/* 垂直刻度：自底向上，贴基座左缘（官方 inset-inline-start: 0）。 */
+/* 垂直刻度：自底向上，官方公式 6px + r × span。 */
 .kima-slider--vertical .kima-slider__tick {
   top: auto;
   translate: none;
   inset-inline-start: 0;
-  bottom: calc(var(--_tick-ratio, 0) * 100% - 10px);
+  bottom: calc(
+    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
+      var(--_tick-ratio, 0) * (100% - var(--kima-slider-thumb-size, 16px))
+  );
 }
 
 /* ---- 强制对比色（官方 430-462）---- */
