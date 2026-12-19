@@ -10,11 +10,12 @@
      段内边距 4、字 14/500；每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；容器比内容窄时横滑查看
      （滚轮/拖拽）；选中是行内共享胶囊平移滑动，涟漪在胶囊内扩开。
      rail 竖排导航目的地（m3e Navigation Rail 同款）：图标胶囊（56×32 圆角 16）在上、标签（12）在下，竖排一列；
-     选中垫 secondaryContainer 胶囊、图标换 on-secondary-container、标签加重提亮；目的地图标走 icon 属性。
+     bar 横排导航栏（Navigation Bar 同款）：行内同上、目的地横排均分；drawer 侧边列表（Navigation Drawer 同款）：
+     宽面板一竖行行、图标在左标签在右、整行垫胶囊（高 56 圆角 28）。三种选中都垫 secondaryContainer、图标标签提亮加重；目的地图标走 icon 属性。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -24,9 +25,10 @@ const props = withDefaults(defineProps<{
   type?: "checkbox" | "radio" | "switch";
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
-  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）；rail 竖排导航目的地（图标胶囊+标签）。 */
-  variant?: "control" | "chip" | "segmented" | "rail";
-  /** 前置图标（rail 形态的目的地图标）：「图标库:图标名」。 */
+  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）；
+   *  rail 竖排导航目的地、bar 横排导航栏、drawer 侧边列表行（三种导航目的地，图标走 icon 属性）。 */
+  variant?: "control" | "chip" | "segmented" | "rail" | "bar" | "drawer";
+  /** 前置图标（rail/bar/drawer 导航形态的目的地图标）：「图标库:图标名」。 */
   icon?: string;
   disabled?: boolean;
 }>(), {
@@ -36,6 +38,9 @@ const props = withDefaults(defineProps<{
   icon: "",
   disabled: false,
 });
+
+/* rail / bar / drawer 三种导航目的地形态：控制区画目的地图标（而非勾选/单选 glyph）。 */
+const nav = computed(() => props.variant === "rail" || props.variant === "bar" || props.variant === "drawer");
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
@@ -207,9 +212,11 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
         'kima-choice--chip': variant === 'chip',
         'kima-choice--segmented': variant === 'segmented',
         'kima-choice--rail': variant === 'rail',
+        'kima-choice--bar': variant === 'bar',
+        'kima-choice--drawer': variant === 'drawer',
       },
     ]"
-    :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
+    :ripple="(variant === 'chip' || variant === 'drawer') && type !== 'switch' ? '' : null"
     :press-scale="variant === 'chip' ? '' : null"
   >
     <input
@@ -222,9 +229,10 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       :disabled="disabled"
     />
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
-         Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。 -->
-    <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
-      <KimaIcon v-if="variant === 'rail'" :icon="icon" :size="24" />
+         Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
+         导航形态：drawer 整行挂涟漪（触点即整行），rail/bar 涟漪在图标胶囊上，故控制区涟漪排除 drawer。 -->
+    <span class="kima-choice__control" :ripple="variant !== 'chip' && variant !== 'drawer' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
+      <KimaIcon v-if="nav" :icon="icon" :size="24" />
       <template v-else-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
         <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
@@ -373,15 +381,26 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
-  /* rail 竖排导航目的地（m3e Navigation Rail 同款）：图标胶囊在上、标签在下，竖排一列、整组居中；
-   * 选中垫 secondaryContainer 胶囊、图标换 on-secondary-container、标签加重提亮。 */
-  &--rail {
+  /* rail / bar 导航目的地（m3e Navigation Rail / Navigation Bar 同款）：行内都是图标胶囊（56×32 圆角 16）在上、
+   * 标签（12）在下；rail 竖排一列贴内容宽、bar 横排均分（flex:1）。选中垫 secondaryContainer 胶囊、
+   * 图标换 on-secondary-container、标签加重提亮。 */
+  &--rail,
+  &--bar {
     flex-direction: column;
     gap: 4px;
+  }
+
+  &--rail {
     width: fit-content;
   }
 
-  &--rail &__control {
+  &--bar {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &--rail &__control,
+  &--bar &__control {
     width: 56px;
     height: 32px;
     border-radius: 16px;
@@ -390,20 +409,61 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: background $motion-fast, color $motion-fast;
   }
 
-  &--rail.kima-choice--checked &__control {
+  &--rail.kima-choice--checked &__control,
+  &--bar.kima-choice--checked &__control {
     background: var(--kima-secondary-container);
     color: var(--kima-on-secondary-container);
   }
 
-  &--rail &__label {
+  &--rail &__label,
+  &--bar &__label {
     font-size: 12px;
     font-weight: 400;
     color: var(--kima-on-surface-variant);
     transition: color $motion-fast;
   }
 
-  &--rail.kima-choice--checked &__label {
+  &--rail.kima-choice--checked &__label,
+  &--bar.kima-choice--checked &__label {
     color: var(--kima-on-surface);
+    font-weight: 600;
+  }
+
+  /* drawer 侧边列表（m3e 宽版 rail / Navigation Drawer 同款）：宽面板里一竖行行，每行图标在左、标签在右，
+   * 整行垫胶囊（高 56、圆角 28）；选中整行 secondaryContainer、图标标签换 on-secondary-container、标签加重。 */
+  &--drawer {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 56px;
+    padding-inline: 16px;
+    border-radius: 28px;
+    background: transparent;
+    color: var(--kima-on-surface-variant);
+    transition: background $motion-fast, color $motion-fast;
+  }
+
+  &--drawer.kima-choice--checked {
+    background: var(--kima-secondary-container);
+    color: var(--kima-on-secondary-container);
+  }
+
+  &--drawer &__control {
+    width: 24px;
+    height: 24px;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  &--drawer &__label {
+    font-size: 14px;
+    font-weight: 400;
+    transition: color $motion-fast;
+  }
+
+  &--drawer.kima-choice--checked &__label {
     font-weight: 600;
   }
 
