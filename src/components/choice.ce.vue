@@ -92,7 +92,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   position: relative;
   display: inline-flex;
   align-items: center;
-  /* 勾选框/单选：触点到标签 4（m3e）；开关行标签在左、控件在右，间距 14（m3e）。 */
+  /* 勾选框/单选：触点到标签 4（m3e）；开关行间距 8（main 同款）。 */
   gap: 4px;
   min-height: 40px;
   white-space: nowrap;
@@ -345,6 +345,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: transform var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
+  /* 空框的 scale(1) 由 --empty 规则恒给（同优先级靠后），选中态靠这条翻回 0。 */
   &--checked &__mark--empty {
     transform: translate(-50%, -50%) scale(0);
   }

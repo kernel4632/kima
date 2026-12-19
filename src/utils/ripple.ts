@@ -74,16 +74,15 @@ function attach(el: RippleHost) {
     }
     /* 两属性各管各的：ripple 属性才建涟漪层，press-scale 只负责缩放——
      * 开关轨道挂 press-scale 不挂 ripple，涟漪就只长在球里。 */
-    let layer: HTMLElement | null = null;
-    let circle: HTMLElement | null = null;
+    let ripple: { layer: HTMLElement; circle: HTMLElement } | null = null;
     if (el.hasAttribute("ripple")) {
       el.__kimaRippleLayer?.remove();
-      layer = document.createElement("span");
+      const layer = document.createElement("span");
       layer.className = "kima-ripple";
       layer.setAttribute("aria-hidden", "true");
       surface.append(layer);
       el.__kimaRippleLayer = layer;
-      circle = document.createElement("span");
+      const circle = document.createElement("span");
       circle.className = "kima-ripple__circle";
       circle.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`;
       layer.append(circle);
@@ -91,21 +90,21 @@ function attach(el: RippleHost) {
         [{ opacity: 0.16, transform: "scale(0)" }, { opacity: 0.12, transform: "scale(1)" }],
         { duration: reduced ? 0 : GROW_MS, easing: EASING, fill: "forwards" },
       );
+      ripple = { layer, circle };
     }
     const done = () => {
       endWait = null;
       window.removeEventListener("pointerup", done);
       window.removeEventListener("pointercancel", done);
       el.classList.remove("kima-pressing");
-      if (layer && circle) {
-        const goneLayer = layer;
-        const goneCircle = circle;
-        goneCircle
+      if (ripple) {
+        const { layer, circle } = ripple;
+        circle
           .animate([{ opacity: 0.12 }, { opacity: 0 }], { duration: reduced ? 0 : FADE_MS, easing: EASING, fill: "forwards" })
           .onfinish = () => {
-            goneCircle.remove();
-            goneLayer.remove();
-            if (el.__kimaRippleLayer === goneLayer) delete el.__kimaRippleLayer;
+            circle.remove();
+            layer.remove();
+            if (el.__kimaRippleLayer === layer) delete el.__kimaRippleLayer;
           };
       }
     };
