@@ -13,6 +13,7 @@ export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaChoice } from "./components/choice.ce.vue";
 export { default as KimaIcon } from "./components/icon.ce.vue";
 export { default as KimaInput } from "./components/input.ce.vue";
+export { default as KimaList } from "./components/list.ce.vue";
 export { default as KimaProgress } from "./components/progress.ce.vue";
 export { default as KimaSlider } from "./components/slider.ce.vue";
 
@@ -21,6 +22,7 @@ export const componentNames = [
   "KimaChoice",
   "KimaIcon",
   "KimaInput",
+  "KimaList",
   "KimaProgress",
   "KimaSlider"
 ] as const;
