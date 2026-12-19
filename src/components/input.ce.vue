@@ -94,17 +94,17 @@ const rootStyle = computed(() => (props.multiline
  * 视觉上就是内容从旧高度平滑长到新高度。高度跳变是瞬间的，旧高度由 JS 记录：
  * 起点 = 上次记录的高度；若上次动画还没跑完（容器带内联高度），起点 = 当前过渡中的高度。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
-let prevHeight = 0;
-function resizeGrow() {
+let lastHeight = 0;
+function animateGrow() {
   const el = fieldRef.value;
   const root = rootRef.value;
   if (!el || !root || !props.multiline || !props.grow) return;
-  const from = root.style.height ? root.getBoundingClientRect().height : prevHeight;
+  const from = root.style.height ? root.getBoundingClientRect().height : lastHeight;
   heightAnimation?.stop();
   root.style.height = "";
   root.style.overflow = "";
   const target = el.getBoundingClientRect().height;
-  prevHeight = target;
+  lastHeight = target;
   if (!from || Math.abs(from - target) < 0.5) return;
   root.style.overflow = "clip";
   root.style.height = `${from}px`;
@@ -119,7 +119,7 @@ function resizeGrow() {
 }
 watch(
   () => [model.value, props.multiline, props.grow, props.rows, props.maxHeight],
-  () => nextTick(resizeGrow),
+  () => nextTick(animateGrow),
   { immediate: true },
 );
 onBeforeUnmount(() => heightAnimation?.stop());
@@ -290,7 +290,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   &--multiline {
     align-items: flex-start;
     --kima-input-pad: 12px;
-    --kima-input-run: var(--kima-input-pad);
+    --kima-input-bottom: var(--kima-input-pad);
 
     .kima-input__icon {
       margin-top: var(--kima-input-pad);
@@ -310,7 +310,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
     /* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
     &:has(> .kima-input__end > .kima-input__action:not(:empty)) {
-      --kima-input-run: 40px;
+      --kima-input-bottom: 40px;
 
       .kima-input__end {
         position: absolute;
@@ -326,7 +326,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
       }
 
       .kima-input__field {
-        padding-bottom: var(--kima-input-run);
+        padding-bottom: var(--kima-input-bottom);
       }
     }
   }
@@ -334,7 +334,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   /* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
   &--grow .kima-input__field {
     field-sizing: content;
-    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-run, 12px));
+    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-bottom, 12px));
     max-height: var(--kima-input-max, none);
   }
 
