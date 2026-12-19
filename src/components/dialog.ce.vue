@@ -224,8 +224,12 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 
 .kima-dialog__actions {
   display: flex;
-  justify-content: center;
   gap: 8px;
+
+  /* 拉满：取消、确定均分整行宽度。 */
+  :deep(.kima-button) {
+    flex: 1;
+  }
 }
 
 /* 外层容器淡入淡出（遮罩跟着容器一起）；卡片自己的放大浮现见 @starting-style。 */
