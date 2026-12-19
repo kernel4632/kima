@@ -77,8 +77,9 @@ withDefaults(defineProps<{
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
+    /* 颜色可覆盖：宿主在行上设 --kima-list-icon-bg / --kima-list-icon-color 即可换图标块配色。 */
+    background: var(--kima-list-icon-bg, var(--kima-secondary-container));
+    color: var(--kima-list-icon-color, var(--kima-on-secondary-container));
 
     /* 没图标就不占位，行高纯随内容。 */
     &:empty {
