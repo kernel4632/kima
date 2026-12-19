@@ -17,6 +17,10 @@ const tagC = ref(true);
 const segOne = ref(true);
 const segTwo = ref(false);
 const segThree = ref(false);
+const railHome = ref(true);
+const railStats = ref(false);
+const railSettings = ref(false);
+const railProfile = ref(false);
 </script>
 
 <template>
@@ -55,6 +59,16 @@ const segThree = ref(false);
         <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segOne">配置</KimaChoice>
         <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segTwo">模型</KimaChoice>
         <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segThree">高级设置</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>导航栏 · 竖排目的地</h4>
+      <div class="choice-demo__rail">
+        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:home-01" v-model="railHome">首页</KimaChoice>
+        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:chart" v-model="railStats">统计</KimaChoice>
+        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:settings-01" v-model="railSettings">设置</KimaChoice>
+        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:user" v-model="railProfile">我的</KimaChoice>
       </div>
     </section>
   </div>
@@ -99,6 +113,15 @@ const segThree = ref(false);
  * 容器比内容窄时组件自动横向滑动查看。 */
 .choice-demo__segments {
   display: flex;
+  align-self: flex-start;
+}
+
+/* 导航栏：竖排一列、整组居中（m3e rail 宽 80、项间距 12）。 */
+.choice-demo__rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   align-self: flex-start;
 }
 </style>

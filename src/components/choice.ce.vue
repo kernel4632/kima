@@ -9,6 +9,8 @@
      segmented 等宽分段（tabs 形态）：分段铺成 surface-container-high 药丸壳（首段左药丸、尾段右药丸、中间直角），
      段内边距 4、字 14/500；每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；容器比内容窄时横滑查看
      （滚轮/拖拽）；选中是行内共享胶囊平移滑动，涟漪在胶囊内扩开。
+     rail 竖排导航目的地（m3e Navigation Rail 同款）：图标胶囊（56×32 圆角 16）在上、标签（12）在下，竖排一列；
+     选中垫 secondaryContainer 胶囊、图标换 on-secondary-container、标签加重提亮；目的地图标走 icon 属性。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
@@ -22,13 +24,16 @@ const props = withDefaults(defineProps<{
   type?: "checkbox" | "radio" | "switch";
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
-  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）。 */
-  variant?: "control" | "chip" | "segmented";
+  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）；rail 竖排导航目的地（图标胶囊+标签）。 */
+  variant?: "control" | "chip" | "segmented" | "rail";
+  /** 前置图标（rail 形态的目的地图标）：「图标库:图标名」。 */
+  icon?: string;
   disabled?: boolean;
 }>(), {
   type: "checkbox",
   name: "",
   variant: "control",
+  icon: "",
   disabled: false,
 });
 
@@ -201,6 +206,7 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
         'kima-choice--disabled': disabled,
         'kima-choice--chip': variant === 'chip',
         'kima-choice--segmented': variant === 'segmented',
+        'kima-choice--rail': variant === 'rail',
       },
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
@@ -218,7 +224,8 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。 -->
     <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
-      <template v-if="type === 'switch'">
+      <KimaIcon v-if="variant === 'rail'" :icon="icon" :size="24" />
+      <template v-else-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
         <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
       </template>
@@ -364,6 +371,40 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 未选悬停：胶囊面挂状态层（M3E segmented 悬停同档 8%）。 */
   &--segmented:not(.kima-choice--checked):not(.kima-choice--disabled):hover &__label {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
+  }
+
+  /* rail 竖排导航目的地（m3e Navigation Rail 同款）：图标胶囊在上、标签在下，竖排一列、整组居中；
+   * 选中垫 secondaryContainer 胶囊、图标换 on-secondary-container、标签加重提亮。 */
+  &--rail {
+    flex-direction: column;
+    gap: 4px;
+    width: fit-content;
+  }
+
+  &--rail &__control {
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--kima-on-surface-variant);
+    transition: background $motion-fast, color $motion-fast;
+  }
+
+  &--rail.kima-choice--checked &__control {
+    background: var(--kima-secondary-container);
+    color: var(--kima-on-secondary-container);
+  }
+
+  &--rail &__label {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--kima-on-surface-variant);
+    transition: color $motion-fast;
+  }
+
+  &--rail.kima-choice--checked &__label {
+    color: var(--kima-on-surface);
+    font-weight: 600;
   }
 
   /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发。 */
