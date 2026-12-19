@@ -1,7 +1,7 @@
 <!-- 首页：全部组件按六分类平铺，侧栏锚点导航，顶部三态亮暗切换（跟随系统 / 浅色 / 深色）。
      组件卡、示例和属性表都从组件目录自动生成。 -->
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { catalog, groups } from "./catalog.ts";
 import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
 import KimaButton from "../components/button.ce.vue";
@@ -21,8 +21,6 @@ const themeMeta: Record<ThemeMode, { label: string; symbol: string }> = {
   light: { label: "浅色主题", symbol: "☀" },
   dark: { label: "深色主题", symbol: "☾" },
 };
-
-const sections = computed(() => groups);
 
 const activeSection = ref("");
 const bodyRoot = ref<HTMLElement | null>(null);
@@ -74,7 +72,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
     <div class="kima-lab__layout">
       <nav class="kima-lab__nav" aria-label="组件分类">
         <KimaChoice
-          v-for="section in sections"
+          v-for="section in groups"
           :key="section.id"
           variant="nav"
           direction="vertical"
@@ -91,7 +89,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
           还没有组件。把 .ce.vue 放进 src/components/&lt;分类文件夹&gt;/ 就会出现在这里。
         </p>
 
-        <section v-for="section in sections" :id="`section-${section.id}`" :key="section.id" class="kima-lab__section">
+        <section v-for="section in groups" :id="`section-${section.id}`" :key="section.id" class="kima-lab__section">
           <h2 class="kima-lab__section-title">{{ section.label }} <span>{{ section.en }}</span></h2>
 
           <article v-for="item in section.items" :key="item.slug" class="kima-gallery__demo">

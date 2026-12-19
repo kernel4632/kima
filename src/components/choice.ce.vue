@@ -163,15 +163,8 @@ function updateSegPill(): void {
   const parent = rootRef.value?.parentElement;
   if (!parent || (props.variant !== "segmented" && props.variant !== "nav")) return;
 
-  /* 导航栏：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊；
-   * 轨道里若残留分段时代的胶囊就移除。 */
-  if (props.variant === "nav") {
-    const stale = [...parent.children].find(
-      (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
-    );
-    stale?.remove();
-    return;
-  }
+  /* 导航栏：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊。 */
+  if (props.variant === "nav") return;
 
   let pill = [...parent.children].find(
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
@@ -239,9 +232,6 @@ function onDocumentChange(event: Event) {
   if (target === input) model.value = target.checked;
   else if (props.type === "radio" && props.name && target.type === "radio" && target.name === props.name) model.value = false;
 }
-
-onMounted(() => document.addEventListener("change", onDocumentChange));
-onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
 </script>
 
 <template>

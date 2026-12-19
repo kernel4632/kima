@@ -1,5 +1,6 @@
-<!-- choice 展示位：控制样式三形态一组；芯片两组连排——单选行（互斥）与多选行（各自切换）。
-     连排间距 3（m3e-canvas Segmented 同值），首尾药丸角由组件的 :first-child/:last-child 规则认。 -->
+<!-- choice 展示位：控制样式（勾选/单选/开关）、芯片连排（单选互斥 + 多选各自切换）、
+     分段横排纯文字、导航栏横排/竖排（图标胶囊 + 文字在下）、侧边列表竖排（图标左文字右）。
+     芯片连排间距 3（m3e-canvas 同值），首尾药丸角由组件的 :first-child/:last-child 规则认。 -->
 <script setup lang="ts">
 import { ref } from "vue";
 import KimaChoice from "../components/choice.ce.vue";
