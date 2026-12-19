@@ -77,6 +77,7 @@ const emit = defineEmits<{
   enter: [event: KeyboardEvent];
 }>();
 
+const rootRef = ref<HTMLElement | null>(null);
 const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const value = computed(() => model.value ?? "");
 const filled = computed(() => value.value.length > 0);
@@ -90,31 +91,31 @@ const rootStyle = computed(() => (props.multiline
     }
   : { height: `${props.height}px` }));
 
-/* 自动增高：field-sizing: content 让输入框高度跟内容走（min-height 按行数保底、max-height 限高）。
- * 高度跳变是瞬间的，且 DOM 里的值由原生输入先于 Vue 改变，旧高度只能由 JS 记录：
- * 起点 = 上次记录的高度；若上次动画还没跑完，起点 = 当前过渡中的高度。
- * 动画直接做在输入框自己身上，期间隐藏 overflow 避免闪滚动条。 */
+/* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
+ * 输入框始终全高、内容贴顶不滚动；外层容器用 motion-v 过渡高度并裁剪溢出，
+ * 视觉上就是内容从旧高度平滑长到新高度。高度跳变是瞬间的，旧高度由 JS 记录：
+ * 起点 = 上次记录的高度；若上次动画还没跑完（容器带内联高度），起点 = 当前过渡中的高度。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
 let prevHeight = 0;
 function resizeGrow() {
   const el = fieldRef.value;
-  if (!el || !props.multiline || !props.grow) return;
-  const from = el.getAnimations().length ? el.getBoundingClientRect().height : prevHeight;
+  const root = rootRef.value;
+  if (!el || !root || !props.multiline || !props.grow) return;
+  const from = root.style.height ? root.getBoundingClientRect().height : prevHeight;
   heightAnimation?.stop();
-  el.style.height = "";
-  el.style.overflowY = "";
+  root.style.height = "";
+  root.style.overflow = "";
   const target = el.getBoundingClientRect().height;
   prevHeight = target;
   if (!from || Math.abs(from - target) < 0.5) return;
-  el.style.overflowY = "hidden";
-  // 输入框此刻已是新高度，把旧高度写回作动画起点。
-  el.style.height = `${from}px`;
-  heightAnimation = animate(el, { height: `${target}px` }, {
+  root.style.overflow = "clip";
+  root.style.height = `${from}px`;
+  heightAnimation = animate(root, { height: `${target}px` }, {
     duration: 0.22,
     ease: [0.2, 0, 0, 1],
     onComplete: () => {
-      el.style.height = "";
-      el.style.overflowY = "";
+      root.style.height = "";
+      root.style.overflow = "";
     },
   });
 }
@@ -178,6 +179,7 @@ const fieldBindings = computed(() => ({
 
 <template>
   <div
+    ref="rootRef"
     class="kima-input"
     :class="[
       multiline ? 'kima-input--multiline' : 'kima-input--single',
