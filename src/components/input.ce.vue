@@ -83,10 +83,16 @@ const value = computed(() => model.value ?? "");
 const filled = computed(() => value.value.length > 0);
 const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
 
-const rootStyle = computed(() => (props.multiline ? {} : { height: `${props.height}px` }));
+/* 单行高度直接给；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
+const rootStyle = computed(() => (props.multiline
+  ? {
+      "--kima-input-rows": props.rows,
+      "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
+    }
+  : { height: `${props.height}px` }));
 
-/* 自动增高：内层输入框立即达到目标高度，外层容器用 motion-v 过渡高度并裁剪溢出，
- * 内容始终从顶部开始，不会被输入框滚动带跑。 */
+/* 自动增高：field-sizing: content 让内层输入框高度跟内容走（min-height 按行数保底、
+ * max-height 限高），外层容器用 motion-v 过渡高度并裁剪溢出，内容始终从顶部开始。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
 function resizeGrow() {
   const el = fieldRef.value;
@@ -96,15 +102,7 @@ function resizeGrow() {
   heightAnimation?.stop();
   root.style.height = "";
   root.style.overflow = "";
-  el.style.height = "auto";
-  const style = getComputedStyle(el);
-  const line = parseFloat(style.lineHeight);
-  const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-  const min = Math.round(props.rows * line + padding);
-  const full = el.scrollHeight;
-  const target = Math.max(min, props.maxHeight ? Math.min(full, props.maxHeight) : full);
-  el.style.height = `${target}px`;
-  el.style.overflowY = full > target ? "auto" : "hidden";
+  const target = el.getBoundingClientRect().height;
   if (Math.abs(from - target) < 0.5) return;
   root.style.overflow = "clip";
   root.style.height = `${from}px`;
@@ -182,6 +180,7 @@ const fieldBindings = computed(() => ({
     :class="[
       multiline ? 'kima-input--multiline' : 'kima-input--single',
       {
+        'kima-input--grow': grow,
         'kima-input--disabled': disabled,
         'kima-input--invalid': invalid,
         'kima-input--focus-ring': focusRing,
@@ -241,6 +240,7 @@ const fieldBindings = computed(() => ({
   border-radius: 18px;
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
+  --accent: var(--kima-on-surface-variant);
   transition:
     background-color var(--kima-duration-standard) var(--kima-ease-standard),
     color var(--kima-duration-standard) var(--kima-ease-standard),
@@ -260,8 +260,10 @@ const fieldBindings = computed(() => ({
   outline-offset: 1px;
 }
 
+/* 强调色一个变量管两处：聚焦环外圈和图标颜色，状态切换只改 --accent。 */
 .kima-input--focus-ring:focus-within {
-  outline-color: var(--kima-primary);
+  --accent: var(--kima-primary);
+  outline-color: var(--accent);
 }
 
 .kima-input--invalid {
@@ -269,7 +271,7 @@ const fieldBindings = computed(() => ({
 }
 
 .kima-input--invalid.kima-input--focus-ring:focus-within {
-  outline-color: var(--kima-error);
+  --accent: var(--kima-error);
 }
 
 .kima-input--disabled {
@@ -307,6 +309,14 @@ const fieldBindings = computed(() => ({
 
 .kima-input--multiline .kima-input__field {
   padding: 12px 0;
+  --kima-input-run: 12px;
+}
+
+/* 自动增高：高度跟内容走，min-height 按行数保底（含上下内边距和底部操作留白），max-height 限高。 */
+.kima-input--grow .kima-input__field {
+  field-sizing: content;
+  min-height: calc(var(--kima-input-rows, 3) * 1.55em + 12px + var(--kima-input-run, 12px));
+  max-height: var(--kima-input-max, none);
 }
 
 .kima-input--multiline .kima-input__icon {
@@ -333,17 +343,9 @@ const fieldBindings = computed(() => ({
 .kima-input__icon {
   flex: 0 0 auto;
   display: inline-flex;
-  color: var(--kima-on-surface-variant);
+  color: var(--accent);
   line-height: 1;
   transition: color var(--kima-duration-standard) var(--kima-ease-standard), transform var(--kima-duration-standard) var(--kima-ease-standard);
-}
-
-.kima-input--focus-ring:focus-within .kima-input__icon {
-  color: var(--kima-primary);
-}
-
-.kima-input--invalid.kima-input--focus-ring:focus-within .kima-input__icon {
-  color: var(--kima-error);
 }
 
 .kima-input__leading {
@@ -441,7 +443,8 @@ const fieldBindings = computed(() => ({
 }
 
 .kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__field {
-  padding-bottom: 40px;
+  padding-bottom: var(--kima-input-run);
+  --kima-input-run: 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {
