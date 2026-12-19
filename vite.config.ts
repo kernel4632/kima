@@ -43,6 +43,8 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       rolldownOptions: {
         // React 入口自带 Vue 运行时（与原生元素入口同款），React 宿主无需安装 Vue。
         external: react ? [/^react(?:\/|$)/, /^react-dom(?:\/|$)/] : elements ? [] : [/^vue(?:\/|$)/, /^@iconify\//],
+        // 单文件入口把依赖内部的动态 import（如 reka Popover 的模态实现）也并进来，保持零分块。
+        ...(elements || react ? { output: { inlineDynamicImports: true } } : {}),
         // 元素产物必须单文件、零外部导入；图标由 Iconify 运行时按名字请求。
       },
     } : {
