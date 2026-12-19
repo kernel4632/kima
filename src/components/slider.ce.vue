@@ -237,7 +237,6 @@ function syncThumbsFromModel(model: number | number[]): void {
 /* ============ 测量缓存（官方私有字段） ============
  * cachedSize/cachedThumbSize 是 ref：模板里的 tick 变换依赖它们，尺寸变化即重排。 */
 const root = ref<HTMLElement | null>(null); /* .kima-slider = 官方 :host */
-const base = ref<HTMLElement | null>(null); /* 官方 @query(".base") */
 /* 圆角归一到拇指（thumb 的 handle 是造型件）：测量第一个 thumb，
  * 数据写在根上让两个 thumb 共用同一个值。 */
 const firstThumb = ref<HTMLElement | null>(null);
@@ -359,6 +358,11 @@ function updateTickOverlap(): void {
   });
 }
 
+/* 官方 step=0 回落 1（#valueFromPoint 与 #handlePointerMove 共用）。 */
+function effectiveStep(): number {
+  return props.step === 0 ? 1 : props.step;
+}
+
 /* #valueFromPoint 逐行（含官方 `(1 - thumbRatio || 1)` 的原样优先级）。 */
 function valueFromPoint(e: PointerEvent): number {
   const pos =
@@ -366,7 +370,7 @@ function valueFromPoint(e: PointerEvent): number {
       ? cachedClientEnd - (vertical.value ? e.clientY : e.clientX)
       : e.clientX - cachedClientStart;
 
-  const step = props.step === 0 ? 1 : props.step;
+  const step = effectiveStep();
   const numSteps = Math.floor((props.max - props.min) / step);
 
   const thumbRatio = cachedSize.value ? cachedThumbSize.value / cachedSize.value : 0;
@@ -406,6 +410,16 @@ function thumbStateFromEvent(e: Event): ThumbState | null {
 
 let activeThumb: ThumbState | null = null;
 const changedThumbs = new Set<ThumbState>();
+
+/* #handlePointerDown / #handlePointerMove / #handleKeyDown 三处共用的夹取域：
+ * 上拇指受下拇指限、下拇指（有上拇指时）受上拇指限；官方三段各自重复这段，抽一个出口。
+ * 官方 move/keydown 的下限空值兜底写 0、pointerdown 写 props.min——默认 min=0 同值，统一为 props.min。 */
+function thumbBounds(thumb: ThumbState): { min: number; max: number } {
+  const upper = upperThumb.value;
+  const min = thumb === upper ? Math.max(props.min, lowerThumb.value?.value ?? props.min) : props.min;
+  const max = thumb === lowerThumb.value && upper ? Math.min(props.max, upper.value ?? props.max) : props.max;
+  return { min, max };
+}
 
 /* #handlePointerDown 逐行。 */
 function handlePointerDown(e: PointerEvent): void {
@@ -456,13 +470,7 @@ function handlePointerDown(e: PointerEvent): void {
   }
 
   if (activeThumb) {
-    const min =
-      activeThumb === upperThumb.value ? Math.max(props.min, lowerThumb.value.value ?? props.min) : props.min;
-    const max =
-      activeThumb === lowerThumb.value && upperThumb.value
-        ? Math.min(props.max, upperThumb.value.value ?? props.max)
-        : props.max;
-
+    const { min, max } = thumbBounds(activeThumb);
     changeThumb(activeThumb, Math.min(max, Math.max(min, value)), true);
     activeThumb.active = true; /* addCustomState(thumb, "--active") */
   }
@@ -480,22 +488,14 @@ function handlePointerMove(e: PointerEvent): void {
   }
 
   let value = valueFromPoint(e);
-  let min = props.min;
-  let max = props.max;
-
-  if (activeThumb === upperThumb.value) {
-    min = Math.max(min, lowerThumb.value?.value ?? 0);
-  } else if (upperThumb.value) {
-    max = Math.min(max, upperThumb.value.value ?? props.max);
-  }
+  const { min, max } = thumbBounds(activeThumb);
 
   value = Math.min(max, Math.max(min, value));
   if (value === activeThumb.value) {
     return;
   }
 
-  const effectiveStep = props.step === 0 ? 1 : props.step;
-  let animate = effectiveStep !== 1;
+  let animate = effectiveStep() !== 1;
 
   if (animate) {
     for (const coalescedEvent of e.getCoalescedEvents()) {
@@ -540,14 +540,7 @@ function handleKeyDown(e: KeyboardEvent): void {
 
   if (!activeThumb) return;
 
-  let min = props.min;
-  let max = props.max;
-
-  if (activeThumb === upperThumb.value) {
-    min = Math.max(min, lowerThumb.value?.value ?? 0);
-  } else if (upperThumb.value) {
-    max = Math.min(max, upperThumb.value.value ?? props.max);
-  }
+  const { min, max } = thumbBounds(activeThumb);
 
   const value = activeThumb.value ?? min;
 
@@ -795,7 +788,6 @@ updateThumbs();
   >
     <!-- 官方 render() 同构：base > track 三段 + ticks + thumb。 -->
     <div
-      ref="base"
       class="base"
       :class="{ range: isRange }"
       :style="baseStyle"
@@ -863,6 +855,7 @@ updateThumbs();
 </template>
 
 <style scoped lang="scss">
+@use "sass:map";
 @use "../styles/mixins" as *;
 
 /* ============ M3E SliderElement.ts / SliderThumbElement.ts / FocusRingElement.ts 逐行照抄 ============
@@ -891,78 +884,61 @@ updateThumbs();
   cursor: pointer;
 }
 
-/* ---- 尺寸档（197-200 / 231-233 / 262-264 / 290-292）---- */
-.kima-slider:is(.kima-slider--extra-small, .kima-slider--small) {
-  height: var(--kima-slider-small-height, 44px);
-}
-.kima-slider--medium {
-  height: var(--kima-slider-medium-height, 52px);
-}
-.kima-slider--large {
-  height: var(--kima-slider-large-height, 68px);
-}
-.kima-slider--extra-large {
-  height: var(--kima-slider-extra-large-height, 108px);
+/* ---- 尺寸档（197-200 / 231-233 / 262-264 / 290-292）----
+ * 官方五档的编译值排成映射循环生成，不逐档手抄：
+ * root = 根高、track = 轨道高、corner = 轨道圆角（ShapeToken.corner.*Start/End 展开值）。 */
+$slider-metrics: (
+  "extra-small": (root: 44px, track: 16px, corner: 8px),
+  "small": (root: 44px, track: 24px, corner: 8px),
+  "medium": (root: 52px, track: 40px, corner: 12px),
+  "large": (root: 68px, track: 56px, corner: 16px),
+  "extra-large": (root: 108px, track: 96px, corner: 28px),
+);
+/* 形状 token 组：extra-small 与 small 官方共用 small 组 token。 */
+$slider-shape-groups: (
+  "small": ("extra-small", "small"),
+  "medium": ("medium",),
+  "large": ("large",),
+  "extra-large": ("extra-large",),
+);
+
+/* :is() 选择器列表：把尺寸列表拼成 .kima-slider--a, .kima-slider--b。 */
+@function kima-slider-is-selector($sizes) {
+  $sel: "";
+  @each $size in $sizes {
+    $sel: $sel + if($sel == "", "", ", ") + ".kima-slider--#{$size}";
+  }
+  @return $sel;
 }
 
-/* ---- 轨道圆角（ltr，201-224 / 234-247 / 265-275 / 293-306）----
- * 官方 ShapeToken.corner.*Start/End 的展开编译值：small 8 / medium 12 / large 16 / extra-large 28。 */
-.kima-slider:not(.kima-slider--rtl):is(.kima-slider--extra-small, .kima-slider--small) > .base {
-  --_slider-active-track-shape: var(--kima-slider-small-active-track-shape, 8px 0 0 8px);
-  --_slider-inactive-track-start-shape: var(--kima-slider-small-inactive-active-track-start-shape, 8px 0 0 8px);
-  --_slider-inactive-track-end-shape: var(--kima-slider-small-inactive-track-end-shape, 0 8px 8px 0);
-}
-.kima-slider.kima-slider--rtl:is(.kima-slider--extra-small, .kima-slider--small) > .base {
-  --_slider-active-track-shape: var(--kima-slider-small-active-track-shape, 0 8px 8px 0);
-  --_slider-inactive-track-start-shape: var(--kima-slider-small-inactive-active-track-start-shape, 0 8px 8px 0);
-  --_slider-inactive-track-end-shape: var(--kima-slider-small-inactive-track-end-shape, 8px 0 0 8px);
-}
-.kima-slider:not(.kima-slider--rtl).kima-slider--medium > .base {
-  --_slider-active-track-shape: var(--kima-slider-medium-active-track-shape, 12px 0 0 12px);
-  --_slider-inactive-track-start-shape: var(--kima-slider-medium-inactive-active-track-start-shape, 12px 0 0 12px);
-  --_slider-inactive-track-end-shape: var(--kima-slider-medium-inactive-track-end-shape, 0 12px 12px 0);
-}
-.kima-slider.kima-slider--rtl.kima-slider--medium > .base {
-  --_slider-active-track-shape: var(--kima-slider-medium-active-track-shape, 0 12px 12px 0);
-  --_slider-inactive-track-start-shape: var(--kima-slider-medium-inactive-active-track-start-shape, 0 12px 12px 0);
-  --_slider-inactive-track-end-shape: var(--kima-slider-medium-inactive-track-end-shape, 12px 0 0 12px);
-}
-.kima-slider:not(.kima-slider--rtl).kima-slider--large > .base {
-  --_slider-active-track-shape: var(--kima-slider-large-active-track-shape, 16px 0 0 16px);
-  --_slider-inactive-track-start-shape: var(--kima-slider-large-inactive-active-track-start-shape, 16px 0 0 16px);
-  --_slider-inactive-track-end-shape: var(--kima-slider-large-inactive-track-end-shape, 0 16px 16px 0);
-}
-.kima-slider.kima-slider--rtl.kima-slider--large > .base {
-  --_slider-active-track-shape: var(--kima-slider-large-active-track-shape, 0 16px 16px 0);
-  --_slider-inactive-track-start-shape: var(--kima-slider-large-inactive-active-track-start-shape, 0 16px 16px 0);
-  --_slider-inactive-track-end-shape: var(--kima-slider-large-inactive-track-end-shape, 16px 0 0 16px);
-}
-.kima-slider:not(.kima-slider--rtl).kima-slider--extra-large > .base {
-  --_slider-active-track-shape: var(--kima-slider-extra-large-active-track-shape, 28px 0 0 28px);
-  --_slider-inactive-track-start-shape: var(--kima-slider-extra-large-inactive-active-track-start-shape, 28px 0 0 28px);
-  --_slider-inactive-track-end-shape: var(--kima-slider-extra-large-inactive-track-end-shape, 0 28px 28px 0);
-}
-.kima-slider.kima-slider--rtl.kima-slider--extra-large > .base {
-  --_slider-active-track-shape: var(--kima-slider-extra-large-active-track-shape, 0 28px 28px 0);
-  --_slider-inactive-track-start-shape: var(--kima-slider-extra-large-inactive-active-track-start-shape, 0 28px 28px 0);
-  --_slider-inactive-track-end-shape: var(--kima-slider-extra-large-inactive-track-end-shape, 28px 0 0 28px);
+@each $token, $sizes in $slider-shape-groups {
+  $first: nth($sizes, 1);
+  $corner: map.get($slider-metrics, $first, "corner");
+  $root: map.get($slider-metrics, $first, "root");
+  $is: kima-slider-is-selector($sizes);
+
+  .kima-slider:is(#{$is}) {
+    height: var(--kima-slider-#{$token}-height, $root);
+  }
+  /* ---- 轨道圆角 ltr（201-224 / 234-247 / 265-275 / 293-306）---- */
+  .kima-slider:not(.kima-slider--rtl):is(#{$is}) > .base {
+    --_slider-active-track-shape: var(--kima-slider-#{$token}-active-track-shape, #{$corner} 0 0 #{$corner});
+    --_slider-inactive-track-start-shape: var(--kima-slider-#{$token}-inactive-active-track-start-shape, #{$corner} 0 0 #{$corner});
+    --_slider-inactive-track-end-shape: var(--kima-slider-#{$token}-inactive-track-end-shape, 0 #{$corner} #{$corner} 0);
+  }
+  /* ---- 轨道圆角 rtl（镜像）---- */
+  .kima-slider.kima-slider--rtl:is(#{$is}) > .base {
+    --_slider-active-track-shape: var(--kima-slider-#{$token}-active-track-shape, 0 #{$corner} #{$corner} 0);
+    --_slider-inactive-track-start-shape: var(--kima-slider-#{$token}-inactive-active-track-start-shape, 0 #{$corner} #{$corner} 0);
+    --_slider-inactive-track-end-shape: var(--kima-slider-#{$token}-inactive-track-end-shape, #{$corner} 0 0 #{$corner});
+  }
 }
 
 /* ---- 轨道高（225-230 / 259-261 / 287-289 / 321-323）---- */
-.kima-slider--extra-small .track {
-  height: calc(var(--kima-slider-extra-small-track-height, 16px));
-}
-.kima-slider--small .track {
-  height: calc(var(--kima-slider-small-track-height, 24px));
-}
-.kima-slider--medium .track {
-  height: var(--kima-slider-medium-track-height, 40px);
-}
-.kima-slider--large .track {
-  height: var(--kima-slider-large-track-height, 56px);
-}
-.kima-slider--extra-large .track {
-  height: var(--kima-slider-extra-large-track-height, 96px);
+@each $size, $metrics in $slider-metrics {
+  .kima-slider--#{$size} .track {
+    height: var(--kima-slider-#{$size}-track-height, map.get($metrics, "track"));
+  }
 }
 
 /* ---- 动画态（324-329）：spring.fastEffects。 ---- */
@@ -1139,112 +1115,37 @@ updateThumbs();
   height: auto;
   flex-direction: column;
 }
-.kima-slider.kima-slider--vertical:is(.kima-slider--extra-small, .kima-slider--small) {
-  height: auto;
-  width: var(--kima-slider-small-height, 44px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--extra-small .track {
-  height: auto;
-  width: calc(var(--kima-slider-extra-small-track-height, 16px));
-}
-.kima-slider.kima-slider--vertical.kima-slider--small .track {
-  height: auto;
-  width: calc(var(--kima-slider-small-track-height, 24px));
-}
-.kima-slider.kima-slider--vertical.kima-slider--medium {
-  height: auto;
-  width: var(--kima-slider-medium-height, 52px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--medium .track {
-  height: auto;
-  width: var(--kima-slider-medium-track-height, 40px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--large {
-  height: auto;
-  width: var(--kima-slider-large-height, 68px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--large .track {
-  height: auto;
-  width: var(--kima-slider-large-track-height, 56px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--extra-large {
-  height: auto;
-  width: var(--kima-slider-extra-large-height, 108px);
-}
-.kima-slider.kima-slider--vertical.kima-slider--extra-large .track {
-  height: auto;
-  width: var(--kima-slider-extra-large-track-height, 96px);
+/* 垂直各档：宽 = 根高 token、轨道宽 = 轨道高 token（extra-small 共用 small 组 token）。 */
+@each $size, $metrics in $slider-metrics {
+  $token: if($size == "extra-small", "small", $size);
+
+  .kima-slider.kima-slider--vertical.kima-slider--#{$size} {
+    height: auto;
+    width: var(--kima-slider-#{$token}-height, map.get($metrics, "root"));
+  }
+  .kima-slider.kima-slider--vertical.kima-slider--#{$size} .track {
+    height: auto;
+    width: var(--kima-slider-#{$size}-track-height, map.get($metrics, "track"));
+  }
 }
 /* 垂直圆角 = 对称角值组合（官方 0 0 small small 等）。 */
-.kima-slider.kima-slider--vertical.kima-slider--extra-small > .base {
-  --_slider-active-track-shape: var(
-    --kima-slider-extra-small-active-track-shape,
-    0 0 var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px)
-  );
-  --_slider-inactive-track-start-shape: var(
-    --kima-slider-extra-small-inactive-active-track-start-shape,
-    0 0 var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px)
-  );
-  --_slider-inactive-track-end-shape: var(
-    --kima-slider-extra-small-inactive-track-end-shape,
-    var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px) 0 0
-  );
-}
-.kima-slider.kima-slider--vertical.kima-slider--small > .base {
-  --_slider-active-track-shape: var(
-    --kima-slider-small-active-track-shape,
-    0 0 var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px)
-  );
-  --_slider-inactive-track-start-shape: var(
-    --kima-slider-small-inactive-active-track-start-shape,
-    0 0 var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px)
-  );
-  --_slider-inactive-track-end-shape: var(
-    --kima-slider-small-inactive-track-end-shape,
-    var(--kima-slider-corner-small, 8px) var(--kima-slider-corner-small, 8px) 0 0
-  );
-}
-.kima-slider.kima-slider--vertical.kima-slider--medium > .base {
-  --_slider-active-track-shape: var(
-    --kima-slider-medium-active-track-shape,
-    0 0 var(--kima-slider-corner-medium, 12px) var(--kima-slider-corner-medium, 12px)
-  );
-  --_slider-inactive-track-start-shape: var(
-    --kima-slider-medium-inactive-active-track-start-shape,
-    0 0 var(--kima-slider-corner-medium, 12px) var(--kima-slider-corner-medium, 12px)
-  );
-  --_slider-inactive-track-end-shape: var(
-    --kima-slider-medium-inactive-track-end-shape,
-    var(--kima-slider-corner-medium, 12px) var(--kima-slider-corner-medium, 12px) 0 0
-  );
-}
-.kima-slider.kima-slider--vertical.kima-slider--large > .base {
-  --_slider-active-track-shape: var(
-    --kima-slider-large-active-track-shape,
-    0 0 var(--kima-slider-corner-large, 16px) var(--kima-slider-corner-large, 16px)
-  );
-  --_slider-inactive-track-start-shape: var(
-    --kima-slider-large-inactive-active-track-start-shape,
-    0 0 var(--kima-slider-corner-large, 16px) var(--kima-slider-corner-large, 16px)
-  );
-  --_slider-inactive-track-end-shape: var(
-    --kima-slider-large-inactive-track-end-shape,
-    var(--kima-slider-corner-large, 16px) var(--kima-slider-corner-large, 16px) 0 0
-  );
-}
-.kima-slider.kima-slider--vertical.kima-slider--extra-large > .base {
-  --_slider-active-track-shape: var(
-    --kima-slider-extra-large-active-track-shape,
-    0 0 var(--kima-slider-corner-extra-large, 28px) var(--kima-slider-corner-extra-large, 28px)
-  );
-  --_slider-inactive-track-start-shape: var(
-    --kima-slider-extra-large-inactive-active-track-start-shape,
-    0 0 var(--kima-slider-corner-extra-large, 28px) var(--kima-slider-corner-extra-large, 28px)
-  );
-  --_slider-inactive-track-end-shape: var(
-    --kima-slider-extra-large-inactive-track-end-shape,
-    var(--kima-slider-corner-extra-large, 28px) var(--kima-slider-corner-extra-large, 28px) 0 0
-  );
+@each $size, $metrics in $slider-metrics {
+  $corner: map.get($metrics, "corner");
+
+  .kima-slider.kima-slider--vertical.kima-slider--#{$size} > .base {
+    --_slider-active-track-shape: var(
+      --kima-slider-#{$size}-active-track-shape,
+      0 0 #{$corner} #{$corner}
+    );
+    --_slider-inactive-track-start-shape: var(
+      --kima-slider-#{$size}-inactive-active-track-start-shape,
+      0 0 #{$corner} #{$corner}
+    );
+    --_slider-inactive-track-end-shape: var(
+      --kima-slider-#{$size}-inactive-track-end-shape,
+      #{$corner} #{$corner} 0 0
+    );
+  }
 }
 .kima-slider.kima-slider--vertical .track-inactive,
 .kima-slider.kima-slider--vertical .track-active {
@@ -1338,14 +1239,15 @@ updateThumbs();
 }
 
 /* ---- FocusRingElement.ts（焦点环原语，官方逐行）----
- * 原语规则在前、thumb 定位在后：源序保持官方“thumb 定位覆盖原语默认 inset”的层叠结果。 */
+ * 定位直接取外扩厚度一圈（官方 thumb 119-124）：原语默认 inset 0 不保留，
+ * 垂直方向的覆盖在文件尾部的 --vertical 块（源序在后）。 */
 .kima-slider-thumb .focus-ring {
   display: block;
   position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
+  bottom: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
+  left: var(--kima-slider-focus-ring-thickness, 3px);
+  right: var(--kima-slider-focus-ring-thickness, 3px);
   pointer-events: none;
   border-radius: inherit;
   corner-shape: inherit;
@@ -1409,14 +1311,6 @@ updateThumbs();
   .kima-slider-thumb .focus-ring .outline {
     outline-color: Highlight;
   }
-}
-
-/* thumb .focus-ring 定位（119-124）：外扩厚度一圈（覆盖原语的 0 inset）。 */
-.kima-slider-thumb .focus-ring {
-  top: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  bottom: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  left: var(--kima-slider-focus-ring-thickness, 3px);
-  right: var(--kima-slider-focus-ring-thickness, 3px);
 }
 
 /* .label（125-151）：inverse 底气泡，label.medium 排版。 */
