@@ -68,7 +68,7 @@ const emit = defineEmits<{ clear: [] }>();
 </KimaInput>
 ```
 
-## 涟漪
+## 表面反馈
 
 任何元素带上 `ripple` 属性就自带涟漪：按下时从触点扩开一圈光，颜色取表面文字色，松开淡出；
 `kima-*` 组件的层会注入组件渲染根里，裁出组件本身的圆角。按钮默认自带涟漪。
@@ -77,6 +77,9 @@ const emit = defineEmits<{ clear: [] }>();
 <kima-button ripple>添加</kima-button>
 <kima-input ripple placeholder="搜索"></kima-input>
 ```
+
+另一个属性 `press-scale`：按下缩到 0.97（m3e-canvas 的定义值），松开带一点过冲弹回正常大小；
+两个属性可以叠着用。
 
 ## 目录结构
 

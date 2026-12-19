@@ -1,8 +1,11 @@
-/* 全局涟漪属性：任何元素带上 ripple 属性就注入一层涟漪，按下时从触点扩开一圈光，
- * 颜色取表面文字色（currentColor），松开淡出。参数与 m3e-canvas 一致：
- * 扩散 0.42s、透明度 0.16 → 0.12、松开淡出 0.3s、圆直径按触点到最远角的距离算。
- * kima-* 宿主外面包着渲染根（按钮本体等），层注入渲染根里，圆角才 inherit 得对；
- * 普通元素注入它自己，[ripple] 规则负责给它定位。 */
+/* 全局表面反馈属性，任何元素带上就有：
+ * - ripple：按下时从触点扩开一圈光，颜色取表面文字色（currentColor），松开淡出；
+ * - press-scale：按下缩到 0.97（m3e-canvas 的定义值），松开带一点过冲弹回。
+ * 涟漪参数与 m3e-canvas 一致：扩散 0.42s、透明度 0.16 → 0.12、松开淡出 0.3s、
+ * 圆直径按触点到最远角的距离算。缩放的丝滑用 CSS 过渡做：按下短促（0.12s），
+ * 松开用带回弹的缓动（0.25s），三端通用，不绑 Vue。
+ * kima-* 宿主外面包着渲染根（按钮本体等）：涟漪层注入渲染根里圆角才 inherit 得对；
+ * 缩放作用在宿主上（宿主设成 inline-block 才有盒子可缩放）。 */
 
 const STYLE_ID = "kima-ripple-style";
 const EASING = "cubic-bezier(0.2, 0, 0, 1)";
@@ -19,6 +22,12 @@ function ensureStyle() {
     "[ripple] { position: relative; }",
     ".kima-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }",
     ".kima-ripple__circle { position: absolute; border-radius: 50%; background: currentColor; }",
+    /* 按下缩到 0.97；松开用带回弹的缓动弹回正常大小。 */
+    "[press-scale] { transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }",
+    "[press-scale].kima-pressing { transform: scale(0.97); transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1); }",
+    "@media (prefers-reduced-motion: reduce) {",
+    "  [press-scale], [press-scale].kima-pressing { transition: none; }",
+    "}",
   ].join("\n");
   document.head.append(style);
 }
@@ -31,6 +40,10 @@ function rippleSize(w: number, h: number, x: number, y: number) {
 function attach(el: RippleHost) {
   if (el.__kimaRippleListener || !el.isConnected) return;
   el.__kimaRippleListener = true;
+  /* 宿主默认是 inline，inline 盒子没有变换可言：要缩放就给一个盒子。 */
+  if (el.tagName.startsWith("KIMA-") && el.hasAttribute("press-scale")) {
+    el.style.display = "inline-block";
+  }
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let endWait: (() => void) | null = null;
@@ -48,6 +61,7 @@ function attach(el: RippleHost) {
     const y = event.clientY - rect.top;
     const d = rippleSize(rect.width, rect.height, x, y);
     endWait?.();
+    if (el.hasAttribute("press-scale")) el.classList.add("kima-pressing");
     el.__kimaRippleLayer?.remove();
     const layer = document.createElement("span");
     layer.className = "kima-ripple";
@@ -66,6 +80,7 @@ function attach(el: RippleHost) {
       endWait = null;
       window.removeEventListener("pointerup", done);
       window.removeEventListener("pointercancel", done);
+      el.classList.remove("kima-pressing");
       circle
         .animate([{ opacity: 0.12 }, { opacity: 0 }], { duration: reduced ? 0 : FADE_MS, easing: EASING, fill: "forwards" })
         .onfinish = () => {
@@ -85,14 +100,16 @@ function detach(el: RippleHost) {
   delete el.__kimaRippleLayer;
 }
 
+const FEEDBACK_ATTRS = "[ripple], [press-scale]";
+
 function sync(root: ParentNode) {
   if (root instanceof HTMLElement) {
     const host = root as RippleHost;
-    if (host.hasAttribute("ripple")) attach(host);
+    if (host.hasAttribute("ripple") || host.hasAttribute("press-scale")) attach(host);
     else if (host.__kimaRippleLayer) detach(host);
   }
   if (root.querySelectorAll) {
-    root.querySelectorAll<HTMLElement>("[ripple]").forEach((el) => attach(el));
+    root.querySelectorAll<HTMLElement>(FEEDBACK_ATTRS).forEach((el) => attach(el));
   }
 }
 
@@ -109,7 +126,7 @@ export function startRippleAttr() {
       if (record.type === "attributes") sync(record.target as HTMLElement);
       record.addedNodes.forEach((node) => node instanceof HTMLElement && sync(node));
     }
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["ripple"] });
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["ripple", "press-scale"] });
 }
 
 startRippleAttr();
