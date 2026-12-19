@@ -1,7 +1,7 @@
 <!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项（M3E ListItem 几何）。
      几何取 main/M3E 官方：单行 56 / 两行 72、左右 padding 8、列间距 8、leading 列最小 48；
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
-     每行自己就是一块圆角 16 的色块卡片：底色 surface-container、四角圆角，行与行之间靠间距分开；
+     每行自己就是一块圆角 16 的色块卡片：底色 surface-container-high、四角圆角，行与行之间靠间距分开；
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
@@ -56,7 +56,7 @@ withDefaults(defineProps<{
   min-height: 56px;
   padding: 4px 8px;
   border-radius: 16px;
-  background: var(--kima-surface-container);
+  background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
   cursor: pointer;
   user-select: none;
