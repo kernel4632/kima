@@ -171,7 +171,7 @@ defineExpose({ focus, blur });
   >
     <span class="kima-input__icon" aria-hidden="true">
       <slot name="icon">
-        <KimaIcon v-if="icon" :icon="icon" :size="24" />
+        <KimaIcon v-if="icon" :icon="icon" :size="20" />
       </slot>
     </span>
     <span class="kima-input__leading">
@@ -373,7 +373,7 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--single .kima-input__icon {
-  margin-right: 8px;
+  margin-right: 4px;
 }
 
 .kima-input__leading {
