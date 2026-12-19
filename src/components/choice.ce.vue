@@ -271,12 +271,13 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     font-weight: 500;
   }
 
-  &--segmented:first-child {
+  /* 首尾药丸角按标签类型认：行里共享胶囊是 div，用 :first/:last-child 会被它抢走尾角。 */
+  &--segmented:first-of-type {
     border-start-start-radius: 999px;
     border-end-start-radius: 999px;
   }
 
-  &--segmented:last-child {
+  &--segmented:last-of-type {
     border-start-end-radius: 999px;
     border-end-end-radius: 999px;
   }
