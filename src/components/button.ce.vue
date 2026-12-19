@@ -6,8 +6,8 @@
   "色调": { "variant": "tonal", "slots": { "default": "次要操作" } },
   "描边": { "variant": "outlined", "slots": { "default": "描边按钮" } },
   "文字": { "variant": "text", "slots": { "default": "文字按钮" } },
-  "带图标": { "icon": "material-symbols:send", "slots": { "default": "发送" } },
-  "纯图标": { "icon": "material-symbols:favorite" },
+  "带图标": { "icon": "hugeicons:add-01", "slots": { "default": "添加" } },
+  "纯图标": { "icon": "hugeicons:favourite" },
   "加载中": { "loading": true, "slots": { "default": "加载中" } },
   "禁用": { "disabled": true, "slots": { "default": "禁用" } }
 }
@@ -20,9 +20,10 @@ withDefaults(defineProps<{
   variant?: "filled" | "tonal" | "outlined" | "text";
   /** 原生类型：button 普通、submit 提交、reset 重置。 */
   type?: "button" | "submit" | "reset";
-  /** 前置图标名：「图标库:图标名」。Material Symbols 每个图标默认风格不同：
-   *  填充变体配默认填充的图标（如 material-symbols:send），其余变体配默认描边的（如 material-symbols:search）。 */
+  /** 前置图标名：「图标库:图标名」，默认用 hugeicons 的描边图标。 */
   icon?: string;
+  /** 按钮高度（像素），M3 Expressive 的中档为 56。 */
+  height?: number;
   /** 加载中：显示转圈并禁用点击。 */
   loading?: boolean;
   disabled?: boolean;
@@ -30,6 +31,7 @@ withDefaults(defineProps<{
   variant: "filled",
   type: "button",
   icon: "",
+  height: 56,
   loading: false,
   disabled: false,
 });
@@ -42,11 +44,12 @@ withDefaults(defineProps<{
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
+    :style="{ '--kima-button-h': `${height}px` }"
   >
     <span class="kima-button__icon">
       <slot name="icon">
         <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
-        <KimaIcon v-else-if="icon" :icon="icon" :size="20" />
+        <KimaIcon v-else-if="icon" :icon="icon" :size="24" />
       </slot>
     </span>
     <span class="kima-button__label"><slot /></span>
@@ -66,13 +69,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  height: 40px;
-  /* 高 40 落在 M3 Expressive 的 s 档：左右 16、图标文字间距 8、图标 20、字 14。 */
-  padding: 0 16px;
+  height: var(--kima-button-h, 56px);
+  /* 高 56 落在 M3 Expressive 的中档：左右 24、图标文字间距 8、图标 24、字 16。 */
+  padding: 0 24px;
   border: none;
   border-radius: 999px;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: 0.1px;
   line-height: 1;
@@ -127,9 +130,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     color: var(--kima-primary);
   }
 
-  /* 纯图标（没有标签文字）：正方形 40。 */
+  /* 纯图标（没有标签文字）：正方形，边长跟高度走。 */
   &:has(> .kima-button__label:empty) {
-    width: 40px;
+    width: var(--kima-button-h, 56px);
     padding: 0;
   }
 
@@ -146,8 +149,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
   &__spinner {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     box-sizing: border-box;
     border: 2px solid currentColor;
     border-top-color: transparent;
