@@ -10,9 +10,9 @@
      选中是行内共享胶囊平移到选中段（涟漪在胶囊内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
      vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
-     menu 行列条目（m3e Menu / Navigation Bar / Rail 同行为）：自带 surfaceContainer 底色，条目铺成连续表面条
+     nav 导航栏（m3e Navigation Bar / Rail 同款，横竖通用）：自带 surfaceContainer 底色，条目铺成连续表面条
      （竖排拼竖条、横排拼横条，首尾圆角）；图标在胶囊里（56×32 圆角 16）、文字在图标下，选中图标垫 secondaryContainer
-     胶囊、文字加重；横排是菜单栏均分、竖排是轨道/菜单；塞进锚定弹层就是下拉菜单，单选即 menuitemradio。
+     胶囊、文字加重；横排是导航栏均分、竖排是轨道；塞进 menu 弹层就是下拉菜单，单选即 menuitemradio。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
@@ -27,11 +27,11 @@ const props = withDefaults(defineProps<{
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
   /** 样式：control 控件+文字左右排；chip 整行色块芯片；tabs 标签栏/分段控制/侧边列表（标签=胶囊面，横竖通用）；
-   *  menu 行列条目（图标在胶囊里、文字在图标下，横竖通用，塞进弹层即下拉菜单）。 */
-  variant?: "control" | "chip" | "tabs" | "menu";
-  /** tabs / menu 的排列方向：horizontal 横排（标签栏、菜单栏）、vertical 竖排（侧边列表、菜单轨道）。 */
+   *  nav 导航栏（图标在胶囊里、文字在图标下，横竖通用，塞进 menu 弹层即下拉菜单）。 */
+  variant?: "control" | "chip" | "tabs" | "nav";
+  /** tabs / nav 的排列方向：horizontal 横排（标签栏、导航栏）、vertical 竖排（侧边列表、导航轨道）。 */
   direction?: "horizontal" | "vertical";
-  /** 前置图标（tabs 加在标签里、menu 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
+  /** 前置图标（tabs 加在标签里、nav 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
   icon?: string;
   disabled?: boolean;
 }>(), {
@@ -56,13 +56,13 @@ let segObserver: MutationObserver | null = null;
 function segSiblings(parent: HTMLElement): HTMLElement[] {
   return [...parent.children].filter(
     (child): child is HTMLElement => child instanceof HTMLElement &&
-      (child.classList.contains("kima-choice--tabs") || child.classList.contains("kima-choice--menu")),
+      (child.classList.contains("kima-choice--tabs") || child.classList.contains("kima-choice--nav")),
   );
 }
 
 function layoutTabs(): void {
   const parent = rootRef.value?.parentElement;
-  if (!parent || (props.variant !== "tabs" && props.variant !== "menu")) return;
+  if (!parent || (props.variant !== "tabs" && props.variant !== "nav")) return;
   const segs = segSiblings(parent);
   if (segs.length === 0) return;
 
@@ -93,7 +93,7 @@ function layoutTabs(): void {
       }
     }
   }
-  /* menu 不设壳、不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道容器排；只需摆胶囊。 */
+  /* nav 不设壳、不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道容器排；只需摆胶囊。 */
   updateSegPill();
 }
 
@@ -161,10 +161,10 @@ const SEG_PILL = "kima-choice__seg-pill";
 
 function updateSegPill(): void {
   const parent = rootRef.value?.parentElement;
-  if (!parent || (props.variant !== "tabs" && props.variant !== "menu")) return;
+  if (!parent || (props.variant !== "tabs" && props.variant !== "nav")) return;
 
-  /* menu：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊。 */
-  if (props.variant === "menu") return;
+  /* nav：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊。 */
+  if (props.variant === "nav") return;
 
   let pill = [...parent.children].find(
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
@@ -205,14 +205,14 @@ function updateSegPill(): void {
 }
 
 watch(model, () => {
-  if (props.variant === "tabs" || props.variant === "menu") updateSegPill();
+  if (props.variant === "tabs" || props.variant === "nav") updateSegPill();
 }, { flush: "post" });
 
 onMounted(() => {
   document.addEventListener("change", onDocumentChange);
   layoutTabs();
   const parent = rootRef.value?.parentElement;
-  if (parent && (props.variant === "tabs" || props.variant === "menu")) {
+  if (parent && (props.variant === "tabs" || props.variant === "nav")) {
     segObserver = new MutationObserver(layoutTabs);
     segObserver.observe(parent, { childList: true });
   }
@@ -246,8 +246,8 @@ function onDocumentChange(event: Event) {
         'kima-choice--chip': variant === 'chip',
         'kima-choice--tabs': variant === 'tabs',
         'kima-choice--tabs-vertical': variant === 'tabs' && direction === 'vertical',
-        'kima-choice--menu': variant === 'menu',
-        'kima-choice--menu-vertical': variant === 'menu' && direction === 'vertical',
+        'kima-choice--nav': variant === 'nav',
+        'kima-choice--nav-vertical': variant === 'nav' && direction === 'vertical',
       },
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
@@ -264,10 +264,10 @@ function onDocumentChange(event: Event) {
     />
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
-         tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。menu：控制区 = 图标胶囊（画条目图标）、
+         tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。nav：控制区 = 图标胶囊（画条目图标）、
          文字在标签（图标下）、底色交给滑动胶囊，故控制区不挂涟漪。 -->
-    <span class="kima-choice__control" :ripple="variant !== 'chip' && variant !== 'menu' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
-      <KimaIcon v-if="variant === 'menu'" :icon="icon" :size="24" />
+    <span class="kima-choice__control" :ripple="variant !== 'chip' && variant !== 'nav' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
+      <KimaIcon v-if="variant === 'nav'" :icon="icon" :size="24" />
       <template v-else-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
         <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
@@ -422,7 +422,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
-  /* 竖排（direction=vertical，侧边列表/菜单轨道）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
+  /* 竖排（direction=vertical，侧边列表/导航轨道）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
    * 轨道叠成一竖条（圆角 24），滑动胶囊竖着滑到选中行。 */
   &--tabs-vertical {
     float: none;
@@ -451,10 +451,10 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-start-end-radius: 4px;
   }
 
-  /* menu（m3e Menu / Navigation Rail / Navigation Bar 同行为）：自带 surfaceContainer 底色——条目
+  /* nav 导航栏（m3e Navigation Rail / Navigation Bar 同款）：自带 surfaceContainer 底色——条目
    * 铺成连续的表面条（竖排拼竖条 rail、横排拼横条 bar，首尾圆角），m3e navRail/navBar 同款底色；
    * 选中目的地的图标胶囊垫 secondaryContainer（每项自己的，盖在表面条上）、文字加重提亮。 */
-  &--menu {
+  &--nav {
     z-index: 1;
     flex-direction: column;
     align-items: center;
@@ -467,18 +467,18 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
-  &--menu-vertical {
+  &--nav-vertical {
     width: 100%;
   }
 
-  &--menu-vertical:first-of-type {
+  &--nav-vertical:first-of-type {
     border-start-start-radius: 24px;
     border-start-end-radius: 24px;
     border-end-start-radius: 4px;
     border-end-end-radius: 4px;
   }
 
-  &--menu-vertical:last-of-type {
+  &--nav-vertical:last-of-type {
     border-end-start-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 4px;
@@ -486,26 +486,26 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 横排 bar：选项排成连续横条均分，首列左圆角、尾列右圆角。 */
-  &--menu:not(&--menu-vertical) {
+  &--nav:not(&--nav-vertical) {
     flex: 1;
     min-width: 0;
   }
 
-  &--menu:not(&--menu-vertical):first-of-type {
+  &--nav:not(&--nav-vertical):first-of-type {
     border-start-start-radius: 24px;
     border-end-start-radius: 24px;
     border-start-end-radius: 4px;
     border-end-end-radius: 4px;
   }
 
-  &--menu:not(&--menu-vertical):last-of-type {
+  &--nav:not(&--nav-vertical):last-of-type {
     border-start-end-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 4px;
     border-end-start-radius: 4px;
   }
 
-  &--menu &__control {
+  &--nav &__control {
     width: 56px;
     height: 32px;
     border-radius: 16px;
@@ -514,18 +514,18 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: color $motion-fast;
   }
 
-  &--menu.kima-choice--checked &__control {
+  &--nav.kima-choice--checked &__control {
     background: var(--kima-secondary-container);
     color: var(--kima-on-secondary-container);
   }
 
-  &--menu &__label {
+  &--nav &__label {
     font-size: 12px;
     color: var(--kima-on-surface-variant);
     transition: color $motion-fast;
   }
 
-  &--menu.kima-choice--checked &__label {
+  &--nav.kima-choice--checked &__label {
     color: var(--kima-on-surface);
     font-weight: 600;
   }

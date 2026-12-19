@@ -1,0 +1,153 @@
+<!-- menu：下拉菜单——触发件 + 锚定弹层面板。面板里放动作条目（默认插槽，通常用 KimaChoice
+     tabs 竖排条目同组 radio：方向键漫游是原生 radio 组免费送的、选中行垫滑动胶囊）；
+     面板是元素里的普通 div（fixed 定位跟触发件走），插槽内容常驻 innerHTML，原生宿主直接可用；
+     打开时面板贴触发件下沿、空间不够翻到上方；Esc 与外点关闭；打开时焦点移入面板首项、关闭还给触发件。
+     单选条目（radio）选中即执行：面板收起；多选条目（checkbox）保持展开等下一个。
+     触发件默认 text 变体图标按钮（hugeicons:more 三点），trigger 插槽可换任何按钮。
+     分组标题、分隔线、破坏性红字行由宿主在面板里摆。
+     调用示例：<kima-menu label="更多操作">…条目…</kima-menu> -->
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import KimaButton from "./button.ce.vue";
+import KimaIcon from "./icon.ce.vue";
+
+const openModel = defineModel<boolean>("open", { default: false });
+
+withDefaults(defineProps<{
+  /** 触发件文字；空着就是纯图标钮。 */
+  label?: string;
+  /** 触发件图标名，默认 hugeicons:more（三点）。 */
+  icon?: string;
+  /** 触发件样式变体，默认 text（行尾更多操作的惯例）。 */
+  variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
+  /** 触发件高度（像素）。 */
+  height?: number;
+  disabled?: boolean;
+}>(), {
+  label: "",
+  icon: "hugeicons:more",
+  variant: "text",
+  height: 40,
+  disabled: false,
+});
+
+const rootRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
+/** 打开前的焦点元素：关闭后还回去，键盘焦点不丢。 */
+let restoreFocus: HTMLElement | null = null;
+
+/* 面板定位：fixed 跟触发件下沿（间隙 4），下方装不下翻到上方；打开后量面板高度再定 top。 */
+function placePanel() {
+  const trigger = triggerRef.value;
+  const panel = panelRef.value;
+  if (!trigger || !panel) return;
+  const rect = trigger.getBoundingClientRect();
+  const gap = 4;
+  const margin = 12;
+  panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin))}px`;
+  const below = rect.bottom + gap;
+  const fitsBelow = below + panel.offsetHeight <= window.innerHeight - margin;
+  panel.style.top = fitsBelow ? `${below}px` : `${Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
+}
+
+function onOpen() {
+  restoreFocus = document.activeElement as HTMLElement | null;
+  nextTick(() => {
+    placePanel();
+    panelRef.value?.querySelector<HTMLElement>("input")?.focus();
+  });
+  document.addEventListener("pointerdown", onPointerDown);
+  document.addEventListener("keydown", onKeydown);
+}
+
+function onClose() {
+  document.removeEventListener("pointerdown", onPointerDown);
+  document.removeEventListener("keydown", onKeydown);
+  restoreFocus?.focus();
+  restoreFocus = null;
+}
+
+/* 外点关闭：点触发件与面板内部都不算外点。 */
+function onPointerDown(event: PointerEvent) {
+  const path = event.composedPath();
+  if (rootRef.value && path.includes(rootRef.value)) return;
+  openModel.value = false;
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") openModel.value = false;
+}
+
+/* 单选条目选中即执行：面板收起；多选（checkbox）保持展开等下一个。
+ * change 从条目里的原生 input 冒泡上来，一个监听管整面板。 */
+function onPanelChange(event: Event) {
+  const target = event.target as HTMLInputElement;
+  if (target.type === "radio") openModel.value = false;
+}
+
+watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
+onBeforeUnmount(() => {
+  document.removeEventListener("pointerdown", onPointerDown);
+  document.removeEventListener("keydown", onKeydown);
+});
+</script>
+
+<template>
+  <div ref="rootRef" class="kima-menu">
+    <!-- 触发件即锚点：面板 fixed 跟它的 rect 走。 -->
+    <div ref="triggerRef" class="kima-menu__trigger" @click="openModel = !openModel">
+      <slot name="trigger">
+        <KimaButton :variant="variant" :height="height" :disabled="disabled" :aria-label="label || '更多操作'">
+          <template #icon><KimaIcon :icon="icon" :size="20" /></template>
+          {{ label }}
+        </KimaButton>
+      </slot>
+    </div>
+
+    <!-- 面板常驻 DOM：关闭时 CSS 收起，插槽内容留在 innerHTML 里（原生宿主的插槽契约）。 -->
+    <div
+      ref="panelRef"
+      class="kima-menu__panel"
+      :class="{ 'kima-menu__panel--closed': !openModel }"
+      @change="onPanelChange"
+    >
+      <slot />
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.kima-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.kima-menu__trigger {
+  display: inline-flex;
+}
+
+/* 弹面：圆角实色 + 投影，与 input 下拉同族；fixed 跟触发件走、跳出文档流不受父级裁切。 */
+.kima-menu__panel {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 160px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--kima-surface-container-low);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+/* 条目在面板里是菜单行不是壳：去掉 tabs 竖排自带的壳底与内边距，选中行交给滑动胶囊。 */
+.kima-menu__panel :deep(.kima-choice--tabs) {
+  padding: 0;
+  background: transparent;
+}
+
+.kima-menu__panel--closed {
+  display: none;
+}
+</style>
