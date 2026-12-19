@@ -1,6 +1,6 @@
-/* 全局表面反馈属性，任何元素带上就有：
+/* 全局表面反馈属性，任何元素带上就有（两属性可单挂，各管各的）：
  * - ripple：按下时从触点扩开一圈光，颜色取表面文字色（currentColor），松开淡出；
- * - press-scale：按下缩到 0.97（m3e-canvas 的定义值），松开带一点过冲弹回。
+ * - press-scale：按下缩到 0.97（m3e-canvas 的定义值），松开带一点过冲弹回，不带涟漪。
  * 涟漪参数与 m3e-canvas 一致：扩散 0.42s、透明度 0.16 → 0.12、松开淡出 0.3s、
  * 圆直径按触点到最远角的距离算。缩放的丝滑用 CSS 过渡做：按下短促（0.12s），
  * 松开用带回弹的缓动（0.25s），三端通用，不绑 Vue。
@@ -72,32 +72,42 @@ function attach(el: RippleHost) {
       }
       el.classList.add("kima-pressing");
     }
-    el.__kimaRippleLayer?.remove();
-    const layer = document.createElement("span");
-    layer.className = "kima-ripple";
-    layer.setAttribute("aria-hidden", "true");
-    surface.append(layer);
-    el.__kimaRippleLayer = layer;
-    const circle = document.createElement("span");
-    circle.className = "kima-ripple__circle";
-    circle.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`;
-    layer.append(circle);
-    circle.animate(
-      [{ opacity: 0.16, transform: "scale(0)" }, { opacity: 0.12, transform: "scale(1)" }],
-      { duration: reduced ? 0 : GROW_MS, easing: EASING, fill: "forwards" },
-    );
+    /* 两属性各管各的：ripple 属性才建涟漪层，press-scale 只负责缩放——
+     * 开关轨道挂 press-scale 不挂 ripple，涟漪就只长在球里。 */
+    let layer: HTMLElement | null = null;
+    let circle: HTMLElement | null = null;
+    if (el.hasAttribute("ripple")) {
+      el.__kimaRippleLayer?.remove();
+      layer = document.createElement("span");
+      layer.className = "kima-ripple";
+      layer.setAttribute("aria-hidden", "true");
+      surface.append(layer);
+      el.__kimaRippleLayer = layer;
+      circle = document.createElement("span");
+      circle.className = "kima-ripple__circle";
+      circle.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`;
+      layer.append(circle);
+      circle.animate(
+        [{ opacity: 0.16, transform: "scale(0)" }, { opacity: 0.12, transform: "scale(1)" }],
+        { duration: reduced ? 0 : GROW_MS, easing: EASING, fill: "forwards" },
+      );
+    }
     const done = () => {
       endWait = null;
       window.removeEventListener("pointerup", done);
       window.removeEventListener("pointercancel", done);
       el.classList.remove("kima-pressing");
-      circle
-        .animate([{ opacity: 0.12 }, { opacity: 0 }], { duration: reduced ? 0 : FADE_MS, easing: EASING, fill: "forwards" })
-        .onfinish = () => {
-          circle.remove();
-          layer.remove();
-          if (el.__kimaRippleLayer === layer) delete el.__kimaRippleLayer;
-        };
+      if (layer && circle) {
+        const goneLayer = layer;
+        const goneCircle = circle;
+        goneCircle
+          .animate([{ opacity: 0.12 }, { opacity: 0 }], { duration: reduced ? 0 : FADE_MS, easing: EASING, fill: "forwards" })
+          .onfinish = () => {
+            goneCircle.remove();
+            goneLayer.remove();
+            if (el.__kimaRippleLayer === goneLayer) delete el.__kimaRippleLayer;
+          };
+      }
     };
     endWait = done;
     window.addEventListener("pointerup", done);

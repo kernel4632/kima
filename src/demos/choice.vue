@@ -1,0 +1,84 @@
+<!-- choice 展示位：控制样式三形态一组；芯片两组连排——单选行（互斥）与多选行（各自切换）。
+     连排间距 3（m3e-canvas Segmented 同值），首尾药丸角由组件的 :first-child/:last-child 规则认。 -->
+<script setup lang="ts">
+import { ref } from "vue";
+import KimaChoice from "../components/choice.ce.vue";
+
+const agreed = ref(false);
+const radioOne = ref(false);
+const radioTwo = ref(true);
+const notified = ref(true);
+const runOne = ref(false);
+const runTwo = ref(true);
+const runThree = ref(false);
+const tagA = ref(true);
+const tagB = ref(false);
+const tagC = ref(true);
+</script>
+
+<template>
+  <div class="choice-demo">
+    <section class="choice-demo__group">
+      <h4>控制样式</h4>
+      <div class="choice-demo__row">
+        <KimaChoice v-model="agreed">我同意</KimaChoice>
+        <KimaChoice type="radio" name="demo-a" v-model="radioOne">选项一</KimaChoice>
+        <KimaChoice type="radio" name="demo-a" v-model="radioTwo">选项二</KimaChoice>
+        <KimaChoice type="switch" v-model="notified">通知</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>芯片 · 单选行</h4>
+      <div class="choice-demo__run">
+        <KimaChoice variant="chip" type="radio" name="demo-b" v-model="runOne">选项一</KimaChoice>
+        <KimaChoice variant="chip" type="radio" name="demo-b" v-model="runTwo">选项二</KimaChoice>
+        <KimaChoice variant="chip" type="radio" name="demo-b" v-model="runThree">选项三</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>芯片 · 多选行</h4>
+      <div class="choice-demo__run">
+        <KimaChoice variant="chip" v-model="tagA">标签甲</KimaChoice>
+        <KimaChoice variant="chip" v-model="tagB">标签乙</KimaChoice>
+        <KimaChoice variant="chip" v-model="tagC">标签丙</KimaChoice>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.choice-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.choice-demo__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice-demo__group h4 {
+  margin: 0;
+  color: var(--kima-on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.choice-demo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 连排：间距 3，首尾药丸角归组件管。 */
+.choice-demo__run {
+  display: flex;
+  gap: 3px;
+}
+</style>

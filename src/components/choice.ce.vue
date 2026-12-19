@@ -6,19 +6,8 @@
      variant 切两种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
      未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
-效果：
-{
-  "勾选框": { "slots": { "default": "我同意" } },
-  "勾选框已选": { "modelValue": true, "slots": { "default": "已同意" } },
-  "单选框": { "type": "radio", "name": "demo", "slots": { "default": "选项一" } },
-  "单选框已选": { "type": "radio", "name": "demo", "modelValue": true, "slots": { "default": "选项二" } },
-  "开关": { "type": "switch", "slots": { "default": "通知" } },
-  "开关打开": { "type": "switch", "modelValue": true, "slots": { "default": "通知" } },
-  "芯片未选": { "variant": "chip", "slots": { "default": "标签" } },
-  "芯片已选": { "variant": "chip", "modelValue": true, "slots": { "default": "标签" } },
-  "芯片单选已选": { "variant": "chip", "type": "radio", "name": "chip", "modelValue": true, "slots": { "default": "选项" } },
-  "禁用": { "disabled": true, "slots": { "default": "不可用" } }
-} -->
+     开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
+     芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import KimaIcon from "./icon.ce.vue";
@@ -63,8 +52,8 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       `kima-choice--${type}`,
       { 'kima-choice--checked': model, 'kima-choice--disabled': disabled, 'kima-choice--chip': variant === 'chip' },
     ]"
-    :ripple="variant === 'chip'"
-    :press-scale="variant === 'chip'"
+    :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
+    :press-scale="variant === 'chip' ? '' : null"
   >
     <input
       ref="inputRef"
@@ -75,10 +64,12 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       :name="name || undefined"
       :disabled="disabled"
     />
-    <span class="kima-choice__control" :ripple="variant !== 'chip'" :press-scale="variant !== 'chip'" aria-hidden="true">
+    <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
+         Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。 -->
+    <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
       <template v-if="type === 'switch'">
-        <span class="kima-choice__state-layer" />
-        <span class="kima-choice__thumb" />
+        <span class="kima-choice__touch" aria-hidden="true" />
+        <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
       </template>
       <span v-else class="kima-choice__box">
         <template v-if="type === 'checkbox'">
@@ -93,8 +84,9 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
 </template>
 
 <style scoped lang="scss">
-/* 过渡时长收在 token 里：选择控件的状态切换用 fast 档。 */
+/* 过渡时长收在 token 里：选择控件的状态切换用 fast 档；轨道/球的色彩渐变用 standard 档（main 的 short4 同档）。 */
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
+$motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 
 .kima-choice {
   position: relative;
@@ -118,8 +110,12 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
   &--disabled {
-    opacity: 0.5;
     cursor: default;
+  }
+
+  /* 禁用半透只给勾选框/单选/芯片；开关的禁用另走轨道 12% 档（main 同款）。 */
+  &--disabled:not(&--switch) {
+    opacity: 0.5;
   }
 
   /* 芯片样式：整行变色块芯片，控件藏起来、文字就是芯片的面；
@@ -142,6 +138,18 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     background: var(--kima-primary);
     color: var(--kima-on-primary);
     font-weight: 600;
+  }
+
+  /* 连排的首尾药丸角：行首左角、行尾右角放大到高度一半，中间保持 8；
+   * 独芯片既首又尾，整块药丸。 */
+  &--chip:first-child {
+    border-start-start-radius: 20px;
+    border-end-start-radius: 20px;
+  }
+
+  &--chip:last-child {
+    border-start-end-radius: 20px;
+    border-end-end-radius: 20px;
   }
 
   /* 芯片没有控件挂聚焦环，环挂芯片块自身。 */
@@ -175,72 +183,91 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
   /* 开关轨道：52×32 药丸、2px 边框；关灰面 + outline 边框、开 primary 实色。
-   * 球几何由三个变量驱动（main 的 M3E handle 变量同构）：起始位置 / 末端留白 / 球直径。 */
+   * 结构与 main/M3E 同构：track > touch 命中区 + handle 定位容器 > 状态层，
+   * 球 = handle::before 伪元素，translateX 位移，几何三变量驱动。 */
   &--switch &__control {
+    position: relative;
     width: 52px;
     height: 32px;
     border: 2px solid var(--kima-outline);
     border-radius: 16px;
     background: var(--kima-surface-container-highest);
-    --thumb-start: 6px;
-    --thumb-end: 26px;
-    --thumb-size: 16px;
-    --thumb-effect: var(--kima-spring-spatial);
-    transition: background $motion-fast, border-color $motion-fast;
+    --handle-start: 6px;
+    --handle-end: 26px;
+    --handle-size: 16px;
+    --handle-effect: var(--kima-spring-spatial);
+    transition: background $motion-standard, border-color $motion-standard;
   }
 
   &--switch.kima-choice--checked &__control {
-    --thumb-start: 22px;
-    --thumb-end: 2px;
-    --thumb-size: 24px;
+    --handle-start: 22px;
+    --handle-end: 2px;
+    --handle-size: 24px;
     background: var(--kima-primary);
     border-color: transparent;
   }
 
-  /* 按压（main/M3E .track.pressed）：球涨到 28、位移换更快的弹簧、贴左；选中态把贴边翻到右。 */
+  /* 按压（M3E .track.pressed）：球涨到 28、位移换更快的弹簧、贴左；选中态把贴边翻到右。 */
   &--switch:active:not(.kima-choice--disabled) &__control {
-    --thumb-size: 28px;
-    --thumb-effect: var(--kima-spring-effects);
-    --thumb-start: 0px;
-    --thumb-end: 20px;
+    --handle-size: 28px;
+    --handle-effect: var(--kima-spring-effects);
+    --handle-start: 0px;
+    --handle-end: 20px;
   }
 
   &--switch:active.kima-choice--checked &__control {
-    --thumb-start: 20px;
-    --thumb-end: 0px;
+    --handle-start: 20px;
+    --handle-end: 0px;
   }
 
-  /* 球不带图标（main 同款）；色四档：关 outline、开 on-primary、按压 on-surface-variant、悬停提亮。 */
-  &__thumb {
+  /* touch 48 命中区撑满轨道宽（M3E .touch 同构）。 */
+  &--switch &__touch {
     position: absolute;
+    left: 0;
+    right: 0;
+    height: 48px;
+    pointer-events: none;
+  }
+
+  /* handle = inset 0 定位容器（M3E SwitchHandleStyle 同构）。 */
+  &--switch &__handle {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* 球 = handle::before：宽 = 100% − 起 − 末，位移 translateX(起)；色四档见下。 */
+  &--switch &__handle::before {
+    content: "";
+    position: absolute;
+    left: 0;
     top: 50%;
-    left: var(--thumb-start);
-    width: var(--thumb-size);
-    height: var(--thumb-size);
-    transform: translateY(-50%);
+    width: calc(100% - var(--handle-start) - var(--handle-end));
+    height: var(--handle-size);
+    transform: translateX(var(--handle-start)) translateY(-50%);
     border-radius: 999px;
     background: var(--kima-outline);
     transition:
-      left var(--thumb-effect),
-      width var(--thumb-effect),
-      height var(--kima-spring-effects),
-      background-color $motion-fast;
+      background-color $motion-standard,
+      transform var(--handle-effect),
+      width var(--handle-effect),
+      height var(--kima-spring-effects);
   }
 
-  &--checked &__thumb {
+  &--switch.kima-choice--checked &__handle::before {
     background: var(--kima-on-primary);
   }
 
-  &--switch:hover:not(.kima-choice--disabled) &__thumb,
-  &--switch:active:not(.kima-choice--disabled) &__thumb {
+  &--switch:hover:not(.kima-choice--disabled) &__handle::before,
+  &--switch:active:not(.kima-choice--disabled) &__handle::before {
     background: var(--kima-on-surface-variant);
   }
 
-  &--switch.kima-choice--checked:hover:not(.kima-choice--disabled) &__thumb {
+  &--switch.kima-choice--checked:hover:not(.kima-choice--disabled) &__handle::before {
     background: color-mix(in srgb, var(--kima-on-primary) 82%, var(--kima-primary));
   }
 
-  /* 状态层：40px 圆跟随球心；悬停 8%、聚焦与按压 10%（main 同款）。 */
+  /* 状态层：40px 圆在 handle 里跟随球心；悬停 8%、聚焦与按压 10%（main 同款）。 */
   &__state-layer {
     position: absolute;
     width: 40px;
@@ -248,12 +275,12 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     border-radius: 999px;
     background: var(--kima-on-surface);
     opacity: 0;
-    inset-inline-start: calc(50% + (var(--thumb-start) - var(--thumb-end)) / 2 - 20px);
+    inset-inline-start: calc(50% + (var(--handle-start) - var(--handle-end)) / 2 - 20px);
     top: calc(50% - 20px);
     pointer-events: none;
     transition:
       inset-inline-start var(--kima-spring-effects),
-      opacity $motion-fast;
+      opacity $motion-standard;
   }
 
   &--switch &__control:hover &__state-layer {
@@ -263,6 +290,20 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   &--switch:active:not(.kima-choice--disabled) &__state-layer,
   &__input:focus-visible ~ &__control &__state-layer {
     opacity: 0.1;
+  }
+
+  /* 禁用（M3E disabledTrackOpacity）：轨道与边框换 onSurface 12%，选中时边框保持透明；标签半透。 */
+  &--switch.kima-choice--disabled &__control {
+    background: color-mix(in srgb, var(--kima-on-surface) 12%, transparent);
+    border-color: color-mix(in srgb, var(--kima-on-surface) 12%, transparent);
+  }
+
+  &--switch.kima-choice--disabled.kima-choice--checked &__control {
+    border-color: transparent;
+  }
+
+  &--switch.kima-choice--disabled &__label {
+    opacity: 0.5;
   }
 
   /* 方框公共件：相对定位（勾选框的图标要绝对叠放）、内容居中、文字与边框色过渡。 */
@@ -342,7 +383,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 @media (prefers-reduced-motion: reduce) {
   .kima-choice--chip,
   .kima-choice__control,
-  .kima-choice__thumb,
+  .kima-choice__handle::before,
   .kima-choice__box,
   .kima-choice__mark,
   .kima-choice__state-layer {
