@@ -79,9 +79,7 @@ const emit = defineEmits<{
 
 const rootRef = ref<HTMLElement | null>(null);
 const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
-const value = computed(() => model.value ?? "");
-const filled = computed(() => value.value.length > 0);
-const canClear = computed(() => props.clearable && filled.value && !props.disabled && !props.readonly);
+const canClear = computed(() => props.clearable && model.value.length > 0 && !props.disabled && !props.readonly);
 
 /* 单行高度直接给；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
 const rootStyle = computed(() => (props.multiline
@@ -120,7 +118,7 @@ function resizeGrow() {
   });
 }
 watch(
-  () => [value.value, props.multiline, props.grow, props.rows, props.maxHeight],
+  () => [model.value, props.multiline, props.grow, props.rows, props.maxHeight],
   () => nextTick(resizeGrow),
   { immediate: true },
 );
@@ -162,7 +160,7 @@ defineExpose({ focus, blur });
 /* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
 const fieldBindings = computed(() => ({
   class: "kima-input__field",
-  value: value.value,
+  value: model.value,
   placeholder: props.placeholder,
   disabled: props.disabled,
   readonly: props.readonly,
@@ -295,7 +293,8 @@ const fieldBindings = computed(() => ({
   color: inherit;
   font: inherit;
   font-size: 14px;
-  line-height: 1.55;
+  --kima-input-line: 1.55;
+  line-height: var(--kima-input-line);
   resize: none;
   appearance: none;
   transition: color var(--kima-duration-standard) var(--kima-ease-standard);
@@ -309,22 +308,23 @@ const fieldBindings = computed(() => ({
  * 图标贴 line 顶，32px 控件和 16px 清除相对 line 居中。间距全靠容器 gap 8。 */
 .kima-input--multiline {
   align-items: flex-start;
+  --kima-input-pad: 12px;
+  --kima-input-run: var(--kima-input-pad);
 }
 
 .kima-input--multiline .kima-input__field {
-  padding: 12px 0;
-  --kima-input-run: 12px;
+  padding: var(--kima-input-pad) 0;
 }
 
-/* 自动增高：高度跟内容走，min-height 按行数保底（含上下内边距和底部操作留白），max-height 限高。 */
+/* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
 .kima-input--grow .kima-input__field {
   field-sizing: content;
-  min-height: calc(var(--kima-input-rows, 3) * 1.55em + 12px + var(--kima-input-run, 12px));
+  min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-run, 12px));
   max-height: var(--kima-input-max, none);
 }
 
 .kima-input--multiline .kima-input__icon {
-  margin-top: 12px;
+  margin-top: var(--kima-input-pad);
 }
 
 .kima-input--multiline .kima-input__leading {
@@ -446,9 +446,12 @@ const fieldBindings = computed(() => ({
   display: block;
 }
 
+.kima-input--multiline:has(.kima-input__action:not(:empty)) {
+  --kima-input-run: 40px;
+}
+
 .kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__field {
   padding-bottom: var(--kima-input-run);
-  --kima-input-run: 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {
