@@ -7,7 +7,9 @@ export interface GroupMeta {
   en: string;
 }
 
-export const GROUP_LABELS: Record<string, Omit<GroupMeta, "id">> = {};
+export const GROUP_LABELS: Record<string, Omit<GroupMeta, "id">> = {
+  effects: { label: "效果", en: "Effects" },
+};
 
 export function groupMeta(id: string): GroupMeta {
   if (!id) return { id: "", label: "未分类", en: "" };
