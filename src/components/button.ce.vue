@@ -23,7 +23,7 @@ withDefaults(defineProps<{
   type?: "button" | "submit" | "reset";
   /** 前置图标名：「图标库:图标名」，默认用 hugeicons 的描边图标。 */
   icon?: string;
-  /** 按钮高度（像素），M3 Expressive 的中档为 56。 */
+  /** 按钮高度（像素），M3 Expressive 的 s 档为 40。 */
   height?: number;
   /** 加载中：显示转圈并禁用点击。 */
   loading?: boolean;
@@ -32,7 +32,7 @@ withDefaults(defineProps<{
   variant: "filled",
   type: "button",
   icon: "",
-  height: 56,
+  height: 40,
   loading: false,
   disabled: false,
 });
@@ -50,7 +50,7 @@ withDefaults(defineProps<{
     <span class="kima-button__icon">
       <slot name="icon">
         <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
-        <KimaIcon v-else-if="icon" :icon="icon" :size="24" />
+        <KimaIcon v-else-if="icon" :icon="icon" :size="20" />
       </slot>
     </span>
     <span class="kima-button__label"><slot /></span>
@@ -65,13 +65,13 @@ withDefaults(defineProps<{
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  height: var(--kima-button-h, 56px);
-  /* 高 56 落在 M3 Expressive 的中档：左右 24、图标文字间距 8、图标 24、字 16。 */
-  padding: 0 24px;
+  height: var(--kima-button-h, 40px);
+  /* 高 40 落在 M3 Expressive 的 s 档：左右 16、图标文字间距 8、图标 20、字 14。 */
+  padding: 0 16px;
   border: none;
   border-radius: 999px;
   font: inherit;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.1px;
   line-height: 1;
@@ -118,7 +118,7 @@ withDefaults(defineProps<{
 
   /* 纯图标（没有标签文字）：正方形，边长跟高度走。 */
   &:has(> .kima-button__label:empty) {
-    width: var(--kima-button-h, 56px);
+    width: var(--kima-button-h, 40px);
     padding: 0;
   }
 
@@ -135,8 +135,8 @@ withDefaults(defineProps<{
   }
 
   &__spinner {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     box-sizing: border-box;
     border: 2px solid currentColor;
     border-top-color: transparent;
