@@ -157,7 +157,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
 }
 
-/* 弹面：圆角实色 + 投影，与 input 下拉同族；fixed 跟触发件走、跳出文档流不受父级裁切。 */
+/* 弹面：圆角实色 + 投影；fixed 跟触发件走、跳出文档流不受父级裁切。底色与 choice 壳同档
+ * （surface-container-high）：宿主塞进来的 tabs 竖排行壳色自然融合，菜单不替宿主改条目样式。 */
 .kima-menu__panel {
   position: fixed;
   z-index: 1000;
@@ -167,17 +168,13 @@ onBeforeUnmount(() => {
   max-width: calc(100vw - 24px);
   padding: 8px;
   border-radius: 12px;
-  background: var(--kima-surface-container-low);
+  background: var(--kima-surface-container-high);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
-/* 条目在面板里是菜单行不是壳：去掉 tabs 竖排自带的壳底与内边距，选中行交给滑动胶囊。 */
-.kima-menu__panel :deep(.kima-choice--tabs) {
-  padding: 0;
-  background: transparent;
-}
-
+/* 关闭用 visibility 不用 display：布局常驻，choice 的滑动胶囊挂载时就算得对几何
+ * （display:none 时 offsetHeight 是 0，首开会是一根零高细条）。 */
 .kima-menu__panel--closed {
-  display: none;
+  visibility: hidden;
 }
 </style>
