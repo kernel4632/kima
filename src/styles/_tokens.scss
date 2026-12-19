@@ -14,6 +14,46 @@
   --kima-duration-fast: 120ms;
   --kima-duration-standard: 220ms;
   --kima-duration-settle: 340ms;
+  /* 确定值进度条的值过渡档（main 实测结论：260ms + 标准曲线，步进数值落在减速尾段更久）。 */
+  --kima-duration-plate: 260ms;
+
+  /* ---- 感知圆角（归一模型：参考短边 40px，实际 = clamp(min, ratio × 短边, max)）----
+   * 只保留 progress/loading 在用的两档 + 归一套；后续合并 main 其他组件时再按需补。 */
+  --kima-radius-xs: 4px;
+  --kima-radius-full: 999px;
+  --kima-radius-ref: 40px;
+  --kima-radius-min: 2px;
+  --kima-radius-max: 22px;
+  --kima-radius-ratio-xs: 0.1; /* 4 / 40 */
+  --kima-radius-ratio-sm: 0.15; /* 6 / 40 */
+  --kima-radius-ratio-s: 0.15;
+  --kima-radius-ratio-md: 0.2; /* 8 / 40 */
+  --kima-radius-ratio-m: 0.2;
+  --kima-radius-ratio-control: 0.25; /* 10 / 40 */
+  --kima-radius-ratio-lg: 0.3; /* 12 / 40 */
+  --kima-radius-ratio-l: 0.3;
+  --kima-radius-ratio-alert: 0.35; /* 14 / 40 */
+  --kima-radius-ratio-panel: 0.4; /* 16 / 40 */
+  --kima-radius-ratio-card: 0.45; /* 18 / 40 */
+  --kima-radius-ratio-overlay: 0.5; /* 20 / 40 */
+  --kima-radius-ratio-xl: 0.5;
+  --kima-radius-ratio-island: 0.55; /* 22 / 40 */
+
+  /* ---- Progress（M3E progress-indicator 官方 cssprop 编译值，2026-11-27 官网实测）----
+   * 官方 --m3e-* → KIMA --kima-progress-*（重命名，值照抄）；
+   * 颜色走主题角色映射：indicator = primary、track = secondaryContainer。 */
+  --kima-progress-linear-thickness: 4px;
+  --kima-progress-linear-shape: var(--kima-radius-xs);
+  --kima-progress-linear-wavy-amplitude: 3px;
+  --kima-progress-linear-wavy-wavelength: 40px;
+  --kima-progress-linear-wavy-indeterminate-wavelength: 24px;
+  --kima-progress-circular-thickness: 4px;
+  --kima-progress-circular-flat-diameter: 40px;
+  --kima-progress-circular-wavy-diameter: 48px;
+  --kima-progress-circular-wavy-amplitude: 1.6px;
+  --kima-progress-circular-wavy-wavelength: 15px;
+  --kima-progress-color: var(--kima-primary);
+  --kima-progress-track-color: var(--kima-secondary-container);
 }
 
 /* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。
@@ -41,4 +81,14 @@
 
 *::-webkit-scrollbar-thumb:hover {
   background: var(--kima-outline) padding-box;
+}
+
+/* 线形进度条宿主（M3E 官方 :host display:block，LinearProgressIndicatorElement.ts 85-88）：
+ * 官方 Lit 宿主本身块级，flex column 居中舞台里也满宽。KIMA 组件根在 light DOM，
+ * 宿主标签不声明块级就会按 content 收缩——进度条塌成 stroke 探针的 4px。
+ * circular 与 loading 是定宽 inline 件，不进块级名单。 */
+kima-progress:not([mode="circular"]):not([mode="loading"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
 }

@@ -8,15 +8,18 @@ import KimaButtonComponent from "./components/button.ce.vue";
 import KimaChoiceComponent from "./components/choice.ce.vue";
 import KimaIconComponent from "./components/icon.ce.vue";
 import KimaInputComponent from "./components/input.ce.vue";
+import KimaProgressComponent from "./components/progress.ce.vue";
 
 export const KimaButton = createKimaComponent("kima-button", KimaButtonComponent, []);
 export const KimaChoice = createKimaComponent("kima-choice", KimaChoiceComponent, ["update:modelValue"]);
 export const KimaIcon = createKimaComponent("kima-icon", KimaIconComponent, []);
 export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter","change","input"]);
+export const KimaProgress = createKimaComponent("kima-progress", KimaProgressComponent, []);
 
 export const componentNames = [
   "KimaButton",
   "KimaChoice",
   "KimaIcon",
-  "KimaInput"
+  "KimaInput",
+  "KimaProgress"
 ] as const;
