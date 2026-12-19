@@ -17,10 +17,14 @@ const tagC = ref(true);
 const segOne = ref(true);
 const segTwo = ref(false);
 const segThree = ref(false);
-const barHome = ref(true);
-const barStats = ref(false);
-const barTask = ref(false);
-const barProfile = ref(false);
+const navHome = ref(true);
+const navStats = ref(false);
+const navTask = ref(false);
+const navProfile = ref(false);
+const railHome = ref(true);
+const railStats = ref(false);
+const railSettings = ref(false);
+const railProfile = ref(false);
 const drawerInbox = ref(true);
 const drawerDrafts = ref(false);
 const drawerSent = ref(false);
@@ -67,17 +71,27 @@ const drawerArchive = ref(false);
     </section>
 
     <section class="choice-demo__group">
-      <h4>导航栏 · 横排带图标</h4>
-      <div class="choice-demo__segments">
-        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:home-01" v-model="barHome">首页</KimaChoice>
-        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:chart" v-model="barStats">统计</KimaChoice>
-        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:task-01" v-model="barTask">任务</KimaChoice>
-        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:user" v-model="barProfile">我的</KimaChoice>
+      <h4>导航栏 · 横排</h4>
+      <div class="choice-demo__navbar">
+        <KimaChoice variant="nav" type="radio" name="demo-navbar" icon="hugeicons:home-01" v-model="navHome">首页</KimaChoice>
+        <KimaChoice variant="nav" type="radio" name="demo-navbar" icon="hugeicons:chart" v-model="navStats">统计</KimaChoice>
+        <KimaChoice variant="nav" type="radio" name="demo-navbar" icon="hugeicons:task-01" v-model="navTask">任务</KimaChoice>
+        <KimaChoice variant="nav" type="radio" name="demo-navbar" icon="hugeicons:user" v-model="navProfile">我的</KimaChoice>
       </div>
     </section>
 
     <section class="choice-demo__group">
-      <h4>侧边列表 · 竖排带图标</h4>
+      <h4>导航栏 · 竖排</h4>
+      <div class="choice-demo__navrail">
+        <KimaChoice variant="nav" direction="vertical" type="radio" name="demo-navrail" icon="hugeicons:home-01" v-model="railHome">首页</KimaChoice>
+        <KimaChoice variant="nav" direction="vertical" type="radio" name="demo-navrail" icon="hugeicons:chart" v-model="railStats">统计</KimaChoice>
+        <KimaChoice variant="nav" direction="vertical" type="radio" name="demo-navrail" icon="hugeicons:settings-01" v-model="railSettings">设置</KimaChoice>
+        <KimaChoice variant="nav" direction="vertical" type="radio" name="demo-navrail" icon="hugeicons:user" v-model="railProfile">我的</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>侧边列表 · 竖排</h4>
       <div class="choice-demo__drawer">
         <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:mail-01" v-model="drawerInbox">收件箱</KimaChoice>
         <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:task-01" v-model="drawerDrafts">草稿箱</KimaChoice>
@@ -124,9 +138,24 @@ const drawerArchive = ref(false);
 }
 
 /* 分段（横排）：零间距铺成一条壳；宽度贴内容（n × 最宽段），刚刚好装下全部选项；
- * 容器比内容窄时组件自动横向滑动查看。横排纯文字与横排带图标共用。 */
+ * 容器比内容窄时组件自动横向滑动查看。 */
 .choice-demo__segments {
   display: flex;
+  align-self: flex-start;
+}
+
+/* 导航栏横排：目的地均分一行（项 flex:1），容器拉满行宽。 */
+.choice-demo__navbar {
+  display: flex;
+  align-self: stretch;
+}
+
+/* 导航栏竖排：贴内容居中、项间距 12（m3e rail 同值）。 */
+.choice-demo__navrail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   align-self: flex-start;
 }
 
