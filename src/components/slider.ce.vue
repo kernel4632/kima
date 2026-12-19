@@ -429,6 +429,93 @@ useEventListener(target, "click", (e: MouseEvent) => {
   syncLabels();
 });
 
+/* ============ 拖拽自管 ============
+ * nouislider 的垂直拖拽模型 min 在顶，base 翻转后与手指反向；水平拖拽量也不合官方折回。
+ * capture 阶段在 target 拦截 handle 的 pointerdown（先于 nouislider 的 handle 监听），
+ * 杀它的拖拽，值由指针直算：官方 #valueFromPoint 折回 + 步进取整 + 双拇指夹取域。 */
+function axisFromPoint(clientX: number, clientY: number): { pos: number; len: number; size: number } | null {
+  const el = root.value;
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  const verticalNow = vertical.value;
+  const rtl = direction.value === "rtl";
+  const len = verticalNow ? rect.height : rect.width;
+  const size = verticalNow ? el.clientHeight : el.clientWidth;
+  const pos = verticalNow || rtl
+    ? (verticalNow ? rect.bottom - clientY : rect.right - clientX)
+    : (verticalNow ? clientY - rect.top : clientX - rect.left);
+  return { pos, len, size };
+}
+
+/* 官方 #valueFromPoint 逐行：thumbRatio 折叠 + 步进取整。 */
+function foldedValue(pos: number, len: number, size: number): number {
+  const step = props.step > 0 ? props.step : 1;
+  const numSteps = Math.floor((props.max - props.min) / step);
+  const thumb = 16;
+  const thumbRatio = size ? thumb / size : 0;
+  const percentage = (pos / len - thumbRatio / 2) / (1 - thumbRatio || 1);
+  const fixedPercentage = Math.round(percentage * numSteps) / numSteps;
+  return Math.round((fixedPercentage * (props.max - props.min) + props.min) / step) * step;
+}
+
+/* 双拇指夹取域：上拇指受下拇指限、下拇指受上拇指限（官方 #handlePointerMove 同）。 */
+function boundsFor(index: number): { min: number; max: number } {
+  const values = thumbs.value.map((t) => t.value ?? props.min);
+  const min = index === 1 ? Math.max(props.min, values[0]) : props.min;
+  const max = index === 0 && thumbs.value.length > 1 ? Math.min(props.max, values[1]) : props.max;
+  return { min, max };
+}
+
+useEventListener(
+  target,
+  "pointerdown",
+  (e: PointerEvent) => {
+    if (!slider || props.disabled) return;
+    const handleEl = (e.target as HTMLElement).closest<HTMLElement>(".noUi-handle");
+    if (!handleEl) return; /* 轨道 tap 走 nouislider tap + click 折回 */
+    e.stopPropagation();
+
+    const index = handleElements().indexOf(handleEl);
+    if (index < 0) return;
+    const pid = e.pointerId;
+    handleEl.setPointerCapture(pid);
+
+    const apply = (clientX: number, clientY: number): void => {
+      const a = axisFromPoint(clientX, clientY);
+      if (!a) return;
+      const { min, max } = boundsFor(index);
+      const value = Math.min(max, Math.max(min, foldedValue(a.pos, a.len, a.size)));
+      const now = thumbs.value.map((t) => t.value ?? props.min);
+      now[index] = value;
+      suppressSet = true;
+      slider!.set(now, false);
+      suppressSet = false;
+      thumbs.value[index].value = value;
+      thumbs.value[index].dirty = true; /* markAsDirty */
+      thumbs.value[index].touched = true; /* markAsTouched */
+      emit("update:modelValue", modelFromThumbs());
+      emit("input", modelFromThumbs());
+      syncLabels();
+    };
+
+    apply(e.clientX, e.clientY);
+    const move = (ev: PointerEvent): void => {
+      if (ev.pointerId === pid) apply(ev.clientX, ev.clientY);
+    };
+    const up = (ev: PointerEvent): void => {
+      if (ev.pointerId !== pid) return;
+      handleEl.removeEventListener("pointermove", move);
+      handleEl.removeEventListener("pointerup", up);
+      handleEl.removeEventListener("pointercancel", up);
+      emit("change", modelFromThumbs());
+    };
+    handleEl.addEventListener("pointermove", move);
+    handleEl.addEventListener("pointerup", up);
+    handleEl.addEventListener("pointercancel", up);
+  },
+  { capture: true },
+);
+
 onMounted(() => {
   createSlider();
   defaultValue = props.modelValue;
@@ -562,13 +649,13 @@ $slider-shape-groups: (
     --_track-h: #{$track-h};
   }
   .kima-slider.kima-slider--vertical.kima-slider--#{$size} {
-    height: auto;
     width: var(--kima-slider-#{if($size == "extra-small", "small", $size)}-height, #{$root-h});
   }
 }
 .kima-slider.kima-slider--vertical {
   min-inline-size: auto;
-  min-block-size: var(--kima-slider-min-width, 200px);
+  /* 显式高度：min-block-size 不给子元素百分比当基准（auto 链全塌成 0）。 */
+  height: var(--kima-slider-min-width, 200px);
 }
 
 /* 轨道圆角（ltr / rtl 镜像）：官方 ShapeToken.corner.*Start/End 展开值。 */
@@ -647,11 +734,13 @@ $slider-shape-groups: (
   user-select: none;
 }
 .kima-slider--vertical :deep(.noUi-handle) {
-  top: auto;
-  bottom: 0;
+  /* nouislider 垂直：origin 局部顶缘 = v%（translate +v%），base 翻转后视觉 min 在底；
+   * handle 钉 origin 顶缘、满宽，横条由 ::before 画。 */
+  top: 0;
+  bottom: auto;
   right: auto;
   left: 0;
-  width: auto;
+  width: 100%;
   height: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
 }
 /* 竖条 handle（横）/ 横条 handle（垂直）。 */
