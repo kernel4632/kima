@@ -64,9 +64,10 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       :disabled="disabled"
     />
     <span class="kima-choice__control" ripple press-scale aria-hidden="true">
-      <span v-if="type === 'switch'" class="kima-choice__thumb">
-        <KimaIcon v-if="model" icon="hugeicons:check-line" :size="16" />
-      </span>
+      <template v-if="type === 'switch'">
+        <span class="kima-choice__state-layer" />
+        <span class="kima-choice__thumb" />
+      </template>
       <span v-else class="kima-choice__box">
         <template v-if="type === 'checkbox'">
           <KimaIcon class="kima-choice__mark kima-choice__mark--empty" icon="hugeicons:square" :size="24" />
@@ -95,13 +96,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   color: var(--kima-on-surface);
   cursor: pointer;
 
-  /* 开关行标签在左、控件在右（m3e）：DOM 里控件在前，用 order 把标签换到前面。 */
+  /* 开关行轨道在前、标签在后（main 同款）；标签小一号（body-medium）。 */
   &--switch {
-    gap: 14px;
+    gap: 8px;
   }
 
   &--switch &__label {
-    order: -1;
+    font-size: 14px;
   }
 
   &--disabled {
@@ -133,45 +134,101 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     border-radius: 50%;
   }
 
+  /* 开关轨道：52×32 药丸、2px 边框；关灰面 + outline 边框、开 primary 实色。
+   * 球几何由三个变量驱动（main 的 M3E handle 变量同构）：起始位置 / 末端留白 / 球直径。 */
   &--switch &__control {
     width: 52px;
     height: 32px;
     border: 2px solid var(--kima-outline);
     border-radius: 16px;
     background: var(--kima-surface-container-highest);
+    --thumb-start: 6px;
+    --thumb-end: 26px;
+    --thumb-size: 16px;
+    --thumb-effect: var(--kima-spring-spatial);
     transition: background $motion-fast, border-color $motion-fast;
   }
 
   &--switch.kima-choice--checked &__control {
+    --thumb-start: 22px;
+    --thumb-end: 2px;
+    --thumb-size: 24px;
     background: var(--kima-primary);
     border-color: transparent;
   }
 
-  /* 滑块：关 16 贴左（left 4），开 24 贴右（left 22），颜色随状态换。 */
+  /* 按压（main/M3E .track.pressed）：球涨到 28 贴边，位移换更快的弹簧。 */
+  &--switch:active:not(.kima-choice--disabled) &__control {
+    --thumb-size: 28px;
+    --thumb-effect: var(--kima-spring-effects);
+  }
+
+  &--switch:active:not(.kima-choice--disabled):not(.kima-choice--checked) &__control {
+    --thumb-start: 0px;
+    --thumb-end: 20px;
+  }
+
+  &--switch:active.kima-choice--checked &__control {
+    --thumb-start: 20px;
+    --thumb-end: 0px;
+  }
+
+  /* 球不带图标（main 同款）；色四档：关 outline、开 on-primary、按压 on-surface-variant、悬停提亮。 */
   &__thumb {
     position: absolute;
     top: 50%;
-    left: 4px;
-    display: grid;
-    place-items: center;
-    width: 16px;
-    height: 16px;
+    left: var(--thumb-start);
+    width: var(--thumb-size);
+    height: var(--thumb-size);
     transform: translateY(-50%);
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--kima-outline);
-    color: var(--kima-on-primary-container);
     transition:
-      left $motion-fast,
-      width $motion-fast,
-      height $motion-fast,
-      background $motion-fast;
+      left var(--thumb-effect),
+      width var(--thumb-effect),
+      height var(--kima-spring-effects),
+      background-color $motion-fast;
   }
 
   &--checked &__thumb {
-    left: 22px;
-    width: 24px;
-    height: 24px;
     background: var(--kima-on-primary);
+  }
+
+  &--switch:hover:not(.kima-choice--disabled) &__thumb {
+    background: var(--kima-on-surface-variant);
+  }
+
+  &--switch.kima-choice--checked:hover:not(.kima-choice--disabled) &__thumb {
+    background: color-mix(in srgb, var(--kima-on-primary) 82%, var(--kima-primary));
+  }
+
+  &--switch:active:not(.kima-choice--disabled) &__thumb {
+    background: var(--kima-on-surface-variant);
+  }
+
+  /* 状态层：40px 圆跟随球心；悬停 8%、聚焦与按压 10%（main 同款）。 */
+  &__state-layer {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--kima-on-surface);
+    opacity: 0;
+    inset-inline-start: calc(50% + (var(--thumb-start) - var(--thumb-end)) / 2 - 20px);
+    top: calc(50% - 20px);
+    pointer-events: none;
+    transition:
+      inset-inline-start var(--kima-spring-effects),
+      opacity $motion-fast;
+  }
+
+  &--switch &__control:hover &__state-layer {
+    opacity: 0.08;
+  }
+
+  &--switch:active:not(.kima-choice--disabled) &__state-layer,
+  &__input:focus-visible ~ &__control &__state-layer {
+    opacity: 0.1;
   }
 
   &__box {
@@ -246,7 +303,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   .kima-choice__control,
   .kima-choice__thumb,
   .kima-choice__box,
-  .kima-choice__mark {
+  .kima-choice__mark,
+  .kima-choice__state-layer {
     transition: none;
   }
 }
