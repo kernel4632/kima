@@ -1,34 +1,36 @@
-<!-- 滑块：M3E Slider 全源码照抄（github.com/matraic/m3e packages/web/src/slider）。
-     来源逐文件：SliderElement.ts（1286 行）/ SliderThumbElement.ts（312 行）/
-     SliderSize.ts / SliderOrientation.ts / core 依赖（Directionality、ResizeController、
-     FocusRingElement、Dirty/Touched/Disabled/Focusable/FormAssociated mixins）。
+<!-- 滑块：M3E Slider 造型 + nouislider 交互机器。
+     官方 M3E（github.com/matraic/m3e packages/web/src/slider）的造型与语义照抄：
+     SliderElement.ts / SliderThumbElement.ts / SliderSize.ts / SliderOrientation.ts / FocusRingElement.ts。
+     交互机器（指针捕获、中点选择、键盘十二键、值换算、RTL 命中）交 nouislider@15：
+     它负责把值映射到像素位置并驱动 handle；我们负责 M3E 的全部外观与语义壳。
 
-     翻译规则（唯一允许的改写）：
-       Lit css`...` → SCSS：每行样式照抄；${DesignToken.*} → KIMA token；
-       :host → .kima-slider（根元素）；:state(--x) → kima-slider--x 修饰类；
-       thumb 的 :host → .kima-slider-thumb（官方 thumb 是独立 Web Component，
-       KIMA 内联为主组件内的响应式值载体，value/disabled/dirty/touched/aria 全保留）；
-       main 的 --kima-color-* → dev 的 --kima-*（无 color- 中缀）；
-       --kima-curve-standard → --kima-ease-standard；焦点环颜色 → dev 种子主色
-       （与 input 的聚焦环同源，官方 accent 蓝 alpha 处理不带入）。
+     分工（nouislider DOM → M3E 结构映射）：
+       .noUi-target      = 官方 :host（.kima-slider）
+       .noUi-base        = .base（轨道容器，背景透明）
+       .noUi-connect     = 活动段（primary，单拇指左圆右方、双拇指方角）
+       .noUi-origin/.noUi-handle = 官方 thumb（16px 包裹 + 4px 竖条 handle）
+       自建 .kima-slider__holes 两段 = 官方 track-inactive.start/end（留白槽由 handle 覆盖区自然露出）
+       自建 .kima-slider__ticks    = 官方 .ticks（discrete&&step>1 全量刻度，否则 min +（跨零 0）+ max）
+       handle 内注入 ring（焦点环）与 label（数值气泡）两个 span
+     气泡可见性 = 悬停 / handle 按下 / handle 键盘聚焦（:focus-visible）；
+     鼠标拖完移开不残留——修掉旧版 focus-within 拖后气泡不退的 bug。
 
-     官方算法（逐行照抄，非近似）：
-       #pointFromValue：pos = (size − thumbSize) × (v − min) / (max − min)
-       #valueFromPoint：thumbRatio 折叠 + 步进取整（90ms 合并事件容忍关闭动画）
-       #updateDimensions：官方 JS 量像素写五个 --_slider-* 变量；KIMA 折成纯算术比例
-         r = (v − min) / (max − min) 写 --_slider-ratio[-l/-u]，位置由 SCSS calc(r × span)
-         推导（span = 轨长 − 拇指宽；W − pos − t = (1 − r)(W − t)，与官方像素变量恒等）
-       #updateTicks：discrete && step>1 全量刻度；否则 min +（跨零 0）+ max
-       #updateTickOverlap：|pos(tick) − pos(thumb)| < thumbSize/2 隐藏
-       #handlePointerDown：中点选择 activeThumb、指针捕获、步进吸附、--active 态
-       键盘：Home/End/PageUp/PageDown/箭头（vertical 或 ltr 决定升序方向）
+     几何（与官方逐位恒等）：
+       ratio r = (v − min) / (max − min)；span = 轨长 − 拇指宽（16px）
+       活动段 = nouislider connect（handle 间）；留白两段 = calc(r × span)
+       单拇指：尾段偏移 r×span+拇指；双拇指：首段 rL×span、活动 (rU−rL)×span−拇指、尾段 (1−rU)×span
+       刻度 = 6px + r×span；垂直方向同一组变量换 bottom/height（自底向上）
 
-     KIMA API 适配（对官方机制的包装，不改行为）：
-       modelValue：Number|null → 单 thumb；[下限, 上限] → 双 thumb（官方 slot 双 thumb 的同构）
-       show-value（旧名）与 labelled（官方名）等价：悬停/聚焦显示数值气泡
-       label → thumb 的 aria-label（组件不画可见标签）；name → 隐藏 input 提交表单值
-       v-model 的 update:modelValue 在 input/change 官方事件点发出；beforeinput 原生可取消
-       displayWith：CE 属性传进来可能是字符串（原生探针），调用前 typeof 守卫。
+     官方键盘语义映射到 nouislider：箭头 = step；PageUp/PageDown = step × keyboardPageMultiplier
+     （step>1 时 multiplier=1 即一页一步，否则 10）；Home/End = min/max；nouislider 原生支持。
+     官方 step=0 回落 1、beforeinput 可取消：step 选项传 null 即不取整；取消语义由 slide 事件宿主自决。
+
+     KIMA API 适配：
+       modelValue：Number → 单 thumb；[下限, 上限] → 双 thumb（nouislider range 同构）
+       show-value（旧名）与 labelled（官方名）等价；label → handle 的 aria-label 由 nouislider 写 valuemin/max/now
+       name → 隐藏 input 提交表单值；form reset 恢复默认值并清 dirty/touched
+       displayWith：数值气泡格式化函数（程序接口）
+       radius：感知圆角归一到拇指（测量第一个 handle）
 
      调用示例：
        <kima-slider v-model="volume" label="音量" show-value></kima-slider>
@@ -47,8 +49,9 @@
      }
 -->
 <script setup lang="ts">
-import { computed, getCurrentInstance, markRaw, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
-import { useElementBounding, useElementSize, useEventListener, useMutationObserver } from "@vueuse/core";
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
+import { useElementBounding, useEventListener, useMutationObserver } from "@vueuse/core";
+import nouislider from "nouislider";
 import { useNormalizedRadius } from "../utils/radius.ts";
 
 defineOptions({ inheritAttrs: false });
@@ -84,13 +87,13 @@ const props = withDefaults(defineProps<{
   showValue?: boolean;
   /** 禁用。 */
   disabled?: boolean;
-  /** thumb 的 aria-label（组件不画可见标签）。 */
+  /** handle 的可访问名（nouislider 写 valuemin/max/now）。 */
   label?: string;
   /** 隐藏 input 的表单名。 */
   name?: string;
   /** 官方 displayWith：数值气泡的格式化函数（程序接口）。 */
   displayWith?: (value: number) => string;
-  /** 感知圆角：作用在拇指上；不传时保持官方全圆。 */
+  /** 感知圆角：归一到拇指；不传时保持官方全圆。 */
   radius?: string | number | null;
 }>(), {
   modelValue: 0,
@@ -124,8 +127,8 @@ const orientation = computed(() => (isSliderOrientation(props.orientation) ? pro
 const labelled = computed(() => props.labelled || props.showValue);
 const vertical = computed(() => orientation.value === "vertical");
 
-/* SupportsDirectionality 懒版（官方 Directionality.ts 的观测器交给 VueUse）：
- * 方向只用于指针命中方向、键盘升序与 --rtl 类镜像；dir 变化才重算，不订阅像素。 */
+/* SupportsDirectionality 懒版（观测器交 VueUse）：--rtl 类镜像轨道圆角；
+ * 命中与键盘方向 nouislider 按文档 dir 自处理。 */
 const RTL_LOCALES =
   /^(ar|ckb|dv|he|iw|fa|nqo|ps|sd|ug|ur|yi|.*[-_](Adlm|Arab|Hebr|Nkoo|Rohg|Thaa))(?!.*[-_](Latn|Cyrl)($|-|_))($|-|_)/i;
 
@@ -144,19 +147,15 @@ useMutationObserver(document.documentElement, syncDirection, { attributeFilter: 
 useMutationObserver(document.body, syncDirection, { attributeFilter: ["dir"] });
 useEventListener(window, "languagechange", syncDirection);
 
-/* ============ 官方 thumb 机制（SliderThumbElement.ts） ============
- * thumb 是独立值载体：value / dirty / touched 由 slider 写入；aria 与垂直态在模板派生。
- * el 用 markRaw 存（原生 API 不吃代理）。 */
+/* ============ thumb 状态镜像（官方 SliderThumbElement 的 dirty/touched 语义） ============ */
 interface ThumbState {
   value: number | null;
   dirty: boolean;
   touched: boolean;
-  active: boolean;
-  el: HTMLElement | null;
 }
 
 function makeThumb(value: number | undefined): ThumbState {
-  return { value: value ?? null, dirty: false, touched: false, active: false, el: null };
+  return { value: value ?? null, dirty: false, touched: false };
 }
 
 /* #handleSlotChange 的 modelValue 映射：数组 → 双 thumb（上限 2，官方截断）。 */
@@ -183,49 +182,27 @@ function syncThumbsFromModel(model: number | number[]): void {
   }
 }
 
-/* ============ 比例几何（官方 #updateDimensions 像素变量 → SCSS calc） ============
- * 官方 JS 量 root/thumb 后写五个 --_slider-* 像素变量；KIMA 只保留纯算术部分：
- * ratio r = (v − min) / (max − min)，写成 --_slider-ratio[-l/-u]，
- * 轨道三段 / thumb / 刻度的位置由 SCSS calc(r × span) 推导：
- * pos = r × (W − t) 就是官方 #pointFromValue；W − pos − t = (1 − r)(W − t)，
- * 单/双两分支公式代数恒等，布局不需要任何量测。 */
+function modelFromThumbs(): number | number[] {
+  if (isRange.value) return [thumbs.value[0].value!, thumbs.value[1].value!];
+  return thumbs.value[0].value!;
+}
+
+/* ============ 比例几何（官方 #pointFromValue 折进 ratio，位置由 SCSS calc 推导） ============ */
 const root = ref<HTMLElement | null>(null); /* .kima-slider = 官方 :host */
-/* 圆角归一到拇指（thumb 的 handle 是造型件）：测量第一个 thumb，
- * 数据写在根上让两个 thumb 共用同一个值。 */
-const firstThumb = ref<HTMLElement | null>(null);
-const { radiusAttrs, radiusStyle } = useNormalizedRadius(firstThumb, () => props.radius, { writeTo: root });
+const target = ref<HTMLElement | null>(null); /* nouislider .noUi-target */
+const firstHandle = ref<HTMLElement | null>(null);
+const { radiusAttrs, radiusStyle } = useNormalizedRadius(firstHandle, () => props.radius, { writeTo: root });
 
-/* 轴几何（官方 #updateCachedDimensions → VueUse 响应式 rect/size）：
- * 轴长用 client 尺寸，命中起/止用 rect，拇指宽用首拇指响应式尺寸；
- * rect 与 size 都是响应式，尺寸变化自动重算，不需要手写 ResizeObserver。 */
-const bounding = useElementBounding(root);
-const firstThumbSize = useElementSize(firstThumb);
-
-const axis = computed(() => {
-  const el = root.value;
-  const verticalNow = vertical.value;
-  const size = verticalNow ? el?.clientHeight ?? 0 : el?.clientWidth ?? 0;
-  const thumb = verticalNow ? firstThumbSize.height.value : firstThumbSize.width.value;
-  const start = verticalNow ? bounding.y.value : bounding.x.value;
-  const len = verticalNow ? bounding.height.value : bounding.width.value;
-  return { start, end: start + len, size, len, thumb };
-});
-
-let lastThumbMoveTimestamp = 0;
-const animating = ref(false); /* 官方 --animating custom state */
+/* 刻度重叠隐藏要像素 span：nouislider 不管刻度，这里量 target 宽度（响应式）。 */
+const bounding = useElementBounding(target);
+const axisSpan = computed(() => (vertical.value ? bounding.height.value : bounding.width.value));
 
 /* #pointFromValue 逐行折进比例：pos = r × (W − t)。 */
 function ratioOf(value: number): number {
   return (value - props.min) / (props.max - props.min);
 }
 
-/* #updateDimensions 的 thumb 兜底链逐行：上拇指空值回落下拇指值。 */
-function thumbRatioOf(thumb: ThumbState): number {
-  const fallback = thumb === upperThumb.value ? lowerThumb.value?.value ?? props.min : props.min;
-  return ratioOf(thumb.value ?? fallback);
-}
-
-/* #updateDimensions → 派生变量：单 thumb 一个 ratio，双 thumb 上下两个。 */
+/* 留白两段的 CSS 变量：单 thumb 一个 ratio，双 thumb 上下两个（与旧版轨道同源）。 */
 const ratioStyle = computed<Record<string, string>>(() => {
   const lower = lowerThumb.value;
   if (!lower) return {};
@@ -241,7 +218,7 @@ const ratioStyle = computed<Record<string, string>>(() => {
   return style;
 });
 
-/* #updateTicks / #updateTickOverlap 逐行 → 派生：列表、活动判定、重叠隐藏一个表达式。 */
+/* #updateTicks / #updateTickOverlap 逐行 → 派生。 */
 const ticks = computed(() => {
   const values: number[] = [];
   if (props.discrete && props.step > 1) {
@@ -255,8 +232,8 @@ const ticks = computed(() => {
   const lowerValue = lowerThumb.value?.value ?? props.min;
   const upper = upperThumb.value;
   const upperValue = upper?.value ?? lowerValue;
-  const { size, thumb } = axis.value;
-  const span = size - thumb;
+  const thumb = 16; /* 拇指包裹宽 = width token + padding×2，SCSS 同源 */
+  const span = axisSpan.value - thumb;
 
   return values.map((value) => {
     const tickRatio = ratioOf(value);
@@ -264,8 +241,7 @@ const ticks = computed(() => {
       value,
       active: upper ? value > lowerValue && value < upperValue : value < lowerValue,
       hidden:
-        size > 0 &&
-        thumb > 0 &&
+        axisSpan.value > 0 &&
         thumbs.value.some(
           (t) => t.value != null && Math.abs(tickRatio - ratioOf(t.value!)) * span < thumb / 2,
         ),
@@ -273,304 +249,197 @@ const ticks = computed(() => {
   });
 });
 
-/* #updateThumbs 逐行 → 模板派生：valuemin/max 取邻拇指、valuenow 取自己（兜底链同官方）。 */
-function ariaValueMin(index: number): string {
-  return `${thumbs.value[index - 1]?.value ?? props.min}`;
-}
-function ariaValueMax(index: number): string {
-  return `${thumbs.value[index + 1]?.value ?? props.max}`;
-}
-function ariaValueNow(index: number): string {
-  return `${thumbs.value[index]?.value ?? thumbs.value[index - 1]?.value ?? props.min}`;
-}
-
-/* 官方 step=0 回落 1（#valueFromPoint 与 #handlePointerMove 共用）。 */
-function effectiveStep(): number {
-  return props.step === 0 ? 1 : props.step;
-}
-
-/* #valueFromPoint 逐行（含官方 `(1 - thumbRatio || 1)` 的原样优先级）。 */
-function valueFromPoint(e: PointerEvent): number {
-  const axisNow = axis.value;
-  const pos =
-    vertical.value || direction.value === "rtl"
-      ? axisNow.end - (vertical.value ? e.clientY : e.clientX)
-      : e.clientX - axisNow.start;
-
-  const step = effectiveStep();
-  const numSteps = Math.floor((props.max - props.min) / step);
-
-  const thumbRatio = axisNow.size ? axisNow.thumb / axisNow.size : 0;
-  const percentage = (pos / axisNow.len - thumbRatio / 2) / (1 - thumbRatio || 1);
-
-  const fixedPercentage = Math.round(percentage * numSteps) / numSteps;
-  const impreciseValue = fixedPercentage * (props.max - props.min) + props.min;
-  return Math.round(impreciseValue / step) * step;
-}
-
-/* #updateThumbs 的 aria 已改模板派生；这里只留指针路径要用的禁用判定说明：
- * 官方 thumb.disabled 恒镜像 slider.disabled（updated() 同步），故直接读 props.disabled。 */
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion)").matches;
-}
-
-/* 官方 e.composedPath().find(x => x instanceof M3eSliderThumbElement)。 */
-function thumbStateFromEvent(e: Event): ThumbState | null {
-  const el = (e.composedPath() || []).find(
-    (x): x is HTMLElement => x instanceof HTMLElement && x.classList?.contains("kima-slider-thumb"),
-  );
-  return el ? thumbs.value.find((thumb) => thumb.el === el) ?? null : null;
-}
-
-let activeThumb: ThumbState | null = null;
-const changedThumbs = new Set<ThumbState>();
-
-/* #handlePointerDown / #handlePointerMove / #handleKeyDown 三处共用的夹取域：
- * 上拇指受下拇指限、下拇指（有上拇指时）受上拇指限；官方三段各自重复这段，抽一个出口。
- * 官方 move/keydown 的下限空值兜底写 0、pointerdown 写 props.min——默认 min=0 同值，统一为 props.min。 */
-function thumbBounds(thumb: ThumbState): { min: number; max: number } {
-  const upper = upperThumb.value;
-  const min = thumb === upper ? Math.max(props.min, lowerThumb.value?.value ?? props.min) : props.min;
-  const max = thumb === lowerThumb.value && upper ? Math.min(props.max, upper.value ?? props.max) : props.max;
-  return { min, max };
-}
-
-/* #handlePointerDown 逐行。 */
-function handlePointerDown(e: PointerEvent): void {
-  if (e.pointerType === "mouse" && e.button > 1) return;
-  if (!lowerThumb.value || props.disabled) return;
-
-  if (e.target instanceof HTMLElement) {
-    e.target.setPointerCapture(e.pointerId);
-  }
-
-  changedThumbs.clear();
-  lastThumbMoveTimestamp = e.timeStamp;
-
-  activeThumb = thumbStateFromEvent(e);
-
-  if (activeThumb) {
-    return;
-  }
-
-  /* #handlePointerDown 选择逐行：区间外取最近拇指、区间内按中点取；
-   * 禁用不可选由函数顶部的 disabled 早退覆盖（官方 thumb.disabled 恒镜像 slider.disabled）。 */
-  const value = valueFromPoint(e);
-  const lower = lowerThumb.value;
-  const upper = upperThumb.value;
-  const lowerValue = lower.value ?? props.min;
-
-  if (!upper) {
-    activeThumb = lower;
-  } else {
-    const upperValue = upper.value ?? lowerValue;
-    const mid = (lowerValue + upperValue) / 2;
-    const target = value < lowerValue ? lower : value > upperValue ? upper : value < mid ? lower : upper;
-    activeThumb = target;
-  }
-
-  if (activeThumb) {
-    const { min, max } = thumbBounds(activeThumb);
-    changeThumb(activeThumb, Math.min(max, Math.max(min, value)), true);
-    activeThumb.active = true; /* addCustomState(thumb, "--active") */
-  }
-}
-
-/* #handlePointerMove 逐行：90ms 合并事件容忍关闭动画。 */
-function handlePointerMove(e: PointerEvent): void {
-  if (
-    !(e.target instanceof HTMLElement) ||
-    !e.target.hasPointerCapture(e.pointerId) ||
-    !activeThumb ||
-    props.disabled
-  ) {
-    return;
-  }
-
-  let value = valueFromPoint(e);
-  const { min, max } = thumbBounds(activeThumb);
-
-  value = Math.min(max, Math.max(min, value));
-  if (value === activeThumb.value) {
-    return;
-  }
-
-  let animate = effectiveStep() !== 1;
-
-  if (animate) {
-    for (const coalescedEvent of e.getCoalescedEvents()) {
-      if (coalescedEvent.timeStamp - lastThumbMoveTimestamp < 90) {
-        animate = false;
-      }
-      lastThumbMoveTimestamp = coalescedEvent.timeStamp;
-    }
-  }
-
-  if (!animate) {
-    if (animating.value) {
-      animating.value = false; /* deleteCustomState(this, "--animating") */
-      activeThumb.el!.style.transition = "";
-    }
-  }
-
-  changeThumb(activeThumb, value, animate);
-}
-
-/* #handlePointerUp 逐行。 */
-function handlePointerUp(e: PointerEvent): void {
-  if (e.pointerType === "mouse" && e.button > 1) return;
-  if (!lowerThumb.value || props.disabled) return;
-
-  if (e.target instanceof HTMLElement) {
-    e.target.releasePointerCapture(e.pointerId);
-  }
-
-  lastThumbMoveTimestamp = 0;
-
-  if (activeThumb && !props.disabled) {
-    commitThumb(activeThumb);
-    activeThumb.el!.focus();
-    activeThumb.active = false; /* deleteCustomState(thumb, "--active") */
-  }
-}
-
-/* #handleKeyDown 逐行：垂直或 ltr 决定升序方向；space 仅吞默认。 */
-function handleKeyDown(e: KeyboardEvent): void {
-  activeThumb = thumbStateFromEvent(e);
-
-  if (!activeThumb) return;
-
-  const { min, max } = thumbBounds(activeThumb);
-
-  const value = activeThumb.value ?? min;
-
-  const ascending = vertical.value || direction.value === "ltr";
-
-  /* 六键逐行压成映射：Home/End 到端点；PageUp/PageDown 步长 step>1 用 step 否则 10；
-   * 箭头一步；升序方向由 vertical 或 ltr 决定，降序取负。space 仅吞默认。 */
-  if (e.key === " ") {
-    e.preventDefault();
-    return;
-  }
-
-  const page = props.step > 1 ? props.step : 10;
-  const moves: Record<string, number | "min" | "max"> = {
-    Home: "min",
-    End: "max",
-    PageUp: ascending ? page : -page,
-    PageDown: ascending ? -page : page,
-    ArrowUp: ascending ? props.step : -props.step,
-    ArrowRight: ascending ? props.step : -props.step,
-    ArrowDown: ascending ? -props.step : props.step,
-    ArrowLeft: ascending ? -props.step : props.step,
-    Up: ascending ? props.step : -props.step,
-    Right: ascending ? props.step : -props.step,
-    Down: ascending ? -props.step : props.step,
-    Left: ascending ? -props.step : props.step,
-  };
-  const move = moves[e.key];
-  if (move === undefined) return;
-
-  const target = move === "min" ? min : move === "max" ? max : value + move;
-  changeThumb(activeThumb, Math.min(max, Math.max(min, target)));
-  e.preventDefault();
-}
-
-/* #handleKeyUp 逐行：提交路径上经过的 thumb。 */
-function handleKeyUp(e: KeyboardEvent): void {
-  const activeThumbFromEvent = thumbStateFromEvent(e);
-  if (activeThumbFromEvent) {
-    commitThumb(activeThumbFromEvent);
-  }
-}
-
-/* #handleThumbChange 的同步通道交给响应式：thumb.value 一变，ratio/ticks/aria 全部自动重算。 */
-
-/* #changeThumb 逐行：beforeinput 可取消；动画 = spring.fastEffects + --animating 态。 */
-function changeThumb(thumb: ThumbState, value: number, animate = false): void {
-  if (thumb.value === value) return;
-
-  if (thumb.el!.dispatchEvent(new Event("beforeinput", { bubbles: true, cancelable: true }))) {
-    if (animate && !prefersReducedMotion()) {
-      animating.value = true; /* addCustomState(this, "--animating") */
-      thumb.el!.addEventListener(
-        "transitionend",
-        () => {
-          thumb.el!.style.transition = "";
-          animating.value = false;
-        },
-        { once: true },
-      );
-      thumb.el!.style.transition = `${vertical.value ? "bottom" : "inset-inline-start"} var(--kima-slider-motion-fast-effects)`;
-    }
-    changedThumbs.add(thumb);
-    thumb.value = value;
-    thumb.dirty = true; /* markAsDirty */
-    thumb.touched = true; /* markAsTouched */
-    emit("update:modelValue", modelFromThumbs());
-    emit("input", modelFromThumbs());
-  }
-}
-
-/* #commitThumb 逐行。 */
-function commitThumb(thumb: ThumbState): void {
-  if (changedThumbs.has(thumb)) {
-    changedThumbs.delete(thumb);
-    emit("change", modelFromThumbs());
-  }
-}
-
-function modelFromThumbs(): number | number[] {
-  if (isRange.value) return [thumbs.value[0].value!, thumbs.value[1].value!];
-  return thumbs.value[0].value!;
-}
-
-/* SliderThumbElement #labelText 逐行 + CE 属性字符串守卫。 */
-function thumbLabelText(thumb: ThumbState): string {
+/* 官方 #labelText：气泡文本 = displayWith(值) ?? 值字符串。 */
+function labelText(value: number | null): string {
   const format = props.displayWith;
-  if (typeof format === "function") return format(thumb.value!);
-  return thumb.value?.toString() ?? "";
+  if (typeof format === "function") return format(value!);
+  return value?.toString() ?? "";
 }
 
-function setThumbEl(thumb: ThumbState, el: unknown): void {
-  const node = (el as HTMLElement | null) ?? null;
-  thumb.el = node ? markRaw(node) : null;
-  if (thumb === thumbs.value[0]) firstThumb.value = node;
-}
-
-/* ============ 生命周期（connectedCallback / disconnectedCallback / updated） ============ */
+/* ============ nouislider 生命周期 ============ */
+let slider: ReturnType<typeof nouislider.create> | null = null;
 let defaultValue: number | number[] | null = null;
 let ownerForm: HTMLFormElement | null = null;
+/* 父级推值与内部拖拽的回环抑制。 */
+let suppressSet = false;
 
-/* formResetCallback 逐行：恢复 connectedCallback 捕获的默认值 + pristine/untouched；
- * update:modelValue 的回发是 v-model 契约（防止父状态与表单脱钩）。 */
+function handleElements(): HTMLElement[] {
+  return [...target.value!.querySelectorAll<HTMLElement>(".noUi-handle")];
+}
+
+/* handle 内注入焦点环与气泡（官方 thumb 的 focus-ring / label 结构）。 */
+function decorateHandles(): void {
+  handleElements().forEach((handle, i) => {
+    if (i === 0) firstHandle.value = handle;
+    handle.innerHTML =
+      '<span class="kima-slider-ring" aria-hidden="true"></span>' +
+      '<span class="kima-slider-label" aria-hidden="true"></span>';
+    handle.setAttribute("aria-label", props.label || "");
+  });
+  syncLabels();
+}
+
+function syncLabels(): void {
+  handleElements().forEach((handle, i) => {
+    const label = handle.querySelector<HTMLElement>(".kima-slider-label");
+    if (label) label.textContent = labelText(thumbs.value[i]?.value ?? null);
+  });
+}
+
+function currentValues(): number[] {
+  return thumbs.value.map((thumb) => thumb.value ?? props.min);
+}
+
+function createSlider(): void {
+  slider?.destroy();
+  slider = nouislider.create(target.value!, {
+    start: currentValues(),
+    connect: true,
+    /* nouislider 的 range = 值域 [min, max]；handle 个数由 start 长度决定。 */
+    range: { min: props.min, max: props.max },
+    step: props.step > 0 ? props.step : undefined,
+    orientation: vertical.value ? "vertical" : "horizontal",
+    /* 官方 PageUp/PageDown：step>1 一页一步，否则十步。 */
+    keyboardPageMultiplier: props.step > 1 ? 1 : 10,
+    /* 官方 tap 行为：点轨道取最近拇指（双拇指按中点二分语义等价）。 */
+    behaviour: "tap",
+  });
+
+  slider.on("slide", (values) => {
+    const list = ([] as number[]).concat(values as number | number[]);
+    list.forEach((value, i) => {
+      if (!thumbs.value[i]) return;
+      thumbs.value[i].value = value;
+      thumbs.value[i].dirty = true; /* markAsDirty */
+      thumbs.value[i].touched = true; /* markAsTouched */
+    });
+    suppressSet = true;
+    emit("update:modelValue", modelFromThumbs());
+    emit("input", modelFromThumbs());
+    suppressSet = false;
+    syncLabels();
+  });
+
+  slider.on("change", () => {
+    emit("change", modelFromThumbs());
+    syncLabels();
+  });
+
+  slider.on("update", () => {
+    syncLabels();
+  });
+
+  decorateHandles();
+  if (props.disabled) slider.disable();
+}
+
+/* 值镜像同步：nouislider 是位置权威，thumbs 是语义权威（dirty/touched/气泡/刻度）。 */
+function pushToSlider(values: number[]): void {
+  if (!slider) return;
+  suppressSet = true;
+  slider.set(values, false);
+  suppressSet = false;
+  syncLabels();
+}
+
+watch(
+  () => props.modelValue,
+  (model) => {
+    const previousLength = thumbs.value.length;
+    syncThumbsFromModel(model);
+    if (thumbs.value.length !== previousLength) {
+      createSlider();
+      return;
+    }
+    pushToSlider(currentValues());
+  },
+);
+
+/* 轴向/步长/值域/双拇指切换 → 重建 nouislider（start/range/step/orientation 都是创建期选项）。 */
+watch([orientation, () => props.step, () => props.min, () => props.max, isRange], () => {
+  createSlider();
+});
+
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (!slider) return;
+    if (disabled) slider.disable();
+    else slider.enable();
+  },
+);
+
+/* formResetCallback 逐行：恢复默认值 + pristine/untouched + 回发 v-model。 */
 function handleFormReset(): void {
   syncThumbsFromModel(defaultValue!);
   thumbs.value.forEach((thumb) => {
     thumb.dirty = false;
     thumb.touched = false;
   });
+  pushToSlider(currentValues());
   emit("update:modelValue", modelFromThumbs());
 }
 
+/* 官方 #valueFromPoint 的 tap 折回：nouislider tap 落原始比例，M3E 官方落折叠值
+ * （thumbRatio 折叠 + 步进取整），click 后事后校正到官方值。 */
+let tapRecord: { x: number; y: number; values: number[] } | null = null;
+
+useEventListener(target, "pointerdown", (e: PointerEvent) => {
+  tapRecord = slider ? { x: e.clientX, y: e.clientY, values: [...(slider.get() as number[])] } : null;
+});
+
+useEventListener(target, "click", (e: MouseEvent) => {
+  if (!slider || props.disabled || !tapRecord) return;
+  const record = tapRecord;
+  tapRecord = null;
+
+  const verticalNow = vertical.value;
+  const rect = root.value!.getBoundingClientRect();
+  const pos = verticalNow || direction.value === "rtl"
+    ? (verticalNow ? rect.bottom : rect.right) - (verticalNow ? e.clientY : e.clientX)
+    : (verticalNow ? e.clientY : e.clientX) - (verticalNow ? rect.top : rect.left);
+  const len = verticalNow ? rect.height : rect.width;
+  const size = verticalNow ? root.value!.clientHeight : root.value!.clientWidth;
+  const thumb = 16;
+  const step = props.step > 0 ? props.step : 1;
+  const numSteps = Math.floor((props.max - props.min) / step);
+  const thumbRatio = size ? thumb / size : 0;
+  const percentage = (pos / len - thumbRatio / 2) / (1 - thumbRatio || 1);
+  const fixedPercentage = Math.round(percentage * numSteps) / numSteps;
+  const impreciseValue = fixedPercentage * (props.max - props.min) + props.min;
+  const folded = Math.round(impreciseValue / step) * step;
+
+  /* tap 动了哪个 handle（双拇指最近拇指语义）就折回哪个。 */
+  const now = ([] as number[]).concat(slider.get() as number | number[]);
+  const index = now.findIndex((value, i) => value !== record.values[i]);
+  if (index < 0) return;
+  const clamped = Math.min(props.max, Math.max(props.min, folded));
+  if (Math.abs(now[index] - clamped) < 1e-6) return;
+
+  now[index] = clamped;
+  suppressSet = true;
+  slider.set(now, false);
+  suppressSet = false;
+  thumbs.value[index].value = clamped;
+  thumbs.value[index].dirty = true;
+  thumbs.value[index].touched = true;
+  emit("update:modelValue", modelFromThumbs());
+  emit("input", modelFromThumbs());
+  emit("change", modelFromThumbs());
+  syncLabels();
+});
+
 onMounted(() => {
+  createSlider();
   defaultValue = props.modelValue;
   ownerForm = root.value?.closest("form") ?? null;
   ownerForm?.addEventListener("reset", handleFormReset);
 });
 
 onBeforeUnmount(() => {
+  slider?.destroy();
   ownerForm?.removeEventListener("reset", handleFormReset);
 });
-
-/* updated() 的三个 watch（disabled 同步 / 轴向重测 / 值域重算）全部删除：
- * aria、ratio、ticks、轴几何都是 computed，响应式自动覆盖；
- * 单↔双切换（#handleSlotChange）由 useElementSize/useElementBounding 跟随元素替换自动重观察。 */
-watch(() => props.modelValue, (model) => {
-  syncThumbsFromModel(model);
-});
-
-/* SSR 也要带全套 aria：computed 在 SSR 渲染时同样求值，无需命令式兜底。 */
 </script>
 
 <template>
@@ -586,71 +455,31 @@ watch(() => props.modelValue, (model) => {
         'kima-slider--discrete': discrete,
         'kima-slider--labelled': labelled,
         'kima-slider--vertical': vertical,
+        'kima-slider--range': isRange,
         'kima-slider--rtl': direction === 'rtl',
-        'kima-slider--animating': animating,
       },
     ]"
   >
-    <!-- 官方 render() 同构：base > track 三段 + ticks + thumb。 -->
-    <div
-      class="base"
-      :class="{ range: isRange }"
-      :tabindex="!disabled ? '-1' : undefined"
-      @pointerdown="handlePointerDown"
-      @pointermove="handlePointerMove"
-      @pointerup="handlePointerUp"
-      @keydown="handleKeyDown"
-      @keyup="handleKeyUp"
-    >
-      <div class="track" aria-hidden="true">
-        <div class="track-inactive start"></div>
-        <div class="track-active"></div>
-        <div class="track-inactive end"></div>
-      </div>
-      <div class="ticks" aria-hidden="true">
-        <div
-          v-for="(tick, index) in ticks"
-          :key="index"
-          class="tick"
-          :class="[tick.active ? 'active' : 'inactive', { hidden: tick.hidden }]"
-          :style="{ '--_tick-ratio': ratioOf(tick.value) }"
-        ></div>
-      </div>
-      <!-- 官方 thumb render() 同构：label + base(focus-ring + touch + wrapper(handle))。 -->
-      <div
-        v-for="(thumb, index) in thumbs"
-        :key="index"
-        :ref="(el) => setThumbEl(thumb, el)"
-        class="kima-slider-thumb"
-        :class="{
-          'kima-slider-thumb--vertical': vertical,
-          'kima-slider-thumb--active': thumb.active,
-        }"
-        role="slider"
-        :tabindex="disabled ? undefined : 0"
-        :aria-disabled="disabled ? 'true' : undefined"
-        :aria-valuemin="ariaValueMin(index)"
-        :aria-valuemax="ariaValueMax(index)"
-        :aria-valuenow="ariaValueNow(index)"
-        :aria-orientation="orientation"
-        :aria-label="label || undefined"
-        :data-dirty="thumb.dirty ? '' : undefined"
-        :data-touched="thumb.touched ? '' : undefined"
-        :style="{ '--_thumb-ratio': thumbRatioOf(thumb) }"
-        @focusout="thumb.touched = true"
-      >
-        <div class="label" aria-hidden="true">{{ thumbLabelText(thumb) }}</div>
-        <div class="base">
-          <div class="focus-ring" aria-hidden="true">
-            <div class="outline"></div>
-          </div>
-          <div class="touch" aria-hidden="true"></div>
-          <div class="wrapper">
-            <div class="handle"></div>
-          </div>
-        </div>
-      </div>
+    <div ref="target" class="kima-slider__target"></div>
+
+    <!-- 留白两段（官方 track-inactive.start/end）：handle 覆盖区自然露出页面底色成留白槽。 -->
+    <div class="kima-slider__holes" aria-hidden="true">
+      <div class="kima-slider__hole-start"></div>
+      <div class="kima-slider__hole-active"></div>
+      <div class="kima-slider__hole-end"></div>
     </div>
+
+    <!-- 刻度（官方 .ticks）：thumb 盖住的隐藏由 computed 判定。 -->
+    <div class="kima-slider__ticks" aria-hidden="true">
+      <div
+        v-for="(tick, index) in ticks"
+        :key="index"
+        class="kima-slider__tick"
+        :class="[tick.active ? 'active' : 'inactive', { hidden: tick.hidden }]"
+        :style="{ '--_tick-ratio': ratioOf(tick.value) }"
+      ></div>
+    </div>
+
     <!-- 表单值（官方 thumb 的 formAssociated setFormValue；type=hidden 不参与校验）。 -->
     <div v-if="name !== undefined && !disabled" hidden aria-hidden="true">
       <input v-for="(thumb, index) in thumbs" :key="index" type="hidden" :name="name" :value="thumb.value ?? ''" />
@@ -662,23 +491,22 @@ watch(() => props.modelValue, (model) => {
 @use "sass:map";
 @use "../styles/mixins" as *;
 
-/* ============ M3E SliderElement.ts / SliderThumbElement.ts / FocusRingElement.ts 逐行照抄 ============
- * :host → .kima-slider；:state(--x) → .kima-slider--x；
- * ${DesignToken.*} → --kima-* token（_tokens.scss slider 块）；
- * 轨道形状 cssprop 的方向相关默认值按官方留 var() 回退（ltr/rtl/vertical 各自的编译值）。
- * slider 的 .base 用 > 直接子代选择器（thumb 内部还有同名 .base，不能串）。 */
+/* ============ M3E SliderElement / SliderThumbElement / FocusRingElement 造型 ============
+ * nouislider DOM 映射见头注释；:host → .kima-slider；nouislider 节点用 :deep。 */
 
-/* ---- SliderElement.ts :host（181-190）---- */
+/* ---- :host（181-190）+ 尺寸档 ---- */
 .kima-slider {
   display: inline-block;
   vertical-align: middle;
+  position: relative;
   min-inline-size: var(--kima-slider-min-width, 200px);
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   line-height: 0;
-  /* 圆角数据挂在根上（测量对象是拇指），拇指取 --kima-radius-resolved。 */
+  /* 拇指包裹宽（4+6×2）：留白两段与刻度的 span 同源。 */
+  --kima-slider-thumb-size: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
   @include kima-radius-vars;
 }
 .kima-slider[hidden] {
@@ -688,9 +516,7 @@ watch(() => props.modelValue, (model) => {
   cursor: pointer;
 }
 
-/* ---- 尺寸档（197-200 / 231-233 / 262-264 / 290-292）----
- * 官方五档的编译值排成映射循环生成，不逐档手抄：
- * root = 根高、track = 轨道高、corner = 轨道圆角（ShapeToken.corner.*Start/End 展开值）。 */
+/* 五档编译值：root 根高 / track 轨道高 / corner 轨道圆角。 */
 $slider-metrics: (
   "extra-small": (root: 44px, track: 16px, corner: 8px),
   "small": (root: 44px, track: 24px, corner: 8px),
@@ -698,7 +524,6 @@ $slider-metrics: (
   "large": (root: 68px, track: 56px, corner: 16px),
   "extra-large": (root: 108px, track: 96px, corner: 28px),
 );
-/* 形状 token 组：extra-small 与 small 官方共用 small 组 token。 */
 $slider-shape-groups: (
   "small": ("extra-small", "small"),
   "medium": ("medium",),
@@ -706,7 +531,6 @@ $slider-shape-groups: (
   "extra-large": ("extra-large",),
 );
 
-/* :is() 选择器列表：把尺寸列表拼成 .kima-slider--a, .kima-slider--b。 */
 @function kima-slider-is-selector($sizes) {
   $sel: "";
   @each $size in $sizes {
@@ -717,384 +541,166 @@ $slider-shape-groups: (
 
 @each $token, $sizes in $slider-shape-groups {
   $first: nth($sizes, 1);
-  $corner: map.get($slider-metrics, $first, "corner");
-  $root: map.get($slider-metrics, $first, "root");
   $is: kima-slider-is-selector($sizes);
+  /* Sass 自定义属性只认花括号插值，函数与变量都不求值。 */
+  $cfg: map.get($slider-metrics, $first);
+  $root-h: map.get($cfg, "root");
+  $track-h: map.get($cfg, "track");
 
   .kima-slider:is(#{$is}) {
-    height: var(--kima-slider-#{$token}-height, $root);
-  }
-  /* ---- 轨道圆角 ltr（201-224 / 234-247 / 265-275 / 293-306）---- */
-  .kima-slider:not(.kima-slider--rtl):is(#{$is}) > .base {
-    --_slider-active-track-shape: var(--kima-slider-#{$token}-active-track-shape, #{$corner} 0 0 #{$corner});
-    --_slider-inactive-track-start-shape: var(--kima-slider-#{$token}-inactive-active-track-start-shape, #{$corner} 0 0 #{$corner});
-    --_slider-inactive-track-end-shape: var(--kima-slider-#{$token}-inactive-track-end-shape, 0 #{$corner} #{$corner} 0);
-  }
-  /* ---- 轨道圆角 rtl（镜像）---- */
-  .kima-slider.kima-slider--rtl:is(#{$is}) > .base {
-    --_slider-active-track-shape: var(--kima-slider-#{$token}-active-track-shape, 0 #{$corner} #{$corner} 0);
-    --_slider-inactive-track-start-shape: var(--kima-slider-#{$token}-inactive-active-track-start-shape, 0 #{$corner} #{$corner} 0);
-    --_slider-inactive-track-end-shape: var(--kima-slider-#{$token}-inactive-track-end-shape, #{$corner} 0 0 #{$corner});
+    height: var(--kima-slider-#{$token}-height, #{$root-h});
+    --_track-h: #{$track-h};
   }
 }
 
-/* ---- 轨道高（225-230 / 259-261 / 287-289 / 321-323）---- */
+/* 垂直各档：宽 = 根高 token（extra-small 共用 small 组）。 */
 @each $size, $metrics in $slider-metrics {
-  .kima-slider--#{$size} .track {
-    height: var(--kima-slider-#{$size}-track-height, map.get($metrics, "track"));
-  }
-}
+  $track-h: map.get($metrics, "track");
+  $root-h: map.get($metrics, "root");
 
-/* ---- 动画态（324-329）：spring.fastEffects。 ---- */
-.kima-slider--animating .track-active,
-.kima-slider--animating .track-inactive.start,
-.kima-slider--animating .track-inactive.end {
-  transition:
-    margin-inline-start var(--kima-slider-motion-fast-effects),
-    width var(--kima-slider-motion-fast-effects);
-}
-
-/* ---- .base / .track / 轨道三段（330-367）---- */
-.kima-slider > .base {
-  contain: layout style;
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  outline: none;
-  touch-action: none;
-  /* 拇指包裹宽（4+6×2）与可移动跨度：轨道三段 / thumb / 刻度位置全由 ratio × span 推导。 */
-  --_slider-thumb-size: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
-  --_slider-span: calc(100% - var(--_slider-thumb-size));
-}
-.kima-slider .track {
-  contain: layout style paint;
-  position: relative;
-  flex: 1 1 auto;
-  touch-action: none;
-}
-.kima-slider .track-inactive,
-.kima-slider .track-active {
-  contain: layout style paint;
-  position: absolute;
-  height: 100%;
-  touch-action: none;
-}
-.kima-slider .track-active {
-  border-radius: var(--_slider-active-track-middle-shape, var(--_slider-active-track-shape));
-}
-.kima-slider .track-inactive.start {
-  border-radius: var(--_slider-inactive-track-start-shape);
-}
-.kima-slider .track-inactive.end {
-  border-radius: var(--_slider-inactive-track-end-shape);
-}
-
-/* 水平轨道三段：单 thumb 用 --_slider-ratio，双 thumb 用 -l/-u。
- * pos = r × span；W − pos − t = (1 − r) × span，与官方像素变量逐位恒等。 */
-.kima-slider > .base:not(.range) .track-active {
-  width: calc(var(--_slider-ratio, 0) * var(--_slider-span));
-}
-.kima-slider > .base:not(.range) .track-inactive.end {
-  margin-inline-start: calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size));
-  width: calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span));
-}
-.kima-slider > .base.range .track-inactive.start {
-  width: calc(var(--_slider-ratio-l, 0) * var(--_slider-span));
-}
-.kima-slider > .base.range .track-active {
-  margin-inline-start: calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size));
-  width: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span) - var(--_slider-thumb-size));
-}
-.kima-slider > .base.range .track-inactive.end {
-  margin-inline-start: calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size));
-  width: calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span));
-}
-
-/* 双 thumb 时 active 段方角（#handleSlotChange 的 middle-shape 0）。 */
-.kima-slider > .base.range {
-  --_slider-active-track-middle-shape: 0;
-}
-
-/* ---- .ticks / .tick（368-386）---- */
-.kima-slider .ticks {
-  position: absolute;
-  width: 100%;
-  height: var(--kima-slider-tick-size, 4px);
-  overflow: visible;
-  touch-action: none;
-}
-.kima-slider .tick {
-  position: absolute;
-  top: 0;
-  touch-action: none;
-  inset-inline-start: calc(
-    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
-      var(--_tick-ratio, 0) * var(--_slider-span)
-  );
-  width: var(--kima-slider-tick-size, 4px);
-  height: var(--kima-slider-tick-size, 4px);
-  border-radius: var(--kima-slider-tick-shape, var(--kima-radius-full));
-}
-.kima-slider .tick.hidden {
-  visibility: hidden;
-}
-
-/* ---- 轨道与刻度配色（387-420）---- */
-.kima-slider:not(.kima-slider--disabled) .track-inactive {
-  background-color: var(--kima-slider-inactive-track-color, var(--kima-secondary-container));
-}
-.kima-slider--disabled .track-inactive {
-  background-color: color-mix(
-    in srgb,
-    var(--kima-slider-disabled-inactive-track-color, var(--kima-on-surface))
-      var(--kima-slider-disabled-inactive-track-opacity, 12%),
-    transparent
-  );
-}
-.kima-slider:not(.kima-slider--disabled) .track-active {
-  background-color: var(--kima-slider-active-track-color, var(--kima-primary));
-}
-.kima-slider--disabled .track-active {
-  background-color: color-mix(
-    in srgb,
-    var(--kima-slider-disabled-active-track-color, var(--kima-on-surface))
-      var(--kima-slider-disabled-active-track-opacity, 38%),
-    transparent
-  );
-}
-.kima-slider:not(.kima-slider--disabled) .tick.active {
-  background-color: var(--kima-slider-tick-active-color, var(--kima-on-primary));
-}
-.kima-slider--disabled .tick.active {
-  background-color: var(--kima-slider-disabled-tick-active-color, var(--kima-inverse-on-surface));
-}
-.kima-slider:not(.kima-slider--disabled) .tick.inactive {
-  background-color: var(--kima-slider-tick-inactive-color, var(--kima-on-secondary-container));
-}
-.kima-slider--disabled .tick.inactive {
-  background-color: var(--kima-slider-disabled-tick-inactive-color, var(--kima-on-surface));
-}
-.kima-slider:not(.kima-slider--discrete) .tick.active {
-  display: none;
-}
-
-/* ---- labelled：悬停/聚焦显示数值气泡（424-429）---- */
-.kima-slider--labelled:hover > .base,
-.kima-slider--labelled:focus-within > .base {
-  --_slider-label-visibility: visible;
-  --_slider-label-opacity: 1;
-  --_slider-label-transform: scale(1);
-}
-
-/* ---- 强制对比色（430-462）---- */
-@media (forced-colors: active) {
-  .kima-slider:not(.kima-slider--disabled) .track-inactive {
-    background-color: unset;
+  .kima-slider--#{$size} {
+    --_track-h: #{$track-h};
   }
-  .kima-slider:not(.kima-slider--disabled) > .base.range .track-inactive.start,
-  .kima-slider:not(.kima-slider--disabled) .track-inactive.end {
-    border: 1px solid CanvasText;
-    box-sizing: border-box;
-  }
-  .kima-slider:not(.kima-slider--disabled) .tick.inactive {
-    background-color: CanvasText;
-  }
-  .kima-slider:not(.kima-slider--disabled) .tick.active {
-    background-color: Canvas;
-  }
-  .kima-slider:not(.kima-slider--disabled) .track-active {
-    background-color: CanvasText;
-  }
-  .kima-slider--disabled > .base.range .track-inactive.start,
-  .kima-slider--disabled .track-inactive.end {
-    border: 1px solid GrayText;
-    box-sizing: border-box;
-  }
-  .kima-slider--disabled .track-active {
-    background-color: GrayText;
-  }
-  .kima-slider--disabled .tick.inactive {
-    background-color: GrayText;
-  }
-  .kima-slider--disabled .tick.active {
-    background-color: Canvas;
+  .kima-slider.kima-slider--vertical.kima-slider--#{$size} {
+    height: auto;
+    width: var(--kima-slider-#{if($size == "extra-small", "small", $size)}-height, #{$root-h});
   }
 }
-
-/* ---- 垂直方向（477-636，官方在水平规则之后追加，源序即优先）----
- * 官方 vertical 段的 :host(:state(--vertical)) 带 :host 伪类，特异性压过横向
- * :host 规则；平移后横向规则是 .kima-slider <类>，vertical 必须双类起步才能
- * 保持官方的覆盖方向（vertical 覆盖横向，而不是反过来）。 */
 .kima-slider.kima-slider--vertical {
   min-inline-size: auto;
   min-block-size: var(--kima-slider-min-width, 200px);
-  /* 根是 .base 的包含块。 */
+}
+
+/* 轨道圆角（ltr / rtl 镜像）：官方 ShapeToken.corner.*Start/End 展开值。 */
+@each $token, $sizes in $slider-shape-groups {
+  $corner: map.get(map.get($slider-metrics, nth($sizes, 1)), "corner");
+  $is: kima-slider-is-selector($sizes);
+
+  .kima-slider:not(.kima-slider--rtl):is(#{$is}) {
+    --_slider-active-track-shape: #{$corner} 0 0 #{$corner};
+    --_slider-inactive-track-start-shape: #{$corner} 0 0 #{$corner};
+    --_slider-inactive-track-end-shape: 0 #{$corner} #{$corner} 0;
+  }
+  .kima-slider.kima-slider--rtl:is(#{$is}) {
+    --_slider-active-track-shape: 0 #{$corner} #{$corner} 0;
+    --_slider-inactive-track-start-shape: 0 #{$corner} #{$corner} 0;
+    --_slider-inactive-track-end-shape: #{$corner} 0 0 #{$corner};
+  }
+  /* 垂直圆角 = 对称角值组合。 */
+  .kima-slider.kima-slider--vertical:is(#{$is}) {
+    --_slider-active-track-shape: 0 0 #{$corner} #{$corner};
+    --_slider-inactive-track-start-shape: 0 0 #{$corner} #{$corner};
+    --_slider-inactive-track-end-shape: #{$corner} #{$corner} 0 0;
+  }
+}
+
+/* ---- nouislider 骨架定位 ----
+ * nouislider 模型：origin 是满宽/满高层 + translate(-(100−v)%) 定位，handle 钉在 origin 边缘；
+ * connect 用 translate + scale 内联驱动（这里只取颜色不取几何）。
+ * handle 中心锚点 C(v) = v% × 轴长 − 8：留白两段、活动段、刻度全部对齐这个锚点。 */
+.kima-slider__target {
   position: relative;
-}
-.kima-slider.kima-slider--vertical > .base {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  flex-direction: column;
-}
-/* 垂直各档：宽 = 根高 token、轨道宽 = 轨道高 token（extra-small 共用 small 组 token）。 */
-@each $size, $metrics in $slider-metrics {
-  $token: if($size == "extra-small", "small", $size);
-
-  .kima-slider.kima-slider--vertical.kima-slider--#{$size} {
-    height: auto;
-    width: var(--kima-slider-#{$token}-height, map.get($metrics, "root"));
-  }
-  .kima-slider.kima-slider--vertical.kima-slider--#{$size} .track {
-    height: auto;
-    width: var(--kima-slider-#{$size}-track-height, map.get($metrics, "track"));
-  }
-}
-/* 垂直圆角 = 对称角值组合（官方 0 0 small small 等）。 */
-@each $size, $metrics in $slider-metrics {
-  $corner: map.get($metrics, "corner");
-
-  .kima-slider.kima-slider--vertical.kima-slider--#{$size} > .base {
-    --_slider-active-track-shape: var(
-      --kima-slider-#{$size}-active-track-shape,
-      0 0 #{$corner} #{$corner}
-    );
-    --_slider-inactive-track-start-shape: var(
-      --kima-slider-#{$size}-inactive-active-track-start-shape,
-      0 0 #{$corner} #{$corner}
-    );
-    --_slider-inactive-track-end-shape: var(
-      --kima-slider-#{$size}-inactive-track-end-shape,
-      #{$corner} #{$corner} 0 0
-    );
-  }
-}
-.kima-slider.kima-slider--vertical .track-inactive,
-.kima-slider.kima-slider--vertical .track-active {
   width: 100%;
-  height: auto;
-  margin-inline-start: 0;
-}
-/* 垂直轨道三段：同一组 ratio 变量换成 bottom/height 推导（自底向上）。
- * width 显式回 100%、margin-inline-start 回 0：水平 width/margin 的 calc 规则特异性更高，
- * 不压住会把宽度算成轨道宽、把段往左推。 */
-.kima-slider.kima-slider--vertical > .base:not(.range) .track-active {
-  bottom: 0;
-  margin-inline-start: 0;
-  width: 100%;
-  height: calc(var(--_slider-ratio, 0) * var(--_slider-span));
-}
-.kima-slider.kima-slider--vertical > .base:not(.range) .track-inactive.end {
-  bottom: calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size));
-  margin-inline-start: 0;
-  width: 100%;
-  height: calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span));
-}
-.kima-slider.kima-slider--vertical > .base.range .track-inactive.start {
-  bottom: 0;
-  margin-inline-start: 0;
-  width: 100%;
-  height: calc(var(--_slider-ratio-l, 0) * var(--_slider-span));
-}
-.kima-slider.kima-slider--vertical > .base.range .track-active {
-  bottom: calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size));
-  margin-inline-start: 0;
-  width: 100%;
-  height: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span) - var(--_slider-thumb-size));
-}
-.kima-slider.kima-slider--vertical > .base.range .track-inactive.end {
-  bottom: calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size));
-  margin-inline-start: 0;
-  width: 100%;
-  height: calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span));
-}
-.kima-slider.kima-slider--vertical.kima-slider--animating .track-active,
-.kima-slider.kima-slider--vertical.kima-slider--animating .track-inactive.start,
-.kima-slider.kima-slider--vertical.kima-slider--animating .track-inactive.end {
-  transition:
-    bottom var(--kima-slider-motion-fast-effects),
-    height var(--kima-slider-motion-fast-effects);
-}
-.kima-slider.kima-slider--vertical .ticks {
-  width: var(--kima-slider-tick-size, 4px);
   height: 100%;
 }
-.kima-slider.kima-slider--vertical .tick {
-  top: auto;
-  inset-inline-start: 0;
-  bottom: calc(
-    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
-      var(--_tick-ratio, 0) * var(--_slider-span)
-  );
+.kima-slider :deep(.noUi-base) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* 垂直 min 在顶（nouislider），M3E min 在底：base 翻转，handle 内容再翻回来保持文字正立。 */
+.kima-slider--vertical :deep(.noUi-base) {
+  transform: scaleY(-1);
+}
+.kima-slider--vertical :deep(.noUi-handle) {
+  transform: scaleY(-1);
+}
+.kima-slider :deep(.noUi-connects) {
+  position: absolute;
+  inset: 0;
+}
+/* 活动段几何交自建 hole-active（锚点对齐 nouislider），connect 只留元素不画。 */
+.kima-slider :deep(.noUi-connect) {
+  position: absolute;
+  inset: 0;
+  background-color: transparent;
 }
 
-/* ============ SliderThumbElement.ts（thumb :host 与内部结构） ============ */
-
-/* :host（77-89）：绝对定位竖列，宽度由内容收缩（wrapper 4+6×2=16）。 */
-.kima-slider-thumb {
-  display: block;
-  box-sizing: border-box;
+/* ---- handle = 官方 thumb：16px 包裹 + 4px 竖条 + 48px 命中区 ---- */
+.kima-slider :deep(.noUi-origin) {
   position: absolute;
-  outline: none;
   top: 0;
   bottom: 0;
-  /* 水平定位：ratio × span（rtl 由逻辑属性自动镜像）。 */
-  inset-inline-start: calc(var(--_thumb-ratio, 0) * var(--_slider-span));
-  /* 圆角归一到拇指自身；不传 radius 时就是官方全圆。
-   * 归一值在根上算出（测量对象就是这个拇指），用 var 兜底读。
-   * 胶囊拇指豁免 squircle：full 档保持圆弧。内部 base/touch/focus-ring 全部
-   * border-radius/corner-shape: inherit，一处覆写全链生效。 */
+  left: 0;
+  right: 0;
+}
+.kima-slider :deep(.noUi-handle) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
+  outline: none;
   border-radius: var(--kima-radius-resolved, var(--kima-slider-thumb-shape, var(--kima-radius-full)));
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
 }
-.kima-slider-thumb[hidden] {
-  display: none;
+.kima-slider--vertical :deep(.noUi-handle) {
+  top: auto;
+  bottom: 0;
+  right: auto;
+  left: 0;
+  width: auto;
+  height: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
 }
-
-/* thumb 内 .base（93-104）。 */
-.kima-slider-thumb > .base {
-  contain: layout style;
-  box-sizing: border-box;
-  vertical-align: middle;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-}
-
-/* .touch（105-111）：48px 命中区。 */
-.kima-slider-thumb .touch {
+/* 竖条 handle（横）/ 横条 handle（垂直）。 */
+.kima-slider :deep(.noUi-handle)::before {
+  content: "";
   position: absolute;
-  height: 48px;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--kima-slider-thumb-width, 4px);
+  border-radius: inherit;
+  background-color: var(--kima-slider-thumb-color, var(--kima-primary));
+  transition: width var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
+}
+.kima-slider--vertical :deep(.noUi-handle)::before {
+  top: 50%;
+  bottom: auto;
   left: 0;
   right: 0;
-  touch-action: none;
+  translate: 0 -50%;
+  width: auto;
+  height: var(--kima-slider-thumb-width, 4px);
+  transition: height var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
+}
+/* 按压/聚焦/拖动态 → 2px（官方 164-166）。 */
+.kima-slider :deep(.noUi-handle:active)::before,
+.kima-slider :deep(.noUi-handle:focus-visible)::before,
+.kima-slider--dragging :deep(.noUi-handle::before) {
+  width: var(--kima-slider-thumb-pressed-width, 2px);
+}
+.kima-slider--vertical :deep(.noUi-handle:active)::before,
+.kima-slider--vertical :deep(.noUi-handle:focus-visible)::before {
+  width: auto;
+  height: var(--kima-slider-thumb-pressed-width, 2px);
+}
+.kima-slider--disabled :deep(.noUi-handle::before) {
+  opacity: var(--kima-slider-thumb-disabled-opacity, 38%);
+  background-color: var(--kima-slider-thumb-disabled-color, var(--kima-on-surface));
+}
+/* 48px 命中区（官方 .touch）。 */
+.kima-slider :deep(.noUi-handle)::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
 }
 
-/* .wrapper（112-118）：handle 4px + padding 6×2。 */
-.kima-slider-thumb .wrapper {
-  display: inline-flex;
-  justify-content: center;
-  height: 100%;
-  border-radius: inherit;
-  width: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
-}
-
-/* ---- FocusRingElement.ts（焦点环原语，官方逐行）----
- * 定位直接取外扩厚度一圈（官方 thumb 119-124）：原语默认 inset 0 不保留，
- * 垂直方向的覆盖在文件尾部的 --vertical 块（源序在后）。 */
-.kima-slider-thumb .focus-ring {
-  display: block;
+/* ---- 焦点环（FocusRingElement 原语 + grow-shrink 动画） ---- */
+.kima-slider :deep(.kima-slider-ring) {
   position: absolute;
   top: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
   bottom: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
@@ -1103,72 +709,25 @@ $slider-shape-groups: (
   pointer-events: none;
   border-radius: inherit;
   corner-shape: inherit;
-  outline: none;
 }
-.kima-slider-thumb .focus-ring[hidden] {
-  display: none;
-}
-.kima-slider-thumb .focus-ring .outline {
-  contain: layout style;
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  corner-shape: inherit;
-  z-index: 1;
-  outline-color: var(--kima-slider-focus-ring-color, var(--kima-primary));
-  outline-width: var(--kima-slider-focus-ring-thickness, 3px);
-  visibility: var(--kima-slider-focus-ring-visibility, visible);
-}
-.kima-slider-thumb .focus-ring:not([inward]) .outline {
+.kima-slider :deep(.noUi-handle:focus-visible .kima-slider-ring) {
+  outline: var(--kima-slider-focus-ring-thickness, 3px) solid var(--kima-slider-focus-ring-color, var(--kima-primary));
   outline-offset: var(--kima-slider-focus-ring-outward-offset, 2px);
-}
-.kima-slider-thumb .focus-ring[inward] .outline {
-  outline-offset: calc(var(--kima-slider-focus-ring-inward-offset, 0px) - var(--kima-slider-focus-ring-thickness, 3px));
-}
-
-/* .outline.visible：官方由 FocusController 驱动（键盘触发）；thumb 内等价 :focus-visible。 */
-.kima-slider-thumb:focus-visible .outline {
-  outline-style: solid;
-}
-.kima-slider-thumb:focus-visible .focus-ring:not([inward]) .outline {
   animation: kima-slider-ring-grow-shrink var(--kima-slider-focus-ring-duration, 500ms);
-}
-.kima-slider-thumb:focus-visible .focus-ring[inward] .outline {
-  animation: kima-slider-ring-shrink-grow var(--kima-slider-focus-ring-duration, 500ms);
 }
 @keyframes kima-slider-ring-grow-shrink {
   50% {
     outline-width: calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2));
   }
 }
-@keyframes kima-slider-ring-shrink-grow {
-  50% {
-    outline-offset: calc(
-      var(--kima-slider-focus-ring-inward-offset, 0px) -
-        calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2))
-    );
-    outline-width: calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2));
-  }
-}
 @media (prefers-reduced-motion) {
-  .kima-slider-thumb:focus-visible .outline {
+  .kima-slider :deep(.noUi-handle:focus-visible .kima-slider-ring) {
     animation: none;
   }
 }
-@media (forced-colors: active) {
-  .kima-slider-thumb .focus-ring .outline {
-    outline-color: Highlight;
-  }
-}
 
-/* .label（125-151）：inverse 底气泡，label.medium 排版。 */
-.kima-slider-thumb .label {
-  -webkit-user-select: none;
-  user-select: none;
+/* ---- 数值气泡（官方 .label）：悬停 / 按下 / 键盘聚焦可见 ---- */
+.kima-slider :deep(.kima-slider-label) {
   position: absolute;
   display: flex;
   align-items: center;
@@ -1183,7 +742,7 @@ $slider-shape-groups: (
   width: var(--kima-slider-label-width, 48px);
   height: var(--kima-slider-label-height, 44px);
   top: calc(0px - var(--kima-slider-label-height, 44px) - var(--kima-slider-label-margin, 4px));
-  inset-inline-start: calc(0px - 100%);
+  left: calc(0px - var(--kima-slider-thumb-width, 4px) - calc(var(--kima-slider-thumb-padding, 6px) * 2));
   border-radius: var(--kima-slider-label-shape, var(--kima-radius-full));
   background-color: var(--kima-slider-label-container-color, var(--kima-inverse-surface, var(--kima-primary)));
   color: var(--kima-slider-label-color, var(--kima-inverse-on-surface, var(--kima-on-primary)));
@@ -1193,94 +752,198 @@ $slider-shape-groups: (
   letter-spacing: var(--kima-slider-label-tracking, 0.5px);
 }
 @starting-style {
-  .kima-slider-thumb .label {
+  .kima-slider :deep(.kima-slider-label) {
     opacity: 0;
     transform: scale(0);
   }
 }
-
-/* .handle（158-163）：4px 竖条，宽度 short2 过渡。 */
-.kima-slider-thumb .handle {
-  height: 100%;
-  width: var(--kima-slider-thumb-width, 4px);
-  border-radius: inherit;
-  transition: width var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
+.kima-slider--labelled:hover :deep(.kima-slider-label),
+.kima-slider--labelled:has(.noUi-handle:active) :deep(.kima-slider-label),
+.kima-slider--labelled:has(.noUi-handle:focus-visible) :deep(.kima-slider-label) {
+  --_slider-label-visibility: visible;
+  --_slider-label-opacity: 1;
+  --_slider-label-transform: scale(1);
+}
+/* 垂直：气泡挂 handle 左侧。 */
+.kima-slider--vertical :deep(.kima-slider-label) {
+  top: calc(50% - calc(var(--kima-slider-label-height, 44px) / 2));
+  left: calc(0px - var(--kima-slider-label-width, 48px) - var(--kima-slider-label-margin, 4px));
 }
 
-/* 按压/聚焦/拖动态 → 2px（164-166）。 */
-.kima-slider-thumb:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"]) .handle {
-  width: var(--kima-slider-thumb-pressed-width, 2px);
+/* ---- 留白两段（官方 track-inactive）：ratio × span 推导 ---- */
+.kima-slider__holes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kima-slider__hole-start,
+.kima-slider__hole-active,
+.kima-slider__hole-end {
+  position: absolute;
+  background-color: var(--kima-slider-inactive-track-color, var(--kima-secondary-container));
+}
+.kima-slider--disabled .kima-slider__hole-start,
+.kima-slider--disabled .kima-slider__hole-end {
+  background-color: color-mix(
+    in srgb,
+    var(--kima-slider-disabled-inactive-track-color, var(--kima-on-surface))
+      var(--kima-slider-disabled-inactive-track-opacity, 12%),
+    transparent
+  );
+}
+/* 水平：轨道高居中；几何锚点 = nouislider handle 中心 C = v% × W − 8。
+ * 留白两段 = 官方 track-inactive：首段 [0, posL]、尾段 [posU, W]；
+ * 活动段 = [posL, posU]（单 thumb 由 hole-start 改画活动色，双 thumb 用 hole-active）。 */
+.kima-slider__hole-start,
+.kima-slider__hole-active,
+.kima-slider__hole-end {
+  top: 50%;
+  translate: 0 -50%;
+  height: var(--_track-h);
+}
+.kima-slider__hole-start {
+  left: 0;
+  width: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100% - var(--kima-slider-thumb-size, 16px));
+  border-radius: var(--_slider-inactive-track-start-shape);
+}
+.kima-slider__hole-active {
+  inset-inline-start: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100%);
+  width: calc(
+    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) * 100% -
+      var(--kima-slider-thumb-size, 16px)
+  );
+  background-color: var(--kima-slider-active-track-color, var(--kima-primary));
+}
+.kima-slider__hole-end {
+  inset-inline-start: calc(var(--_slider-ratio-u, var(--_slider-ratio, 0)) * 100%);
+  width: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * 100%);
+  border-radius: var(--_slider-inactive-track-end-shape);
+}
+.kima-slider:not(.kima-slider--range) .kima-slider__hole-start {
+  background-color: var(--kima-slider-active-track-color, var(--kima-primary));
+  border-radius: var(--_slider-active-track-shape);
+}
+.kima-slider--disabled:not(.kima-slider--range) .kima-slider__hole-start {
+  background-color: color-mix(
+    in srgb,
+    var(--kima-slider-disabled-active-track-color, var(--kima-on-surface))
+      var(--kima-slider-disabled-active-track-opacity, 38%),
+    transparent
+  );
+}
+/* 垂直：自底向上。 */
+.kima-slider--vertical .kima-slider__hole-start,
+.kima-slider--vertical .kima-slider__hole-active,
+.kima-slider--vertical .kima-slider__hole-end {
+  top: auto;
+  height: auto;
+  left: 50%;
+  translate: -50% 0;
+  width: var(--_track-h);
+}
+.kima-slider--vertical .kima-slider__hole-start {
+  bottom: 0;
+  height: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100% - var(--kima-slider-thumb-size, 16px));
+}
+.kima-slider--vertical .kima-slider__hole-active {
+  bottom: calc(var(--_slider-ratio-l, var(--_slider-ratio, 0)) * 100%);
+  height: calc(
+    (var(--_slider-ratio-u, var(--_slider-ratio, 0)) - var(--_slider-ratio-l, var(--_slider-ratio, 0))) * 100% -
+      var(--kima-slider-thumb-size, 16px)
+  );
+  background-color: var(--kima-slider-active-track-color, var(--kima-primary));
+}
+.kima-slider--vertical .kima-slider__hole-end {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--_slider-ratio-u, var(--_slider-ratio, 0)) * 100%);
+  height: calc((1 - var(--_slider-ratio-u, var(--_slider-ratio, 0))) * 100%);
 }
 
-/* handle 配色（167-173）。 */
-.kima-slider-thumb:not([aria-disabled="true"]) .handle {
-  background-color: var(--kima-slider-thumb-color, var(--kima-primary));
+/* ---- 刻度（官方 .ticks / .tick）---- */
+.kima-slider__ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-.kima-slider-thumb[aria-disabled="true"] .handle {
-  opacity: var(--kima-slider-thumb-disabled-opacity, 38%);
-  background-color: var(--kima-slider-thumb-disabled-color, var(--kima-on-surface));
+.kima-slider__tick {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  /* 刻度中心对齐 nouislider handle 中心（p% × W − 8）：left = 中心 − 2。 */
+  inset-inline-start: calc(var(--_tick-ratio, 0) * 100% - 10px);
+  width: var(--kima-slider-tick-size, 4px);
+  height: var(--kima-slider-tick-size, 4px);
+  border-radius: var(--kima-slider-tick-shape, var(--kima-radius-full));
+}
+.kima-slider__tick.hidden {
+  visibility: hidden;
+}
+.kima-slider__tick.inactive {
+  background-color: var(--kima-slider-tick-inactive-color, var(--kima-on-secondary-container));
+}
+.kima-slider__tick.active {
+  background-color: var(--kima-slider-tick-active-color, var(--kima-on-primary));
+}
+.kima-slider--disabled .kima-slider__tick.inactive {
+  background-color: var(--kima-slider-disabled-tick-inactive-color, var(--kima-on-surface));
+}
+.kima-slider--disabled .kima-slider__tick.active {
+  background-color: var(--kima-slider-disabled-tick-active-color, var(--kima-inverse-on-surface));
+}
+.kima-slider:not(.kima-slider--discrete) .kima-slider__tick.active {
+  display: none;
+}
+/* 垂直刻度：自底向上，贴基座左缘（官方 inset-inline-start: 0）。 */
+.kima-slider--vertical .kima-slider__tick {
+  top: auto;
+  translate: none;
+  inset-inline-start: 0;
+  bottom: calc(var(--_tick-ratio, 0) * 100% - 10px);
 }
 
-@media (prefers-reduced-motion) {
-  .kima-slider-thumb .label {
-    transition: none;
-  }
-}
-
+/* ---- 强制对比色（官方 430-462）---- */
 @media (forced-colors: active) {
-  .kima-slider-thumb .label {
+  .kima-slider__hole-start,
+  .kima-slider__hole-end {
+    background-color: unset;
+    border: 1px solid CanvasText;
+    box-sizing: border-box;
+  }
+  .kima-slider :deep(.noUi-connect) {
+    background-color: CanvasText;
+  }
+  .kima-slider__tick.inactive {
+    background-color: CanvasText;
+  }
+  .kima-slider__tick.active {
+    background-color: Canvas;
+  }
+  .kima-slider--disabled .kima-slider__hole-start,
+  .kima-slider--disabled .kima-slider__hole-end {
+    border-color: GrayText;
+  }
+  .kima-slider--disabled :deep(.noUi-connect) {
+    background-color: GrayText;
+  }
+  .kima-slider--disabled .kima-slider__tick.inactive {
+    background-color: GrayText;
+  }
+  .kima-slider--disabled .kima-slider__tick.active {
+    background-color: Canvas;
+  }
+  .kima-slider :deep(.kima-slider-label) {
     forced-color-adjust: none;
     background-color: CanvasText;
     color: Canvas;
   }
-  .kima-slider-thumb:not([aria-disabled="true"]) .handle {
+  .kima-slider :deep(.noUi-handle::before) {
     background-color: CanvasText;
   }
-  .kima-slider-thumb[aria-disabled="true"] .handle {
-    opacity: unset;
-    background-color: GrayText;
+}
+@media (prefers-reduced-motion) {
+  .kima-slider :deep(.kima-slider-label) {
+    transition: none;
   }
-}
-
-/* ---- thumb 垂直方向（203-245）---- */
-.kima-slider-thumb--vertical {
-  top: auto;
-  /* 垂直定位：自底向上 ratio × span。 */
-  bottom: calc(var(--_thumb-ratio, 0) * var(--_slider-span));
-  inset-inline: 0;
-  height: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
-}
-.kima-slider-thumb--vertical .touch {
-  height: auto;
-  width: 48px;
-  top: 0;
-  bottom: 0;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-}
-.kima-slider-thumb--vertical .wrapper {
-  width: 100%;
-  height: 100%;
-  align-items: center;
-}
-.kima-slider-thumb--vertical .handle {
-  width: 100%;
-  height: var(--kima-slider-thumb-width, 4px);
-  transition: height var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
-}
-.kima-slider-thumb--vertical:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"])
-  .handle {
-  width: 100%;
-  height: var(--kima-slider-thumb-pressed-width, 2px);
-}
-.kima-slider-thumb--vertical .focus-ring {
-  top: var(--kima-slider-focus-ring-thickness, 3px);
-  bottom: var(--kima-slider-focus-ring-thickness, 3px);
-  left: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  right: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-}
-.kima-slider-thumb--vertical .label {
-  top: calc(50% - calc(var(--kima-slider-label-height, 44px) / 2));
-  inset-inline-start: calc(0px - var(--kima-slider-label-width, 48px) - var(--kima-slider-label-margin, 4px));
 }
 </style>
