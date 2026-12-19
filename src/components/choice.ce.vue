@@ -54,12 +54,11 @@ function layoutSegmented(): void {
   for (const seg of segs) seg.style.width = `${widest}px`;
   /* 整条 = n × 最宽；比行容器宽就让它横向滑动查看（滚动条隐藏），否则溢出破壳。
    * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。
-   * 涟漪也挂行容器：整条从触点扩开、裁切跟容器圆角，不被段形切成方块。 */
+   * 涟漪挂标签胶囊面：整颗胶囊内从触点扩开、裁切跟胶囊圆角。 */
   const total = widest * segs.length;
   const overflow = total > parent.clientWidth;
   parent.style.overflowX = overflow ? "auto" : "";
   parent.style.borderRadius = "999px";
-  parent.setAttribute("ripple", "");
   if (overflow) {
     parent.style.scrollbarWidth = "none";
     enableSegScroll(parent);
@@ -241,7 +240,7 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
         <span v-else class="kima-choice__dot" />
       </span>
     </span>
-    <span class="kima-choice__label"><slot /></span>
+    <span class="kima-choice__label" :ripple="variant === 'segmented' ? '' : null"><slot /></span>
   </label>
 </template>
 
