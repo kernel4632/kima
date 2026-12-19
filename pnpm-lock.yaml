@@ -114,6 +114,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
+      rolldown:
+        specifier: 1.2.15
+        version: 1.2.15
       rollup-plugin-visualizer:
         specifier: ^7.3.0
         version: 7.3.0(rolldown@1.2.15)
