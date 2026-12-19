@@ -74,7 +74,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <KimaChoice
           v-for="section in groups"
           :key="section.id"
-          variant="menu"
+          variant="nav"
           direction="vertical"
           :icon="section.icon"
           :model-value="section.id === activeSection"
