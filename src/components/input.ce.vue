@@ -4,7 +4,7 @@
 效果：
 {
   "默认": { "placeholder": "输入内容" },
-  "带图标": { "placeholder": "搜索", "icon": "hugeicons:search-01" },
+  "带图标": { "placeholder": "搜索", "icon": "hugeicons:search-01", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "hugeicons:lock-password" },
   "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
@@ -58,7 +58,7 @@ const props = withDefaults(defineProps<{
   rows: 3,
   grow: false,
   maxHeight: 0,
-  height: 56,
+  height: 44,
   clearable: false,
   focusRing: false,
   disabled: false,
