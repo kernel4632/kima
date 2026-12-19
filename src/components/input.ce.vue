@@ -7,9 +7,11 @@
      弹层定位交给 reka-ui Popper（锚定/翻转/碰撞），进场 @starting-style 自播、退场播完再卸载。
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
      原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
+     caption 属性（或 #caption 插槽）在字段上方画小字号字段名——表单字段形态，成组字段用。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
+  "带顶部标签": { "caption": "模型 ID", "modelValue": "gpt-4o-mini", "placeholder": "字段名画在上方" },
   "带图标": { "placeholder": "搜索", "icon": "hugeicons:search-01", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "hugeicons:lock-password" },
@@ -46,6 +48,8 @@ const props = withDefaults(defineProps<{
   /** 原生 input 类型，如 text / password / email。 */
   type?: string;
   placeholder?: string;
+  /** 顶部标签：字段名画在字段上方、小字号 on-surface-variant；#caption 插槽可自定义内容。 */
+  caption?: string;
   /** 左侧图标名：「图标库:图标名」。 */
   icon?: string;
   /** 多行文本框。 */
@@ -78,6 +82,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   type: "text",
   placeholder: "",
+  caption: "",
   icon: "",
   multiline: false,
   rows: 3,
@@ -489,72 +494,77 @@ const fieldBindings = computed(() => ({
 <template>
   <PopoverRoot :open="open" :modal="false">
     <PopoverAnchor as-child>
-      <div
-        ref="rootRef"
-        v-bind="$attrs"
-        class="kima-input"
-        :class="[
-          multiline ? 'kima-input--multiline' : 'kima-input--single',
-          {
-            'kima-input--grow': grow,
-            'kima-input--disabled': disabled,
-            'kima-input--invalid': invalid,
-            'kima-input--focus-ring': focusRing,
-            'kima-input--dropdown': hasItems,
-            'kima-input--open': open,
-          },
-        ]"
-        :style="rootStyle"
-      >
-        <span class="kima-input__icon" aria-hidden="true">
-          <slot name="icon">
-            <KimaIcon v-if="icon" :icon="icon" :size="20" />
-          </slot>
-        </span>
-        <span class="kima-input__leading">
-          <slot name="leading" />
-        </span>
-
-        <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
-        <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
-
-        <div class="kima-input__fade" aria-hidden="true" />
-
-        <span class="kima-input__end">
-          <span class="kima-input__trailing">
-            <slot name="trailing" />
-          </span>
-          <AnimatePresence>
-            <motion.button
-              v-if="canClear"
-              key="clear"
-              type="button"
-              class="kima-input__clear"
-              aria-label="清除"
-              title="清除"
-              v-bind="clearMotion"
-              @click="onClear"
-            >
-              <KimaIcon icon="hugeicons:multiplication-sign" :size="16" />
-            </motion.button>
-          </AnimatePresence>
-          <span class="kima-input__action">
-            <slot name="action" />
-          </span>
-        </span>
-
-        <!-- 下拉模式的开关钮：字段自己打字过滤，展开收起交给箭头。 -->
-        <button
-          v-if="hasItems"
-          class="kima-input__toggle"
-          type="button"
-          :disabled="disabled"
-          aria-label="显示选项"
-          @mousedown.prevent
-          @click="toggleSelect"
+      <!-- 外层 wrapper：caption 画在胶囊上方，弹层锚的是「标签+胶囊」整体。 -->
+      <div class="kima-input-wrap">
+        <span v-if="caption" class="kima-input__caption">{{ caption }}</span>
+        <slot name="caption" />
+        <div
+          ref="rootRef"
+          v-bind="$attrs"
+          class="kima-input"
+          :class="[
+            multiline ? 'kima-input--multiline' : 'kima-input--single',
+            {
+              'kima-input--grow': grow,
+              'kima-input--disabled': disabled,
+              'kima-input--invalid': invalid,
+              'kima-input--focus-ring': focusRing,
+              'kima-input--dropdown': hasItems,
+              'kima-input--open': open,
+            },
+          ]"
+          :style="rootStyle"
         >
-          <KimaIcon class="kima-input__arrow" icon="hugeicons:arrow-down-01" :size="20" />
-        </button>
+          <span class="kima-input__icon" aria-hidden="true">
+            <slot name="icon">
+              <KimaIcon v-if="icon" :icon="icon" :size="20" />
+            </slot>
+          </span>
+          <span class="kima-input__leading">
+            <slot name="leading" />
+          </span>
+
+          <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
+          <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
+
+          <div class="kima-input__fade" aria-hidden="true" />
+
+          <span class="kima-input__end">
+            <span class="kima-input__trailing">
+              <slot name="trailing" />
+            </span>
+            <AnimatePresence>
+              <motion.button
+                v-if="canClear"
+                key="clear"
+                type="button"
+                class="kima-input__clear"
+                aria-label="清除"
+                title="清除"
+                v-bind="clearMotion"
+                @click="onClear"
+              >
+                <KimaIcon icon="hugeicons:multiplication-sign" :size="16" />
+              </motion.button>
+            </AnimatePresence>
+            <span class="kima-input__action">
+              <slot name="action" />
+            </span>
+          </span>
+
+          <!-- 下拉模式的开关钮：字段自己打字过滤，展开收起交给箭头。 -->
+          <button
+            v-if="hasItems"
+            class="kima-input__toggle"
+            type="button"
+            :disabled="disabled"
+            aria-label="显示选项"
+            @mousedown.prevent
+            @click="toggleSelect"
+          >
+            <KimaIcon class="kima-input__arrow" icon="hugeicons:arrow-down-01" :size="20" />
+          </button>
+        </div>
       </div>
     </PopoverAnchor>
 
@@ -618,6 +628,20 @@ const fieldBindings = computed(() => ({
 /* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
 $motion: var(--kima-duration-standard) var(--kima-ease-standard);
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
+
+/* 表单字段形态的外层：caption 在上、胶囊在下，纵排小间距。 */
+.kima-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.kima-input__caption {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--kima-on-surface-variant);
+}
 
 .kima-input {
   position: relative;
