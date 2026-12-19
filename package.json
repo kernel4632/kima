@@ -1,6 +1,6 @@
 {
   "name": "@kernel4632/kima",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "KIMA (Kinetic, Interaction, Motion, Alive) - a Web UI design system and component library.",
   "type": "module",
   "license": "MIT",
