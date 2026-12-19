@@ -143,7 +143,8 @@ function onClear() {
   nextTick(() => fieldRef.value?.focus());
 }
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === "Enter") emit("enter", event);
+  // 单行回车是提交；多行回车是换行，不发 enter。
+  if (event.key === "Enter" && !props.multiline) emit("enter", event);
 }
 function focus() {
   fieldRef.value?.focus();
@@ -284,16 +285,8 @@ defineExpose({ focus, blur });
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 6px 0 14px;
+  padding: 0 6px 0 12px;
   border-radius: 999px;
-}
-
-.kima-input--single:has(> .kima-input__icon:not(:empty)) {
-  padding-left: 12px;
-}
-
-.kima-input--single:has(> .kima-input__leading:not(:empty)) {
-  padding-left: 6px;
 }
 
 .kima-input--focus-ring {
