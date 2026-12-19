@@ -12,7 +12,7 @@
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -52,7 +52,58 @@ function layoutSegmented(): void {
   for (const seg of segs) seg.style.width = "auto";
   const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
   for (const seg of segs) seg.style.width = `${widest}px`;
+  updateSegPill();
 }
+
+/* 滑动胶囊：行内共享的绝对定位元素（首个分段挂载时创建），选中变化时平移到新段。
+ * 几何 = 选中段的 offsetLeft / offsetWidth；首次定位不带过渡，之后 transform/width 过渡滑动。 */
+const SEG_PILL = "kima-choice__seg-pill";
+const SEG_PILL_TRANSITION =
+  "transform var(--kima-duration-standard) var(--kima-ease-standard), width var(--kima-duration-standard) var(--kima-ease-standard)";
+
+function updateSegPill(): void {
+  const el = rootRef.value;
+  const parent = el?.parentElement;
+  if (!parent || props.variant !== "segmented") return;
+
+  let pill = [...parent.children].find(
+    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
+  );
+  if (!pill) {
+    if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
+    pill = document.createElement("div");
+    pill.classList.add(SEG_PILL);
+    pill.style.position = "absolute";
+    pill.style.top = "4px";
+    pill.style.bottom = "4px";
+    pill.style.left = "0";
+    pill.style.zIndex = "0";
+    pill.style.borderRadius = "999px";
+    pill.style.background = "var(--kima-primary-container)";
+    pill.style.pointerEvents = "none";
+    pill.style.transition = "none";
+    parent.append(pill);
+  }
+
+  const segs = [...parent.children].filter(
+    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-choice--segmented"),
+  );
+  const checked = segs.find((seg) => seg.classList.contains("kima-choice--checked"));
+  if (!checked) {
+    pill.style.opacity = "0";
+    return;
+  }
+  pill.style.opacity = "1";
+  pill.style.width = `${checked.offsetWidth}px`;
+  pill.style.transform = `translateX(${checked.offsetLeft}px)`;
+  requestAnimationFrame(() => {
+    pill!.style.transition = SEG_PILL_TRANSITION;
+  });
+}
+
+watch(model, () => {
+  if (props.variant === "segmented") updateSegPill();
+}, { flush: "post" });
 
 onMounted(() => {
   layoutSegmented();
@@ -234,9 +285,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     display: none;
   }
 
-  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、选中填 primary-container。
-   * 胶囊高 40 与芯片同高。 */
+  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、悬停挂状态层。
+   * 选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
+   * 标签抬到 z-index 1 压在胶囊之上。胶囊高 40 与芯片同高。 */
   &--segmented &__label {
+    position: relative;
+    z-index: 1;
     flex: 1;
     display: grid;
     place-items: center;
@@ -248,7 +302,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   &--segmented.kima-choice--checked &__label {
-    background: var(--kima-primary-container);
     color: var(--kima-on-primary-container);
   }
 
