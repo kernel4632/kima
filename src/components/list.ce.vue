@@ -1,8 +1,8 @@
 <!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项（M3E ListItem 几何）。
      几何取 main/M3E 官方：单行 56 / 两行 72、左右 padding 8、列间距 8、leading 列最小 48；
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
-     行自带涟漪（触点即整行）；多行叠在一起即成卡片组：行间细分隔线，
-     首尾行圆角由行自身给出，卡片底色 surface-container 由行容器给。
+     每行自己就是一块圆角 16 的色块卡片：底色 surface-container、四角圆角，行与行之间靠间距分开；
+     行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
 import KimaIcon from "./icon.ce.vue";
@@ -55,6 +55,8 @@ withDefaults(defineProps<{
   box-sizing: border-box;
   min-height: 56px;
   padding: 4px 8px;
+  border-radius: 16px;
+  background: var(--kima-surface-container);
   color: var(--kima-on-surface);
   cursor: pointer;
   user-select: none;
@@ -121,21 +123,5 @@ withDefaults(defineProps<{
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-}
-
-/* 卡片组：叠放的两行之间出细分隔线，两端内缩让出头尾；
- * 首尾行给出圆角，整叠行自己就是卡片，行容器只需给底色。 */
-.kima-list + .kima-list {
-  border-top: 1px solid var(--kima-outline-variant);
-}
-
-.kima-list:first-child {
-  border-start-start-radius: 16px;
-  border-end-start-radius: 16px;
-}
-
-.kima-list:last-child {
-  border-start-end-radius: 16px;
-  border-end-end-radius: 16px;
 }
 </style>

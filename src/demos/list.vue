@@ -47,8 +47,10 @@ import KimaList from "../components/list.ce.vue";
   font-weight: 600;
 }
 
-/* 卡片底色归行容器；行自带的悬停层、分隔线、首尾圆角叠在上面。 */
+/* 行自己就是圆角色块卡片，容器只分行距。 */
 .list-demo__card {
-  background: var(--kima-surface-container);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 </style>
