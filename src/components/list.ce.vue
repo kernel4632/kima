@@ -54,7 +54,8 @@ withDefaults(defineProps<{
   gap: 8px;
   box-sizing: border-box;
   min-height: 56px;
-  padding: 4px 8px;
+  /* 左右 20 = 图标块 40 的一半：行首图标块与行缘留出的空白等宽，左右对称。 */
+  padding: 4px 20px;
   border-radius: 16px;
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
