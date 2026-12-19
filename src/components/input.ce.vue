@@ -284,8 +284,8 @@ defineExpose({ focus, blur });
 .kima-input--single {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 6px 0 12px;
+  gap: 8px;
+  padding: 0 12px;
   border-radius: 999px;
 }
 
@@ -372,20 +372,12 @@ defineExpose({ focus, blur });
   color: var(--kima-error);
 }
 
-.kima-input--single .kima-input__icon {
-  margin-right: 4px;
-}
-
 .kima-input__leading {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-}
-
-.kima-input--single .kima-input__leading {
-  margin-right: 2px;
 }
 
 .kima-input__icon:empty,
