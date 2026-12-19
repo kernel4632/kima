@@ -68,7 +68,6 @@ withDefaults(defineProps<{
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-sizing: border-box;
   height: var(--kima-button-h, 40px);
   /* 高 40 落在 M3 Expressive 的 s 档：左右 16、图标文字间距 8、图标 20、字 14。 */
   padding: 0 16px;
@@ -78,7 +77,6 @@ withDefaults(defineProps<{
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.1px;
-  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
