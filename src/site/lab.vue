@@ -61,7 +61,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <span class="kima-lab__hint">全部组件平铺，随便点</span>
       </div>
       <KimaButton
-        variant="outlined"
+        variant="tonal"
         :aria-label="themeMeta[themeMode].label"
         :title="themeMeta[themeMode].label"
         @click="cycleTheme"
@@ -76,8 +76,9 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <KimaChoice
           v-for="section in sections"
           :key="section.id"
-          variant="segmented"
+          variant="nav"
           direction="vertical"
+          :icon="section.icon"
           :model-value="section.id === activeSection"
           @click="goTo(section.id)"
         >
@@ -198,6 +199,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   align-self: start;
   display: flex;
   flex-direction: column;
+  align-items: center;
   max-height: calc(100dvh - 120px);
   overflow-y: auto;
 }
