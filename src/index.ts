@@ -11,6 +11,7 @@ applyKimaTheme();
 
 export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaChoice } from "./components/choice.ce.vue";
+export { default as KimaDialog } from "./components/dialog.ce.vue";
 export { default as KimaIcon } from "./components/icon.ce.vue";
 export { default as KimaInput } from "./components/input.ce.vue";
 export { default as KimaList } from "./components/list.ce.vue";
@@ -20,6 +21,7 @@ export { default as KimaSlider } from "./components/slider.ce.vue";
 export const componentNames = [
   "KimaButton",
   "KimaChoice",
+  "KimaDialog",
   "KimaIcon",
   "KimaInput",
   "KimaList",
