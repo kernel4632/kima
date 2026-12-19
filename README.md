@@ -78,8 +78,8 @@ const emit = defineEmits<{ clear: [] }>();
 <kima-input ripple placeholder="搜索"></kima-input>
 ```
 
-另一个属性 `press-scale`：按下缩到 0.97（m3e-canvas 的定义值），松开带一点过冲弹回正常大小；
-两个属性可以叠着用。
+另一个属性 `press-scale`：按下时每轴固定缩小 1.2 像素（40px 的按钮上正好是 m3e-canvas 的 0.97；
+更大的组件只缩同样的像素量，比例自动算），松开带一点过冲弹回正常大小；两个属性可以叠着用。
 
 ## 目录结构
 

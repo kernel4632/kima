@@ -11,6 +11,8 @@ const STYLE_ID = "kima-ripple-style";
 const EASING = "cubic-bezier(0.2, 0, 0, 1)";
 const GROW_MS = 420;
 const FADE_MS = 300;
+/** 按下每轴缩小的固定像素量：40px 的按钮上正好是 0.97，更大的组件只缩同样的像素。 */
+const PRESS_PX = 1.2;
 
 type RippleHost = HTMLElement & { __kimaRippleLayer?: HTMLElement; __kimaRippleListener?: boolean };
 
@@ -22,9 +24,9 @@ function ensureStyle() {
     "[ripple] { position: relative; }",
     ".kima-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }",
     ".kima-ripple__circle { position: absolute; border-radius: 50%; background: currentColor; }",
-    /* 按下缩到 0.97；松开用带回弹的缓动弹回正常大小。 */
+    /* 按下每轴固定缩 1.2px（比例随元素尺寸算，见 --kima-press-s*）；松开用带回弹的缓动弹回。 */
     "[press-scale] { transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }",
-    "[press-scale].kima-pressing { transform: scale(0.97); transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1); }",
+    "[press-scale].kima-pressing { transform: scale(var(--kima-press-sx, 0.97), var(--kima-press-sy, 0.97)); transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1); }",
     "@media (prefers-reduced-motion: reduce) {",
     "  [press-scale], [press-scale].kima-pressing { transition: none; }",
     "}",
@@ -61,7 +63,15 @@ function attach(el: RippleHost) {
     const y = event.clientY - rect.top;
     const d = rippleSize(rect.width, rect.height, x, y);
     endWait?.();
-    if (el.hasAttribute("press-scale")) el.classList.add("kima-pressing");
+    /* 缩放平衡：每轴固定缩 PRESS_PX 像素，比例随元素尺寸算——大组件不会缩得更猛。 */
+    if (el.hasAttribute("press-scale")) {
+      const size = el.getBoundingClientRect();
+      if (size.width > 0 && size.height > 0) {
+        el.style.setProperty("--kima-press-sx", String(1 - PRESS_PX / size.width));
+        el.style.setProperty("--kima-press-sy", String(1 - PRESS_PX / size.height));
+      }
+      el.classList.add("kima-pressing");
+    }
     el.__kimaRippleLayer?.remove();
     const layer = document.createElement("span");
     layer.className = "kima-ripple";
