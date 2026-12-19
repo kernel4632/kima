@@ -43,16 +43,16 @@ withDefaults(defineProps<{
     class="kima-button"
     ripple
     press-scale
-    :class="`kima-button--${variant}`"
+    :class="[`kima-button--${variant}`, { 'kima-button--loading': loading }]"
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
     :style="{ '--kima-button-h': `${height}px` }"
   >
+    <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
     <span class="kima-button__icon">
       <slot name="icon">
-        <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
-        <KimaIcon v-else-if="icon" :icon="icon" :size="20" />
+        <KimaIcon v-if="icon" :icon="icon" :size="20" />
       </slot>
     </span>
     <span class="kima-button__label"><slot /></span>
@@ -130,6 +130,11 @@ withDefaults(defineProps<{
   &__trailing {
     display: inline-flex;
     flex: 0 0 auto;
+  }
+
+  /* 加载时转圈取代前置图标，自定义图标插槽也让位。 */
+  &--loading .kima-button__icon {
+    display: none;
   }
 
   &__icon:empty,
