@@ -8,10 +8,12 @@ import "./styles/_tokens.scss";
 
 applyKimaTheme();
 
+export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaIcon } from "./components/icon.ce.vue";
 export { default as KimaInput } from "./components/input.ce.vue";
 
 export const componentNames = [
+  "KimaButton",
   "KimaIcon",
   "KimaInput"
 ] as const;
