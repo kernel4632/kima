@@ -35,9 +35,10 @@ const props = withDefaults(defineProps<{
 const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
 
-/* 分段等宽铺满自算：行容器数一下同名分段个数，把每段宽度设成 100%/n。
- * flex 容器里 float 被忽略、走 flex:1 等分；块级容器里 float 平铺成一条，
- * 两种容器都不用手写宽度。兄弟增减由 MutationObserver 重算。 */
+/* 分段等宽自算：每段宽 = 最宽那段的 content 宽（iOS 分段控件同规则），
+ * 整条 = n × 最宽，贴内容不溢出；最长标签也不会溢出自己的等宽段。
+ * flex 容器里 float 被忽略、宽度照挂；块级容器里 float 平铺成一条。
+ * 兄弟增减由 MutationObserver 重算。 */
 let segObserver: MutationObserver | null = null;
 
 function layoutSegmented(): void {
@@ -48,7 +49,9 @@ function layoutSegmented(): void {
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-choice--segmented"),
   );
   if (segs.length === 0) return;
-  for (const seg of segs) seg.style.width = `${100 / segs.length}%`;
+  for (const seg of segs) seg.style.width = "auto";
+  const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
+  for (const seg of segs) seg.style.width = `${widest}px`;
 }
 
 onMounted(() => {
@@ -202,7 +205,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
    * 首段左药丸、尾段右药丸、中间直角，相邻同色拼成连续条；控件隐藏。 */
   &--segmented {
     box-sizing: border-box;
-    flex: 1 0 0;
+    /* 宽度由 layoutSegmented 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
+    flex: 0 0 auto;
     /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走 flex:1 等分。宽度由 layoutSegmented 自算。 */
     float: inline-start;
     width: auto;
