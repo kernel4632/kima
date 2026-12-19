@@ -54,6 +54,45 @@
   --kima-progress-circular-wavy-wavelength: 15px;
   --kima-progress-color: var(--kima-primary);
   --kima-progress-track-color: var(--kima-secondary-container);
+
+  /* ---- Slider（M3E Slider 全量 token，SliderElement/ThumbElement/FocusRing 源码逐行）----
+   * 官方名 --m3e-slider-* → --kima-slider-*；默认值 = M3E 源码编译值，不发明。 */
+  --kima-slider-min-width: 200px;
+  --kima-slider-small-height: 44px;
+  --kima-slider-medium-height: 52px;
+  --kima-slider-large-height: 68px;
+  --kima-slider-extra-large-height: 108px;
+  --kima-slider-extra-small-track-height: 16px;
+  --kima-slider-small-track-height: 24px;
+  --kima-slider-medium-track-height: 40px;
+  --kima-slider-large-track-height: 56px;
+  --kima-slider-extra-large-track-height: 96px;
+  --kima-slider-tick-size: 4px;
+  --kima-slider-tick-shape: var(--kima-radius-full);
+  --kima-slider-thumb-width: 4px;
+  --kima-slider-thumb-padding: 6px;
+  --kima-slider-thumb-pressed-width: 2px;
+  --kima-slider-thumb-shape: var(--kima-radius-full);
+  --kima-slider-corner-small: 8px;
+  --kima-slider-corner-medium: 12px;
+  --kima-slider-corner-large: 16px;
+  --kima-slider-corner-extra-large: 28px;
+  /* 动效（MotionToken 编译值）：spring.fastEffects = 150ms cubic-bezier(0.31,0.94,0.34,1)。 */
+  --kima-slider-motion-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+  --kima-slider-motion-short2: 100ms;
+  --kima-slider-motion-short3: 150ms;
+  /* 焦点环：dev 与 input 的聚焦环同源（种子主色），官方 accent 蓝 alpha 处理不带入。 */
+  --kima-slider-focus-ring-color: var(--kima-primary);
+  --kima-slider-focus-ring-duration: 500ms;
+  --kima-slider-focus-ring-thickness: 3px;
+  --kima-slider-focus-ring-outward-offset: 2px;
+  --kima-slider-focus-ring-inward-offset: 0px;
+  --kima-slider-focus-ring-visibility: visible;
+  --kima-slider-focus-ring-growth-factor: 2;
+
+  /* 反色角色（main 映射 inverseSurface → primary）：slider 数值气泡等共用。 */
+  --kima-inverse-surface: var(--kima-primary);
+  --kima-inverse-on-surface: var(--kima-on-primary);
 }
 
 /* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。
