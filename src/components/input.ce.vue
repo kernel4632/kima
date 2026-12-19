@@ -406,7 +406,7 @@ defineExpose({ focus, blur });
 
 .kima-input--multiline:has(.kima-input__clear) .kima-input__field,
 .kima-input--multiline:has(> .kima-input__end > .kima-input__trailing:not(:empty)) .kima-input__field {
-  padding-right: 44px;
+  padding-right: 30px;
 }
 
 .kima-input__end {
@@ -419,7 +419,7 @@ defineExpose({ focus, blur });
 .kima-input--multiline .kima-input__end {
   position: absolute;
   right: 6px;
-  top: 8px;
+  top: 15px;
   z-index: 1;
 }
 
@@ -433,13 +433,11 @@ defineExpose({ focus, blur });
 }
 
 .kima-input__clear {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
   padding: 0;
   border: none;
-  border-radius: 15px;
+  border-radius: 999px;
   background: transparent;
   color: var(--kima-on-surface-variant);
   cursor: pointer;
