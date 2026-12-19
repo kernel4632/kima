@@ -20,12 +20,12 @@ const props = withDefaults(defineProps<{
   icon?: string;
   /** 图标边长（像素）。 */
   size?: number;
-  /** 描边类图标的线宽。 */
+  /** 描边类图标的线宽；不传就用图标自己的默认值（hugeicons 为 1.5）。 */
   strokeWidth?: number;
 }>(), {
   icon: "",
   size: 20,
-  strokeWidth: 2,
+  strokeWidth: 0,
 });
 
 const box = computed(() => `${props.size}px`);
@@ -34,6 +34,7 @@ const box = computed(() => `${props.size}px`);
 <template>
   <span
     class="kima-icon"
+    :class="{ 'kima-icon--stroke': strokeWidth > 0 }"
     :style="{ width: box, height: box, '--kima-icon-stroke': strokeWidth }"
     aria-hidden="true"
   >
@@ -54,7 +55,8 @@ const box = computed(() => `${props.size}px`);
   animation: kima-icon-in var(--kima-duration-fast) var(--kima-ease-standard);
 }
 
-.kima-icon :deep([stroke-width]) {
+/* 传了 strokeWidth 才覆盖图标自己的线宽。 */
+.kima-icon--stroke :deep([stroke-width]) {
   stroke-width: var(--kima-icon-stroke);
 }
 
