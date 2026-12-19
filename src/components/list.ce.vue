@@ -1,8 +1,8 @@
-<!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项（M3E ListItem 几何）。
-     几何取 main/M3E 官方：单行 56 / 两行 72、左右 padding 8、列间距 8、leading 列最小 48；
+<!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项。
+     几何：高度自动（内容加 padding，不设死行高）、上下左右 padding 16 对称、列间距 8；
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
      行不带底色和圆角：多行叠放即拼成一张连续卡片（无缝、无分隔线），
-     卡片底色 surface-container-high 与首尾圆角由行容器给（容器上 :first/:last 规则认首尾行）；
+     卡片底色 surface-container-high 与 16 圆角由行容器（kima-list-card 类）给；
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
@@ -30,7 +30,7 @@ withDefaults(defineProps<{
 <template>
   <div
     class="kima-list"
-    :class="{ 'kima-list--two-line': !!supporting, 'kima-list--disabled': disabled }"
+    :class="{ 'kima-list--disabled': disabled }"
     role="listitem"
     ripple
     :aria-disabled="disabled || undefined"
@@ -47,16 +47,15 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped lang="scss">
-/* 行高按内容行数走（M3E 官方档位）；图标块 40 圆角 12，颜色用户可用 --kima-icon 覆盖。 */
+/* 行高自动：内容（图标块 40 / 两行文字）加 padding；图标块 40 圆角 12。 */
 .kima-list {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 56px;
-  /* 左右 20 = 图标块 40 的一半：行首图标块与行缘留出的空白等宽，左右对称。 */
-  padding: 4px 20px;
+  /* 上下左右 16 对称。 */
+  padding: 16px;
   color: var(--kima-on-surface);
   cursor: pointer;
   user-select: none;
@@ -64,11 +63,6 @@ withDefaults(defineProps<{
 
   &:hover:not(.kima-list--disabled) {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
-  }
-
-  /* 两行 72（M3E 官方）。 */
-  &--two-line {
-    min-height: 72px;
   }
 
   &--disabled {
@@ -85,6 +79,11 @@ withDefaults(defineProps<{
     border-radius: 12px;
     background: var(--kima-secondary-container);
     color: var(--kima-on-secondary-container);
+
+    /* 没图标就不占位，行高纯随内容。 */
+    &:empty {
+      display: none;
+    }
   }
 
   &__content {
