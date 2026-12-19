@@ -2,7 +2,7 @@
      单行多行共用一套 flex 布局：图标、控件、清除、操作全在普通流里，间距全靠 gap；
      字段属性只有一份绑定，清除按钮全组件只有一个。
      带 items 就是下拉字段（main 的 select/combobox 吞并进来了）：字段旁出箭头、弹层列表，
-     点或键展开、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     点字段或点箭头切换展开收起、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
      值语义：不带 items 时是纯文本；带 items 时是选中项的 value（或 freeSolo 的自由文本），null 为空。
      弹层定位交给 reka-ui Popper（锚定/翻转/碰撞），进场 @starting-style 自播、退场播完再卸载。
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
@@ -370,6 +370,18 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === "Enter" && !props.multiline) emit("enter", event);
 }
 
+/* 点字段切换展开收起：关着时按下即展开，开着时按下提交收尾并收起。
+ * 用 mousedown 不用 click：click 在聚焦展开之后才到，一次点击会开了又关。 */
+function onFieldMouseDown() {
+  if (!hasItems.value) return;
+  if (open.value) {
+    commitInput();
+    closeSelect(true);
+  } else {
+    openSelect();
+  }
+}
+
 /* 外点关闭：弹层经 Portal 送到 body，root 覆盖不到，按 id 一并豁免。 */
 function onPointerDown(event: PointerEvent) {
   if (!open.value) return;
@@ -386,10 +398,11 @@ watch(open, (isOpen, wasOpen) => {
   if (isOpen) {
     leaving.value = false;
     highlight(selectedVisibleIndex());
-    /* 展开即全选文字：接着打字直接替换（combobox 同款）。 */
+    /* 展开即全选文字：接着打字直接替换（combobox 同款）。
+     * 用宏任务等点击序列（mousedown 的默认聚焦/落光标）走完再全选，否则会被光标位置盖掉。 */
     nextTick(() => {
       focusField();
-      (fieldRef.value as HTMLInputElement | null)?.select?.();
+      window.setTimeout(() => (fieldRef.value as HTMLInputElement | null)?.select?.(), 0);
     });
     return;
   }
@@ -494,7 +507,7 @@ const fieldBindings = computed(() => ({
         </span>
 
         <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
-        <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" />
+        <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
 
         <div class="kima-input__fade" aria-hidden="true" />
 
