@@ -97,10 +97,14 @@ export function parseComponentSource(source: string, filename: string): ParsedCo
   });
 
   const model = findCall('defineModel');
-  const modelOptions = model?.arguments[0]?.type === 'ObjectExpression' ? model.arguments[0].properties : [];
+  // defineModel<T>() 默认名 modelValue；defineModel<T>("open", {…}) 名字取字符串参数、选项取对象参数。
+  const nameArg = model?.arguments[0];
+  const modelName = nameArg?.type === 'StringLiteral' ? nameArg.value : 'modelValue';
+  const optionsArg = model?.arguments.find((arg): arg is t.ObjectExpression => arg.type === 'ObjectExpression');
+  const modelOptions = optionsArg?.properties ?? [];
   const modelDefault = modelOptions.find((node): node is t.ObjectProperty => node.type === 'ObjectProperty' && keyName(node.key) === 'default');
   const attributes: Attribute[] = [
-    ...(model ? [{ name: 'modelValue', type: text(model.typeParameters?.params[0]), default: text(modelDefault?.value) }] : []),
+    ...(model ? [{ name: modelName, type: text(model.typeParameters?.params[0]), default: text(modelDefault?.value) }] : []),
     ...props,
   ];
 
@@ -108,7 +112,7 @@ export function parseComponentSource(source: string, filename: string): ParsedCo
   const emitsType = findCall('defineEmits')?.typeParameters?.params[0];
   const emitMembers = emitsType?.type === 'TSTypeLiteral' ? emitsType.members : [];
   const events = [
-    ...(model ? ['update:modelValue'] : []),
+    ...(model ? [`update:${modelName}`] : []),
     ...emitMembers.flatMap((member) => (member.type === 'TSPropertySignature' ? [keyName(member.key)] : [])),
   ];
 
