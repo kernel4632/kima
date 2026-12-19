@@ -6,8 +6,8 @@
   "色调": { "variant": "tonal", "slots": { "default": "次要操作" } },
   "描边": { "variant": "outlined", "slots": { "default": "描边按钮" } },
   "文字": { "variant": "text", "slots": { "default": "文字按钮" } },
-  "带图标": { "icon": "hugeicons:search-01", "slots": { "default": "搜索" } },
-  "纯图标": { "icon": "hugeicons:favourite" },
+  "带图标": { "icon": "material-symbols:send", "slots": { "default": "发送" } },
+  "纯图标": { "icon": "material-symbols:favorite" },
   "加载中": { "loading": true, "slots": { "default": "加载中" } },
   "禁用": { "disabled": true, "slots": { "default": "禁用" } }
 }
@@ -20,7 +20,8 @@ withDefaults(defineProps<{
   variant?: "filled" | "tonal" | "outlined" | "text";
   /** 原生类型：button 普通、submit 提交、reset 重置。 */
   type?: "button" | "submit" | "reset";
-  /** 前置图标名：「图标库:图标名」。 */
+  /** 前置图标名：「图标库:图标名」。Material Symbols 每个图标默认风格不同：
+   *  填充变体配默认填充的图标（如 material-symbols:send），其余变体配默认描边的（如 material-symbols:search）。 */
   icon?: string;
   /** 加载中：显示转圈并禁用点击。 */
   loading?: boolean;
@@ -66,7 +67,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   gap: 8px;
   box-sizing: border-box;
   height: 40px;
-  padding: 0 24px;
+  /* 高 40 落在 M3 Expressive 的 s 档：左右 16、图标文字间距 8、图标 20、字 14。 */
+  padding: 0 16px;
   border: none;
   border-radius: 999px;
   font: inherit;
@@ -121,7 +123,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
   &--text {
-    padding: 0 12px;
     background: transparent;
     color: var(--kima-primary);
   }
