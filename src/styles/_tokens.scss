@@ -6,6 +6,8 @@
 
   --kima-seed: #6750a4;
   --kima-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* 带回弹过冲的曲线：勾选弹出、按下缩放松开共用。 */
+  --kima-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --kima-duration-fast: 120ms;
   --kima-duration-standard: 220ms;
   --kima-duration-settle: 340ms;

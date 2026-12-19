@@ -63,13 +63,16 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       :name="name || undefined"
       :disabled="disabled"
     />
-    <span class="kima-choice__control" ripple aria-hidden="true">
+    <span class="kima-choice__control" ripple press-scale aria-hidden="true">
       <span v-if="type === 'switch'" class="kima-choice__thumb">
         <KimaIcon v-if="model" icon="hugeicons:check-line" :size="16" />
       </span>
       <span v-else class="kima-choice__box">
-        <KimaIcon v-if="type === 'checkbox' && model" icon="hugeicons:check-line" :size="16" />
-        <span v-else-if="type === 'radio' && model" class="kima-choice__dot" />
+        <template v-if="type === 'checkbox'">
+          <KimaIcon class="kima-choice__mark kima-choice__mark--empty" icon="hugeicons:square" :size="24" />
+          <KimaIcon class="kima-choice__mark kima-choice__mark--tick" icon="hugeicons:checkmark-square-02" :size="24" />
+        </template>
+        <span v-else-if="model" class="kima-choice__dot" />
       </span>
     </span>
     <span class="kima-choice__label"><slot /></span>
@@ -178,19 +181,45 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     transition: background $motion-fast, border-color $motion-fast;
   }
 
-  /* 勾选框：18 圆角 3，选中 primary 底 + on-primary 勾。 */
+  /* 勾选框方框是整图标（main 同款视觉）：空框线稿与实心勾叠在同一格，scale 弹出切换，
+   * 图标自带造型，不再手绘边框填色。未选 on-surface-variant、选中 primary、悬停提亮 on-surface。 */
   &--checkbox &__box {
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--kima-on-surface-variant);
-    border-radius: 3px;
-    background: transparent;
-    color: var(--kima-on-primary);
+    position: relative;
+    display: block;
+    width: 24px;
+    height: 24px;
+    color: var(--kima-on-surface-variant);
+    transition: color $motion-fast;
   }
 
   &--checkbox.kima-choice--checked &__box {
-    background: var(--kima-primary);
-    border-color: var(--kima-primary);
+    color: var(--kima-primary);
+  }
+
+  &--checkbox:hover:not(.kima-choice--disabled) &__box {
+    color: var(--kima-on-surface);
+  }
+
+  /* 两个图标叠在一格：默认空框在、勾缩到 0；选中时空框缩走、勾弹入。 */
+  &__mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform var(--kima-duration-standard) var(--kima-ease-spring);
+  }
+
+  &__mark--empty {
+    transform: translate(-50%, -50%) scale(1);
+    transition: transform var(--kima-duration-fast) var(--kima-ease-standard);
+  }
+
+  &--checked &__mark--empty {
+    transform: translate(-50%, -50%) scale(0);
+  }
+
+  &--checked &__mark--tick {
+    transform: translate(-50%, -50%) scale(1);
   }
 
   /* 单选：20 圆圈 2px 边框，选中边框换 primary，内点 10。 */
@@ -216,7 +245,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 @media (prefers-reduced-motion: reduce) {
   .kima-choice__control,
   .kima-choice__thumb,
-  .kima-choice__box {
+  .kima-choice__box,
+  .kima-choice__mark {
     transition: none;
   }
 }
