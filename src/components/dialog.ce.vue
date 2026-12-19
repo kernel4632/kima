@@ -83,6 +83,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
       <div
         ref="cardRef"
         class="kima-dialog__card"
+        :class="{ 'kima-dialog__card--with-icon': !!icon }"
         role="dialog"
         aria-modal="true"
         :aria-label="label || undefined"
@@ -102,7 +103,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
           <KimaIcon :icon="icon" :size="24" />
         </div>
 
-        <h2 v-if="label" class="kima-dialog__title" :class="{ 'kima-dialog__title--center': !!icon }">
+        <h2 v-if="label" class="kima-dialog__title">
           {{ label }}
         </h2>
 
@@ -201,11 +202,15 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 .kima-dialog__title {
   margin: 0;
   font-size: 24px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 400;
+  line-height: 32px;
   color: var(--kima-on-surface);
+}
 
-  &--center {
+/* 有图标时整体居中（M3 规格：icon/headline/supporting 皆居中）；无图标左对齐。 */
+.kima-dialog__card--with-icon {
+  .kima-dialog__title,
+  .kima-dialog__supporting {
     text-align: center;
   }
 }
