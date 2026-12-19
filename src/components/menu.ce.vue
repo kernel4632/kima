@@ -64,8 +64,11 @@ function onOpen() {
 function onClose() {
   document.removeEventListener("pointerdown", onPointerDown);
   document.removeEventListener("keydown", onKeydown);
-  restoreFocus?.focus();
+  /* 还焦点推迟到下一个宏任务：外点关闭时 pointerdown 先收面板，随后的 click 会把焦点
+   * 抢去 body；等 click 派完再还，触发件才留得住焦点。 */
+  const restore = restoreFocus;
   restoreFocus = null;
+  setTimeout(() => restore?.focus(), 0);
 }
 
 /* 外点关闭：点触发件与面板内部都不算外点。 */
@@ -79,11 +82,36 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") openModel.value = false;
 }
 
-/* 单选条目选中即执行：面板收起；多选（checkbox）保持展开等下一个。
- * change 从条目里的原生 input 冒泡上来，一个监听管整面板。 */
+/* 方向键漫游时选中的移动不发「激活」：面板 keydown 记一笔，change 里见到就跳过收起。 */
+let navViaKeys = false;
+
+function onPanelKeydown(event: KeyboardEvent) {
+  if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) navViaKeys = true;
+  /* Enter 是激活：单选行直接收面板（选中态已由方向键/空格就位）。 */
+  if (event.key === "Enter") openModel.value = false;
+}
+
+/* 单选条目激活即执行：面板收起——没选中的行靠 change（值变了），已选中的行不发 change，
+ * 靠 pointerdown 认（鼠标按 radio 行就收，多选 checkbox 行不收）；方向键漫游引起的 change 不算激活。 */
 function onPanelChange(event: Event) {
   const target = event.target as HTMLInputElement;
+  if (navViaKeys) {
+    navViaKeys = false;
+    return;
+  }
   if (target.type === "radio") openModel.value = false;
+}
+
+function toggleTrigger() {
+  openModel.value = !openModel.value;
+}
+
+/* 鼠标/触摸按下 radio 行即激活：面板当场收起（pointerdown 先于 change）。
+ * 键盘方向键/空格不产生 pointerdown，不会误收；键盘选中靠 change 收。 */
+function onPanelPointerDown(event: PointerEvent) {
+  const choice = (event.target as Element).closest(".kima-choice");
+  const input = choice?.querySelector("input");
+  if (input?.type === "radio") openModel.value = false;
 }
 
 watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
@@ -96,7 +124,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootRef" class="kima-menu">
     <!-- 触发件即锚点：面板 fixed 跟它的 rect 走。 -->
-    <div ref="triggerRef" class="kima-menu__trigger" @click="openModel = !openModel">
+    <div ref="triggerRef" class="kima-menu__trigger" @click="toggleTrigger">
       <slot name="trigger">
         <KimaButton :variant="variant" :height="height" :disabled="disabled" :aria-label="label || '更多操作'">
           <template #icon><KimaIcon :icon="icon" :size="20" /></template>
@@ -111,6 +139,8 @@ onBeforeUnmount(() => {
       class="kima-menu__panel"
       :class="{ 'kima-menu__panel--closed': !openModel }"
       @change="onPanelChange"
+      @pointerdown="onPanelPointerDown"
+      @keydown="onPanelKeydown"
     >
       <slot />
     </div>
