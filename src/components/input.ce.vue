@@ -330,7 +330,7 @@ defineExpose({ focus, blur });
 .kima-input--multiline .kima-input__field {
   display: block;
   width: 100%;
-  padding: 12px 14px;
+  padding: 12px;
   overflow-y: auto;
 }
 
@@ -373,6 +373,11 @@ defineExpose({ focus, blur });
   display: none;
 }
 
+/* 单行没有清除按钮且 trailing 插槽为空时，空 wrapper 不该再占一份 gap。 */
+.kima-input--single .kima-input__end:has(> .kima-input__trailing:empty):not(:has(.kima-input__clear)) {
+  display: none;
+}
+
 .kima-input--multiline .kima-input__icon {
   position: absolute;
   left: 12px;
@@ -383,7 +388,7 @@ defineExpose({ focus, blur });
 
 .kima-input--multiline .kima-input__leading {
   position: absolute;
-  left: 6px;
+  left: 12px;
   top: 6px;
   z-index: 1;
 }
@@ -397,7 +402,7 @@ defineExpose({ focus, blur });
 }
 
 .kima-input--multiline:has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 46px;
+  padding-left: 52px;
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)):has(> .kima-input__leading:not(:empty)) .kima-input__field {
@@ -406,7 +411,7 @@ defineExpose({ focus, blur });
 
 .kima-input--multiline:has(.kima-input__clear) .kima-input__field,
 .kima-input--multiline:has(> .kima-input__end > .kima-input__trailing:not(:empty)) .kima-input__field {
-  padding-right: 30px;
+  padding-right: 36px;
 }
 
 .kima-input__end {
@@ -418,7 +423,7 @@ defineExpose({ focus, blur });
 
 .kima-input--multiline .kima-input__end {
   position: absolute;
-  right: 6px;
+  right: 12px;
   top: 15px;
   z-index: 1;
 }
