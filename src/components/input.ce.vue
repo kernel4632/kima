@@ -175,7 +175,7 @@ const visibleItems = computed(() => {
 });
 const enabledIndexes = computed(() => visibleItems.value.flatMap((item, index) => (item.disabled ? [] : [index])));
 const activeId = computed(() => (open.value && activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined));
-const nativeValue = computed(() => (model.value === null || model.value === undefined ? "" : String(model.value)));
+const nativeValue = computed(() => textOf(model.value));
 
 const baseId = `kima-input-${useId()}`;
 const listboxId = `${baseId}-listbox`;
@@ -236,6 +236,17 @@ function selectedText() {
   return selectedItem.value?.label ?? "";
 }
 
+/* 字段文字的基准：选中项的标签；freeSolo 没命中列表时退回值本身。 */
+function restoredQuery() {
+  return selectedText() || (props.freeSolo && model.value != null ? String(model.value) : "");
+}
+
+/* 字段文字复位到基准并停止过滤：展开、提交收尾、外部改值、挂载共用这一个入口。 */
+function syncFieldText() {
+  query.value = restoredQuery();
+  typed.value = false;
+}
+
 /* 关弹层时把焦点还给字段，而字段聚焦即展开——还原焦点那一下要压住展开，否则清完值弹层又弹开。 */
 let suppressFocusOpen = false;
 function focusField() {
@@ -246,8 +257,7 @@ function focusField() {
 
 function openSelect() {
   if (props.disabled || open.value) return;
-  query.value = selectedText() || (props.freeSolo && model.value != null ? String(model.value) : "");
-  typed.value = false;
+  syncFieldText();
   openModel.value = true;
 }
 
@@ -273,14 +283,10 @@ function emitCommitted(value: string | number | boolean | null) {
   emit("change", value);
 }
 
-/* 关闭前收尾输入文字：freeSolo 把打的字定为值；否则还原成选中项的文字。 */
+/* 关闭前收尾输入文字：freeSolo 把打的字定为值；否则字段文字复位到选中项。 */
 function commitInput() {
-  if (props.freeSolo) {
-    const value = query.value === "" ? null : query.value;
-    setModelValue(value, true);
-  } else {
-    query.value = selectedText();
-  }
+  if (props.freeSolo) setModelValue(query.value === "" ? null : query.value, true);
+  else syncFieldText();
 }
 
 function selectItem(item: SelectItem) {
@@ -315,11 +321,14 @@ function onBlur(event: FocusEvent) {
 
 function onClear() {
   query.value = "";
-  if (hasItems.value) setModelValue(null, true);
-  else model.value = "";
+  if (hasItems.value) {
+    setModelValue(null, true);
+    closeSelect(true);
+  } else {
+    model.value = "";
+  }
   emit("clear");
-  if (hasItems.value) closeSelect(true);
-  else nextTick(() => fieldRef.value?.focus());
+  focusField();
 }
 
 /* 下拉模式键盘：方向键/Home/End 移高亮、Enter 挑选、Escape 还原关闭、Tab 关闭并提交。 */
@@ -424,7 +433,7 @@ watch(model, (value) => {
   committed.value = value;
 });
 watch(selectedItem, () => {
-  if (hasItems.value && !open.value) query.value = selectedText() || (props.freeSolo && model.value != null ? String(model.value) : "");
+  if (hasItems.value && !open.value) syncFieldText();
 });
 watch(() => props.disabled, (disabled) => {
   if (disabled && openModel.value) {
@@ -434,7 +443,7 @@ watch(() => props.disabled, (disabled) => {
 });
 
 onMounted(() => {
-  if (hasItems.value) query.value = selectedText() || (props.freeSolo && model.value != null ? String(model.value) : "");
+  if (hasItems.value) syncFieldText();
   document.addEventListener("pointerdown", onPointerDown);
 });
 
@@ -631,10 +640,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     opacity $motion;
 
   /* 悬停是轻洗（M3 填充字段同款）；下拉展开的字段是激活态，同一档底色。 */
-  &:hover {
-    background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-high));
-  }
-
+  &:hover,
   &--open {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-high));
   }
