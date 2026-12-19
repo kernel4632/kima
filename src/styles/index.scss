@@ -18,6 +18,8 @@ body {
   min-height: 100vh;
   color: var(--kima-on-surface);
   background: var(--kima-surface);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* 和 m3e-canvas 的字体栈一致：Roboto 在前，中文插 Noto Sans SC（400–700 真实字重），
+     避免 Windows 上中文落到雅黑、500 字重被匹配到 Bold。 */
+  font-family: Roboto, "Noto Sans SC", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
