@@ -278,7 +278,6 @@ defineExpose({ focus, blur });
 .kima-input--single {
   display: flex;
   align-items: center;
-  gap: 8px;
   padding: 0 12px;
   border-radius: 999px;
 }
@@ -346,6 +345,7 @@ defineExpose({ focus, blur });
 .kima-input__icon {
   flex: 0 0 auto;
   display: inline-flex;
+  padding: 6px;
   color: var(--kima-on-surface-variant);
   line-height: 1;
   transition: color var(--kima-duration-standard) var(--kima-ease-standard), transform var(--kima-duration-standard) var(--kima-ease-standard);
@@ -376,32 +376,29 @@ defineExpose({ focus, blur });
 .kima-input--multiline .kima-input__icon {
   position: absolute;
   left: 12px;
-  top: 12px;
+  top: 6px;
   z-index: 1;
   pointer-events: none;
 }
 
 .kima-input--multiline .kima-input__leading {
   position: absolute;
-  left: 6px;
+  left: 12px;
   top: 6px;
   z-index: 1;
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__leading {
-  left: 40px;
+  left: 44px;
 }
 
-.kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__field {
-  padding-left: 40px;
-}
-
+.kima-input--multiline:has(> .kima-input__icon:not(:empty)) .kima-input__field,
 .kima-input--multiline:has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 46px;
+  padding-left: 44px;
 }
 
 .kima-input--multiline:has(> .kima-input__icon:not(:empty)):has(> .kima-input__leading:not(:empty)) .kima-input__field {
-  padding-left: 80px;
+  padding-left: 76px;
 }
 
 .kima-input--multiline:has(.kima-input__clear) .kima-input__field,
