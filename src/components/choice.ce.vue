@@ -53,11 +53,13 @@ function layoutSegmented(): void {
   const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
   for (const seg of segs) seg.style.width = `${widest}px`;
   /* 整条 = n × 最宽；比行容器宽就让它横向滑动查看（滚动条隐藏），否则溢出破壳。
-   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
+   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。
+   * 涟漪也挂行容器：整条从触点扩开、裁切跟容器圆角，不被段形切成方块。 */
   const total = widest * segs.length;
   const overflow = total > parent.clientWidth;
   parent.style.overflowX = overflow ? "auto" : "";
   parent.style.borderRadius = "999px";
+  parent.setAttribute("ripple", "");
   if (overflow) {
     parent.style.scrollbarWidth = "none";
     enableSegScroll(parent);
@@ -369,6 +371,10 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     padding: 0 12px;
     border-radius: 999px;
     transition: background $motion-fast, color $motion-fast;
+  }
+
+  &--segmented.kima-choice--checked {
+    color: var(--kima-on-primary-container);
   }
 
   &--segmented.kima-choice--checked &__label {
