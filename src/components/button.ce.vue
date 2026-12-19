@@ -41,6 +41,7 @@ withDefaults(defineProps<{
 <template>
   <button
     class="kima-button"
+    ripple
     :class="`kima-button--${variant}`"
     :type="type"
     :disabled="disabled || loading"

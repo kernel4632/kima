@@ -71,7 +71,7 @@ const emit = defineEmits<{ clear: [] }>();
 ## 涟漪
 
 任何元素带上 `ripple` 属性就自带涟漪：按下时从触点扩开一圈光，颜色取表面文字色，松开淡出；
-`kima-*` 组件的层会注入组件渲染根里，裁出组件本身的圆角。
+`kima-*` 组件的层会注入组件渲染根里，裁出组件本身的圆角。按钮默认自带涟漪。
 
 ```html
 <kima-button ripple>添加</kima-button>
