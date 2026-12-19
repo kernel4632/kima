@@ -30,6 +30,7 @@ const pickerOpen = ref(false);
       label="添加供应商"
       supporting="选择模型服务使用的接口类型"
       :width="440"
+      :actions="false"
     >
       <div class="kima-list-card dialog-demo__list">
         <KimaList icon="hugeicons:globe" label="OpenAI 兼容" supporting="OpenAI、DeepSeek 和兼容服务" arrow tone="var(--kima-accent-blue)" @click="pickerOpen = false" />
@@ -37,7 +38,6 @@ const pickerOpen = ref(false);
         <KimaList icon="hugeicons:globe" label="Anthropic" supporting="Claude 和兼容服务" arrow tone="var(--kima-accent-green)" @click="pickerOpen = false" />
         <KimaList icon="hugeicons:globe" label="Google Gemini" supporting="Google Gemini 原生接口" arrow tone="var(--kima-accent-green)" @click="pickerOpen = false" />
       </div>
-      <template #actions><span /></template>
     </KimaDialog>
   </div>
 </template>
