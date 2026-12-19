@@ -933,7 +933,7 @@ $slider-shape-groups: (
 }
 .kima-slider > .base.range .track-active {
   margin-inline-start: calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size));
-  width: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span));
+  width: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span) - var(--_slider-thumb-size));
 }
 .kima-slider > .base.range .track-inactive.end {
   margin-inline-start: calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size));
@@ -1131,7 +1131,7 @@ $slider-shape-groups: (
   bottom: calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size));
   margin-inline-start: 0;
   width: 100%;
-  height: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span));
+  height: calc((var(--_slider-ratio-u, 1) - var(--_slider-ratio-l, 0)) * var(--_slider-span) - var(--_slider-thumb-size));
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.end {
   bottom: calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size));
