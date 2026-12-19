@@ -42,6 +42,7 @@ withDefaults(defineProps<{
   <button
     class="kima-button"
     ripple
+    press-scale
     :class="`kima-button--${variant}`"
     :type="type"
     :disabled="disabled || loading"
