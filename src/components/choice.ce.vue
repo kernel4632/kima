@@ -3,6 +3,9 @@
      自定义控件管外观，标签走插槽。规格：勾选框是 24px Hugeicons 整图标（空框/实心勾叠放弹出，main 同款）、
      单选圈 20 内点 10 弹出、开关轨道 52×32 球 16→24（按压涨 28 贴边，M3E 同款）、触点 40、
      勾选框/单选标签 16 号、开关标签 14 号且行序轨道在前。
+     variant 切两种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
+     未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
+     高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
 效果：
 {
   "勾选框": { "slots": { "default": "我同意" } },
@@ -11,6 +14,9 @@
   "单选框已选": { "type": "radio", "name": "demo", "modelValue": true, "slots": { "default": "选项二" } },
   "开关": { "type": "switch", "slots": { "default": "通知" } },
   "开关打开": { "type": "switch", "modelValue": true, "slots": { "default": "通知" } },
+  "芯片未选": { "variant": "chip", "slots": { "default": "标签" } },
+  "芯片已选": { "variant": "chip", "modelValue": true, "slots": { "default": "标签" } },
+  "芯片单选已选": { "variant": "chip", "type": "radio", "name": "chip", "modelValue": true, "slots": { "default": "选项" } },
   "禁用": { "disabled": true, "slots": { "default": "不可用" } }
 } -->
 <script setup lang="ts">
@@ -24,10 +30,13 @@ const props = withDefaults(defineProps<{
   type?: "checkbox" | "radio" | "switch";
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
+  /** 样式：control 控件+文字左右排；chip 整行色块芯片（单选多选开关通用）。 */
+  variant?: "control" | "chip";
   disabled?: boolean;
 }>(), {
   type: "checkbox",
   name: "",
+  variant: "control",
   disabled: false,
 });
 
@@ -52,8 +61,10 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
     class="kima-choice"
     :class="[
       `kima-choice--${type}`,
-      { 'kima-choice--checked': model, 'kima-choice--disabled': disabled },
+      { 'kima-choice--checked': model, 'kima-choice--disabled': disabled, 'kima-choice--chip': variant === 'chip' },
     ]"
+    :ripple="variant === 'chip'"
+    :press-scale="variant === 'chip'"
   >
     <input
       ref="inputRef"
@@ -64,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
       :name="name || undefined"
       :disabled="disabled"
     />
-    <span class="kima-choice__control" ripple press-scale aria-hidden="true">
+    <span class="kima-choice__control" :ripple="variant !== 'chip'" :press-scale="variant !== 'chip'" aria-hidden="true">
       <template v-if="type === 'switch'">
         <span class="kima-choice__state-layer" />
         <span class="kima-choice__thumb" />
@@ -109,6 +120,34 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   &--disabled {
     opacity: 0.5;
     cursor: default;
+  }
+
+  /* 芯片样式：整行变色块芯片，控件藏起来、文字就是芯片的面；
+   * 选中换底色的规则三种 type 共用（开关打开即填底）。 */
+  &--chip {
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--kima-surface-container-high);
+    color: var(--kima-on-surface-variant);
+    font-size: 14px;
+    font-weight: 500;
+    transition: background $motion-fast, color $motion-fast;
+  }
+
+  &--chip &__control {
+    display: none;
+  }
+
+  &--chip.kima-choice--checked {
+    background: var(--kima-primary);
+    color: var(--kima-on-primary);
+    font-weight: 600;
+  }
+
+  /* 芯片没有控件挂聚焦环，环挂芯片块自身。 */
+  &--chip:has(&__input:focus-visible) {
+    outline: 2px solid var(--kima-primary);
+    outline-offset: 2px;
   }
 
   /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发。 */
@@ -301,6 +340,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kima-choice--chip,
   .kima-choice__control,
   .kima-choice__thumb,
   .kima-choice__box,
