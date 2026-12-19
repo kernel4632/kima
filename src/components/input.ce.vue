@@ -94,15 +94,20 @@ const rootStyle = computed(() => (props.multiline
 /* 自动增高：field-sizing: content 让内层输入框高度跟内容走（min-height 按行数保底、
  * max-height 限高），外层容器用 motion-v 过渡高度并裁剪溢出，内容始终从顶部开始。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
+/* field-sizing 让输入框高度瞬间跳到新值，旧高度只能自己记：
+ * 动画进行中读容器当前高度，否则读上次记录的高度。 */
+let lastHeight = 0;
 function resizeGrow() {
   const el = fieldRef.value;
   const root = rootRef.value;
   if (!el || !root || !props.multiline || !props.grow) return;
-  const from = root.getBoundingClientRect().height;
   heightAnimation?.stop();
+  const current = root.getBoundingClientRect().height;
   root.style.height = "";
   root.style.overflow = "";
   const target = el.getBoundingClientRect().height;
+  const from = heightAnimation ? current : lastHeight || target;
+  lastHeight = target;
   if (Math.abs(from - target) < 0.5) return;
   root.style.overflow = "clip";
   root.style.height = `${from}px`;
