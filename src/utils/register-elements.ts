@@ -2,6 +2,7 @@
 import { defineCustomElement, type Component } from "vue";
 import tokens from "../styles/_tokens.scss?inline";
 import { applyKimaTheme } from "./theme.ts";
+import "./ripple.ts";
 
 const STYLE_ID = "kima-component-styles";
 

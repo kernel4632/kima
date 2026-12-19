@@ -43,6 +43,7 @@ export async function generateExports() {
     " */",
     'import { applyKimaTheme } from "./utils/theme.ts";',
     'import "./styles/_tokens.scss";',
+    'import "./utils/ripple.ts";',
     "",
     "applyKimaTheme();",
     "",
