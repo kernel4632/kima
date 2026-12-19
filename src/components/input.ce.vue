@@ -229,7 +229,11 @@ const fieldBindings = computed(() => ({
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+/* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
+$motion: var(--kima-duration-standard) var(--kima-ease-standard);
+$motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
+
 .kima-input {
   position: relative;
   width: 100%;
@@ -243,215 +247,211 @@ const fieldBindings = computed(() => ({
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
   --accent: var(--kima-on-surface-variant);
+  /* 只过渡真正会变的属性：错误盒阴影、聚焦环、禁用透明度。 */
   transition:
-    background-color var(--kima-duration-standard) var(--kima-ease-standard),
-    color var(--kima-duration-standard) var(--kima-ease-standard),
-    box-shadow var(--kima-duration-standard) var(--kima-ease-standard),
-    outline-color var(--kima-duration-fast) var(--kima-ease-standard),
-    opacity var(--kima-duration-standard) var(--kima-ease-standard),
-    border-radius var(--kima-duration-standard) var(--kima-ease-standard),
-    padding var(--kima-duration-standard) var(--kima-ease-standard);
-}
+    box-shadow $motion,
+    outline-color $motion-fast,
+    opacity $motion;
 
-.kima-input--single {
-  border-radius: 999px;
-}
+  &--single {
+    border-radius: 999px;
 
-.kima-input--focus-ring {
-  outline: 2px solid transparent;
-  outline-offset: 1px;
-}
+    .kima-input__field {
+      height: 100%;
+    }
+  }
 
-/* 强调色一个变量管两处：聚焦环外圈和图标颜色，状态切换只改 --accent。 */
-.kima-input--focus-ring:focus-within {
-  --accent: var(--kima-primary);
-  outline-color: var(--accent);
-}
+  &--focus-ring {
+    outline: 2px solid transparent;
+    outline-offset: 1px;
 
-.kima-input--invalid {
-  box-shadow: inset 0 0 0 1.5px var(--kima-error);
-}
+    /* 强调色一个变量管两处：聚焦环外圈和图标颜色，状态切换只改 --accent。 */
+    &:focus-within {
+      --accent: var(--kima-primary);
+      outline-color: var(--accent);
+    }
+  }
 
-.kima-input--invalid.kima-input--focus-ring:focus-within {
-  --accent: var(--kima-error);
-}
+  &--invalid {
+    box-shadow: inset 0 0 0 1.5px var(--kima-error);
 
-.kima-input--disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
+    &.kima-input--focus-ring:focus-within {
+      --accent: var(--kima-error);
+    }
+  }
 
-.kima-input__field {
-  flex: 1;
-  min-width: 0;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
-  --kima-input-line: 1.55;
-  line-height: var(--kima-input-line);
-  resize: none;
-  appearance: none;
-  transition: color var(--kima-duration-standard) var(--kima-ease-standard);
-}
+  &--disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
 
-.kima-input--single .kima-input__field {
-  height: 100%;
-}
+  /* 多行：侧项对齐第一行——文字顶 12、行高 1.55em ≈ 22px；
+   * 图标贴 line 顶，32px 控件和 16px 清除相对 line 居中。间距全靠容器 gap 8。 */
+  &--multiline {
+    align-items: flex-start;
+    --kima-input-pad: 12px;
+    --kima-input-run: var(--kima-input-pad);
 
-/* 多行：侧项对齐第一行——文字顶 12、行高 1.55em ≈ 22px；
- * 图标贴 line 顶，32px 控件和 16px 清除相对 line 居中。间距全靠容器 gap 8。 */
-.kima-input--multiline {
-  align-items: flex-start;
-  --kima-input-pad: 12px;
-  --kima-input-run: var(--kima-input-pad);
-}
+    .kima-input__icon {
+      margin-top: var(--kima-input-pad);
+    }
 
-.kima-input--multiline .kima-input__field {
-  padding: var(--kima-input-pad) 0;
-}
+    .kima-input__leading {
+      margin-top: 6px;
+    }
 
-/* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
-.kima-input--grow .kima-input__field {
-  field-sizing: content;
-  min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-run, 12px));
-  max-height: var(--kima-input-max, none);
-}
+    .kima-input__end {
+      margin-top: 15px;
+    }
 
-.kima-input--multiline .kima-input__icon {
-  margin-top: var(--kima-input-pad);
-}
+    .kima-input__field {
+      padding: var(--kima-input-pad) 0;
+    }
 
-.kima-input--multiline .kima-input__leading {
-  margin-top: 6px;
-}
+    /* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
+    &:has(> .kima-input__end > .kima-input__action:not(:empty)) {
+      --kima-input-run: 40px;
 
-.kima-input--multiline .kima-input__end {
-  margin-top: 15px;
-}
+      .kima-input__end {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        margin-top: 0;
+        background: var(--kima-surface-container-highest);
+        border-radius: 15px;
+      }
 
-.kima-input__field::placeholder {
-  color: var(--kima-on-surface-variant);
-  opacity: 0.72;
-}
+      .kima-input__fade {
+        display: block;
+      }
 
-.kima-input__field:disabled {
-  color: var(--kima-on-surface-variant);
-}
+      .kima-input__field {
+        padding-bottom: var(--kima-input-run);
+      }
+    }
+  }
 
-.kima-input__icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  color: var(--accent);
-  line-height: 1;
-  transition: color var(--kima-duration-standard) var(--kima-ease-standard), transform var(--kima-duration-standard) var(--kima-ease-standard);
-}
+  /* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
+  &--grow .kima-input__field {
+    field-sizing: content;
+    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-run, 12px));
+    max-height: var(--kima-input-max, none);
+  }
 
-.kima-input__leading {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-}
+  &__field {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    --kima-input-line: 1.55;
+    line-height: var(--kima-input-line);
+    resize: none;
+    appearance: none;
+    transition: color $motion;
 
-.kima-input__icon:empty,
-.kima-input__leading:empty,
-.kima-input__trailing:empty,
-.kima-input__action:empty {
-  display: none;
-}
+    &::placeholder {
+      color: var(--kima-on-surface-variant);
+      opacity: 0.72;
+    }
 
-/* 尾簇默认隐藏，有 trailing / 清除 / action 任一项才出现。 */
-.kima-input__end {
-  flex: 0 0 auto;
-  display: none;
-  align-items: center;
-  gap: 2px;
-}
+    &:disabled {
+      color: var(--kima-on-surface-variant);
+    }
+  }
 
-.kima-input__end:has(.kima-input__clear),
-.kima-input__end:has(> .kima-input__trailing:not(:empty)),
-.kima-input__end:has(> .kima-input__action:not(:empty)) {
-  display: inline-flex;
-}
+  &__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    color: var(--accent);
+    transition: color $motion;
+  }
 
-/* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
-.kima-input--multiline:has(> .kima-input__end > .kima-input__action:not(:empty)) .kima-input__end {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  margin-top: 0;
-  background: var(--kima-surface-container-highest);
-  border-radius: 15px;
-}
+  &__leading {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+  }
 
-.kima-input__trailing {
-  display: inline-flex;
-  align-items: center;
-}
+  &__icon:empty,
+  &__leading:empty,
+  &__trailing:empty,
+  &__action:empty {
+    display: none;
+  }
 
-.kima-input__action {
-  display: inline-flex;
-  align-items: center;
-}
+  /* 尾簇默认隐藏，有 trailing / 清除 / action 任一项才出现。 */
+  &__end {
+    flex: 0 0 auto;
+    display: none;
+    align-items: center;
+    gap: 2px;
 
-.kima-input__clear {
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--kima-on-surface-variant);
-  cursor: pointer;
-  transition:
-    background-color var(--kima-duration-fast) var(--kima-ease-standard),
-    color var(--kima-duration-fast) var(--kima-ease-standard),
-    transform var(--kima-duration-fast) var(--kima-ease-standard);
-}
+    &:has(.kima-input__clear),
+    &:has(> .kima-input__trailing:not(:empty)),
+    &:has(> .kima-input__action:not(:empty)) {
+      display: inline-flex;
+    }
+  }
 
-.kima-input__clear:hover {
-  background: var(--kima-surface-container-highest);
-  color: var(--kima-on-surface);
-}
+  &__trailing {
+    display: inline-flex;
+    align-items: center;
+  }
 
-.kima-input__clear:active {
-  transform: scale(0.9);
-}
+  &__action {
+    display: inline-flex;
+    align-items: center;
+  }
 
-.kima-input__clear:focus-visible {
-  outline: 2px solid var(--kima-primary);
-  outline-offset: 1px;
-}
+  &__clear {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--kima-on-surface-variant);
+    cursor: pointer;
+    transition:
+      background-color $motion-fast,
+      color $motion-fast,
+      transform $motion-fast;
 
-.kima-input__fade {
-  display: none;
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: 2px;
-  height: 40px;
-  border-radius: 0 0 16px 16px;
-  background: linear-gradient(to top, var(--kima-surface-container-high), transparent);
-  pointer-events: none;
-}
+    &:hover {
+      background: var(--kima-surface-container-highest);
+      color: var(--kima-on-surface);
+    }
 
-.kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__fade {
-  display: block;
-}
+    &:active {
+      transform: scale(0.9);
+    }
 
-.kima-input--multiline:has(.kima-input__action:not(:empty)) {
-  --kima-input-run: 40px;
-}
+    &:focus-visible {
+      outline: 2px solid var(--kima-primary);
+      outline-offset: 1px;
+    }
+  }
 
-.kima-input--multiline:has(.kima-input__action:not(:empty)) .kima-input__field {
-  padding-bottom: var(--kima-input-run);
+  &__fade {
+    display: none;
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    height: 40px;
+    border-radius: 0 0 16px 16px;
+    background: linear-gradient(to top, var(--kima-surface-container-high), transparent);
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

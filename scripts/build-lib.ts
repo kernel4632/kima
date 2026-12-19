@@ -33,7 +33,7 @@ function inlineComponentCss(bundle: OutputBundle) {
   // Vite can hash preserved JS and extracted CSS independently. Keep the runtime scope authoritative.
   for (const [fileName, output] of Object.entries(bundle)) {
     if (output.type !== 'asset' || !fileName.endsWith('.css')) continue;
-    const match = fileName.match(/^components\/(.+?)\.ce\.vue_vue_type_style_index_\d+_scoped_[a-f0-9]+_lang\.css$/);
+    const match = fileName.match(/^components\/(.+?)\.ce\.vue_vue_type_style_index_\d+_scoped_[a-f0-9]+_lang(?:\.scss)?\.css$/);
     if (!match) continue;
     const componentChunk = bundle[`vue/components/${match[1]}.ce.js`];
     assert.ok(componentChunk?.type === 'chunk', `Missing component JS for CSS scope ${fileName}`);
