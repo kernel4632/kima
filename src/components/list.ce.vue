@@ -1,8 +1,10 @@
 <!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项。
      几何：高度自动（内容加 padding，不设死行高）、上下左右 padding 16 对称、列间距 8；
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
-     行不带底色和圆角：多行叠放即拼成一张连续卡片（无缝、无分隔线），
-     卡片底色 surface-container-high 与 16 圆角由行容器（kima-list-card 类）给；
+     行不带底色和圆角：多行叠放即拼成一张连续卡片（无缝），卡片底色 surface-container-high
+     与 16 圆角由行容器（kima-list-card 类）给，组内行之间出细分隔线；
+     tone 属性给图标块上色：图标用该色实色，块底用同色半透明（color-mix 22%）叠在卡片上，
+     深浅色都自然适配；不设 tone 走默认 secondary-container 紫。
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
@@ -17,12 +19,15 @@ withDefaults(defineProps<{
   supporting?: string;
   /** 右侧箭头：行是可进入的下一级。 */
   arrow?: boolean;
+  /** 图标块颜色：任意 CSS 颜色（主题角色、色值都行），图标实色 + 块底同色半透明。 */
+  tone?: string;
   disabled?: boolean;
 }>(), {
   icon: "",
   label: "",
   supporting: "",
   arrow: false,
+  tone: "",
   disabled: false,
 });
 </script>
@@ -31,6 +36,10 @@ withDefaults(defineProps<{
   <div
     class="kima-list"
     :class="{ 'kima-list--disabled': disabled }"
+    :style="tone ? {
+      '--kima-list-icon-bg': `color-mix(in srgb, ${tone} 22%, transparent)`,
+      '--kima-list-icon-color': tone,
+    } : undefined"
     role="listitem"
     ripple
     :aria-disabled="disabled || undefined"
@@ -77,7 +86,7 @@ withDefaults(defineProps<{
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    /* 颜色可覆盖：宿主在行上设 --kima-list-icon-bg / --kima-list-icon-color 即可换图标块配色。 */
+    /* tone 给色时：块底同色 22% 半透明叠在卡片上、图标实色（根上算好两个变量）；不设走默认紫。 */
     background: var(--kima-list-icon-bg, var(--kima-secondary-container));
     color: var(--kima-list-icon-color, var(--kima-on-secondary-container));
 
@@ -126,10 +135,15 @@ withDefaults(defineProps<{
 }
 
 /* 连续卡片：行容器给底色与整组圆角（scoped 属性挂不到容器上，走 :global）；
- * 行自身无圆角无底色，悬停高亮通到行缘，整组首尾由容器裁圆。 */
+ * 行自身无圆角无底色，悬停高亮通到行缘，整组首尾由容器裁圆；
+ * 组内行之间出细分隔线（首行没有）。 */
 :global(.kima-list-card) {
   background: var(--kima-surface-container-high);
   border-radius: 16px;
   overflow: hidden;
+}
+
+:global(.kima-list-card > .kima-list + .kima-list) {
+  border-top: 1px solid var(--kima-outline-variant);
 }
 </style>
