@@ -144,19 +144,21 @@ const drawerArchive = ref(false);
   align-self: flex-start;
 }
 
-/* 导航栏横排：目的地均分一行（项 flex:1），容器拉满行宽。 */
+/* 导航栏横排：目的地均分铺成连续 surfaceContainer 横条（项间距 0 拼成整条）。 */
 .choice-demo__navbar {
   display: flex;
   align-self: stretch;
+  gap: 0;
 }
 
-/* 导航栏竖排：贴内容居中、项间距 12（m3e rail 同值）。 */
+/* 导航栏竖排：目的地铺成连续 surfaceContainer 竖条，轨道定宽、项间距 0 拼成整条。 */
 .choice-demo__navrail {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   align-self: flex-start;
+  width: 160px;
 }
 
 /* 侧边列表（竖排分段）：行撑满轨道宽，壳由分段项自己拼（surface-container-high），容器只定宽、不另加底色。 */

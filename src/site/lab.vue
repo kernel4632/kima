@@ -197,11 +197,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  /* 整条-sidebar：背景色垫底（不再浮在页面底色上）、贴左缘、全高（顶栏以下），分类项居中、多则竖滑。 */
+  gap: 0;
+  /* 整条-sidebar：surfaceContainer 底色（m3e navRail 同款、与导航项一致）垫满全高、贴左缘，
+   * 分类项铺成连续表面条拼在上面（同色无缝），多则竖滑。 */
   height: calc(100dvh - 64px);
   padding: 16px 12px;
-  background: var(--kima-surface-container-low);
+  background: var(--kima-surface-container);
   overflow-y: auto;
 }
 

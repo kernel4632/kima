@@ -10,8 +10,9 @@
      选中是行内共享胶囊平移到选中段（涟漪在胶囊内扩开）。direction 切横竖：horizontal 横排（分段），
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
      vertical 竖排（侧边列表），行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
-     nav 导航栏（m3e Navigation Bar / Rail 同款，横竖通用）：图标在胶囊里（56×32 圆角 16）、文字在图标下，
-     选中胶囊底色由共享滑动胶囊给（secondaryContainer）；横排目的地均分一行、竖排贴内容居中。icon 画在图标胶囊里。
+     nav 导航栏（m3e Navigation Bar / Rail 同款，横竖通用）：自带 surfaceContainer 底色，目的地选项铺成连续表面条
+     （竖排拼竖条、横排拼横条，首尾圆角）；图标在胶囊里（56×32 圆角 16）、文字在图标下，选中图标垫 secondaryContainer
+     胶囊（共享滑动胶囊给底色）、文字加重；横排目的地均分一行、竖排铺满轨道宽。icon 画在图标胶囊里。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
@@ -162,6 +163,16 @@ function updateSegPill(): void {
   const parent = rootRef.value?.parentElement;
   if (!parent || (props.variant !== "segmented" && props.variant !== "nav")) return;
 
+  /* 导航栏：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊；
+   * 轨道里若残留分段时代的胶囊就移除。 */
+  if (props.variant === "nav") {
+    const stale = [...parent.children].find(
+      (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
+    );
+    stale?.remove();
+    return;
+  }
+
   let pill = [...parent.children].find(
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
   );
@@ -178,45 +189,24 @@ function updateSegPill(): void {
     return;
   }
   pill.style.opacity = "1";
-
-  if (props.variant === "nav") {
-    /* 导航栏：胶囊 = 图标胶囊（56×32 圆角 16、secondaryContainer），滑到选中项的图标位置；
-     * 图标胶囊本身透明（底色交给这条共享胶囊），图标/文字颜色随选中态切换。 */
-    const iconBox = checked.querySelector(".kima-choice__control") as HTMLElement | null;
-    if (!iconBox) return;
-    const ir = iconBox.getBoundingClientRect();
-    const pr = parent.getBoundingClientRect();
-    pill.style.background = "var(--kima-secondary-container)";
-    pill.style.borderRadius = "16px";
-    pill.style.width = "56px";
-    pill.style.height = "32px";
+  /* 分段：胶囊 = 选中段的可点胶囊面（primary-container），与壳留 4 的呼吸：横排定宽平移 X、竖排定高平移 Y。 */
+  const vertical = props.direction === "vertical";
+  if (vertical) {
+    pill.style.left = "4px";
+    pill.style.right = "4px";
     pill.style.top = "0";
     pill.style.bottom = "auto";
+    pill.style.width = "";
+    pill.style.height = `${checked.offsetHeight - 8}px`;
+    pill.style.transform = `translateY(${checked.offsetTop + 4}px)`;
+  } else {
+    pill.style.top = "4px";
+    pill.style.bottom = "4px";
     pill.style.left = "0";
     pill.style.right = "auto";
-    pill.style.transform = `translate(${ir.left - pr.left + parent.scrollLeft}px, ${ir.top - pr.top + parent.scrollTop}px)`;
-  } else {
-    /* 分段：胶囊 = 选中段的可点胶囊面（primary-container），与壳留 4 的呼吸：横排定宽平移 X、竖排定高平移 Y。 */
-    pill.style.background = "";
-    pill.style.borderRadius = "";
-    const vertical = props.direction === "vertical";
-    if (vertical) {
-      pill.style.left = "4px";
-      pill.style.right = "4px";
-      pill.style.top = "0";
-      pill.style.bottom = "auto";
-      pill.style.width = "";
-      pill.style.height = `${checked.offsetHeight - 8}px`;
-      pill.style.transform = `translateY(${checked.offsetTop + 4}px)`;
-    } else {
-      pill.style.top = "4px";
-      pill.style.bottom = "4px";
-      pill.style.left = "0";
-      pill.style.right = "auto";
-      pill.style.height = "";
-      pill.style.width = `${checked.offsetWidth - 8}px`;
-      pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
-    }
+    pill.style.height = "";
+    pill.style.width = `${checked.offsetWidth - 8}px`;
+    pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
   }
   requestAnimationFrame(() => pill.classList.add(`${SEG_PILL}--animate`));
 }
@@ -471,22 +461,58 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-start-end-radius: 4px;
   }
 
-  /* 导航栏（nav，m3e Navigation Bar / Rail 同款）：图标在胶囊里（56×32 圆角 16）、文字在图标下；
-   * 选中态的胶囊底色由共享滑动胶囊给（secondaryContainer），控制区本身透明、只切图标色，文字加重提亮。
-   * 横排（导航栏）目的地均分一行、竖排（导航栏竖条）贴内容居中；整项抬到滑动胶囊之上。 */
+  /* 导航栏（nav，m3e Navigation Rail / Navigation Bar 同款）：自带 surfaceContainer 底色——目的地选项
+   * 铺成连续的表面条（竖排拼竖条 rail、横排拼横条 bar，首尾圆角），m3e navRail/navBar 同款底色；
+   * 选中目的地的图标胶囊垫 secondaryContainer（每项自己的，盖在表面条上）、文字加重提亮。 */
   &--nav {
     z-index: 1;
     flex-direction: column;
-    gap: 4px;
     align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    background: var(--kima-surface-container);
     color: var(--kima-on-surface-variant);
     font-size: 12px;
   }
 
-  /* 横排均分：导航栏目的地在行里等分（m3e navBar flex:1）。 */
+  /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
+  &--nav-vertical {
+    width: 100%;
+  }
+
+  &--nav-vertical:first-of-type {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+
+  &--nav-vertical:last-of-type {
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
+  }
+
+  /* 横排 bar：选项排成连续横条均分，首列左圆角、尾列右圆角。 */
   &--nav:not(&--nav-vertical) {
     flex: 1;
     min-width: 0;
+  }
+
+  &--nav:not(&--nav-vertical):first-of-type {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+
+  &--nav:not(&--nav-vertical):last-of-type {
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
   }
 
   &--nav &__control {
@@ -499,6 +525,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   &--nav.kima-choice--checked &__control {
+    background: var(--kima-secondary-container);
     color: var(--kima-on-secondary-container);
   }
 
