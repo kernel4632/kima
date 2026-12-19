@@ -82,7 +82,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
           :model-value="section.id === activeSection"
           @click="goTo(section.id)"
         >
-          {{ section.label }}<span class="kima-lab__nav-en">{{ section.en }}</span>
+          {{ section.label }}
         </KimaChoice>
       </nav>
 
@@ -186,8 +186,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 .kima-lab__layout {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  /* 全宽贴边：侧边栏贴左缘、主体吃满剩余宽度，不再居中限宽。 */
+  grid-template-columns: 96px minmax(0, 1fr);
+  /* 全宽贴边：窄条侧边栏（m3e rail 宽）贴左缘、主体吃满剩余宽度，不再居中限宽。 */
 }
 
 .kima-lab__nav {
@@ -199,18 +199,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   align-items: center;
   gap: 0;
   /* 整条-sidebar：surfaceContainer 底色（m3e navRail 同款、与导航项一致）垫满全高、贴左缘，
-   * 分类项铺成连续表面条拼在上面（同色无缝），多则竖滑。 */
+   * 窄条（m3e rail 区间 80–96）铺满分类项（同色无缝），多则竖滑。 */
+  width: 96px;
   height: calc(100dvh - 64px);
-  padding: 16px 12px;
+  padding: 12px 0;
   background: var(--kima-surface-container);
   overflow-y: auto;
-}
-
-/* 分类副名（英文）：跟在分类名后、小一号淡一档（竖排分段标签里，间距由标签的 gap 给）。 */
-.kima-lab__nav-en {
-  color: inherit;
-  opacity: 0.6;
-  font-size: 11px;
 }
 
 .kima-lab__body {
@@ -367,13 +361,13 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 @media (max-width: 1199px) {
   .kima-lab__layout {
-    grid-template-columns: 168px minmax(0, 1fr);
+    grid-template-columns: 88px minmax(0, 1fr);
   }
 }
 
 @media (max-width: 999px) {
   .kima-lab__layout {
-    grid-template-columns: 140px minmax(0, 1fr);
+    grid-template-columns: 80px minmax(0, 1fr);
   }
 
   .kima-lab__top {
@@ -382,10 +376,6 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 }
 
 @media (max-width: 759px) {
-  .kima-lab__layout {
-    grid-template-columns: 112px minmax(0, 1fr);
-  }
-
   .kima-lab__top {
     padding-inline: 8px;
   }

@@ -470,7 +470,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     align-items: center;
     gap: 4px;
     box-sizing: border-box;
-    padding: 10px 12px;
+    padding: 8px 10px;
     background: var(--kima-surface-container);
     color: var(--kima-on-surface-variant);
     font-size: 12px;

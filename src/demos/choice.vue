@@ -151,14 +151,14 @@ const drawerArchive = ref(false);
   gap: 0;
 }
 
-/* 导航栏竖排：目的地铺成连续 surfaceContainer 竖条，轨道定宽、项间距 0 拼成整条。 */
+/* 导航栏竖排：目的地铺成连续 surfaceContainer 竖条（m3e rail 窄条），轨道定宽、项间距 0 拼成整条。 */
 .choice-demo__navrail {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0;
   align-self: flex-start;
-  width: 160px;
+  width: 96px;
 }
 
 /* 侧边列表（竖排分段）：行撑满轨道宽，壳由分段项自己拼（surface-container-high），容器只定宽、不另加底色。 */
