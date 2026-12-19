@@ -100,7 +100,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         </button>
 
         <div v-if="icon" class="kima-dialog__icon" aria-hidden="true">
-          <KimaIcon :icon="icon" :size="24" />
+          <KimaIcon :icon="icon" :size="40" />
         </div>
 
         <h2 v-if="label" class="kima-dialog__title">
@@ -113,8 +113,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 
         <div class="kima-dialog__actions">
           <slot name="actions">
-            <KimaButton variant="text" @click="close">取消</KimaButton>
-            <KimaButton variant="text" @click="confirm">确定</KimaButton>
+            <KimaButton variant="tonal" @click="close">取消</KimaButton>
+            <KimaButton variant="filled" @click="confirm">确定</KimaButton>
           </slot>
         </div>
       </div>
@@ -224,7 +224,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 
 .kima-dialog__actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
 }
 
