@@ -1004,11 +1004,11 @@ $slider-shape-groups: (
 .kima-slider:not(.kima-slider--discrete) .kima-slider__tick.active {
   display: none;
 }
-/* 垂直刻度：自底向上，官方公式 6px + r × span。 */
+/* 垂直刻度：自底向上，官方公式 6px + r × span；水平居中到轨道列（根 44 宽、轨道 16 居中）。 */
 .kima-slider--vertical .kima-slider__tick {
   top: auto;
   translate: none;
-  inset-inline-start: 0;
+  inset-inline-start: calc(50% - var(--kima-slider-tick-size, 4px) / 2);
   bottom: calc(
     var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
       var(--_tick-ratio, 0) * (100% - var(--kima-slider-thumb-size, 16px))
