@@ -371,6 +371,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 .kima-lab__variant-stage {
   display: flex;
   flex-direction: column;
+  /* 按钮这类内容宽组件不被拉伸，输入框自带 width:100% 不受影响。 */
+  align-items: flex-start;
   justify-content: center;
   gap: 8px;
   width: 100%;

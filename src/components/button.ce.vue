@@ -1,9 +1,10 @@
-<!-- 按钮：填充/色调/描边/文字四种样式变体，前置图标、加载、禁用都在一个组件里。
-     所有变体共用一个壳和一层状态层：variant 只换背景、文字色和边框，悬停/按下/聚焦的覆盖层只写一次。
+<!-- 按钮：填充/色调/浮起/描边/文字五种样式变体，前置图标、加载、禁用都在一个组件里。
+     变体只换背景、文字色和边框；度量（高、内边距、图标、字号）全跟 M3 Expressive 的档位走。
 效果：
 {
   "填充": { "slots": { "default": "主要操作" } },
   "色调": { "variant": "tonal", "slots": { "default": "次要操作" } },
+  "浮起": { "variant": "elevated", "slots": { "default": "浮起按钮" } },
   "描边": { "variant": "outlined", "slots": { "default": "描边按钮" } },
   "文字": { "variant": "text", "slots": { "default": "文字按钮" } },
   "带图标": { "icon": "hugeicons:add-01", "slots": { "default": "添加" } },
@@ -16,8 +17,8 @@
 import KimaIcon from "./icon.ce.vue";
 
 withDefaults(defineProps<{
-  /** 样式变体：filled 填充、tonal 色调、outlined 描边、text 文字。 */
-  variant?: "filled" | "tonal" | "outlined" | "text";
+  /** 样式变体：filled 填充、tonal 色调、elevated 浮起、outlined 描边、text 文字。 */
+  variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
   /** 原生类型：button 普通、submit 提交、reset 重置。 */
   type?: "button" | "submit" | "reset";
   /** 前置图标名：「图标库:图标名」，默认用 hugeicons 的描边图标。 */
@@ -58,12 +59,7 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped lang="scss">
-/* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
-$motion: var(--kima-duration-standard) var(--kima-ease-standard);
-$motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
-
 .kima-button {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,25 +75,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   font-weight: 500;
   letter-spacing: 0.1px;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: opacity $motion;
-
-  /* 状态层：所有变体共用一层覆盖层，颜色取当前文字色，悬停/聚焦/按下只改透明度。 */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: currentColor;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity $motion-fast;
-  }
-
-  &:hover::before { opacity: 0.08; }
-  &:focus-visible::before,
-  &:active::before { opacity: 0.12; }
 
   &:focus-visible {
     outline: 2px solid var(--kima-primary);
@@ -119,10 +99,16 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     color: var(--kima-on-secondary-container);
   }
 
+  &--elevated {
+    background: var(--kima-surface-container-low);
+    color: var(--kima-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+
   &--outlined {
     background: transparent;
     color: var(--kima-primary);
-    box-shadow: inset 0 0 0 1px var(--kima-outline);
+    border: 1px solid var(--kima-outline);
   }
 
   &--text {
@@ -161,12 +147,5 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
 @keyframes kima-button-spin {
   to { transform: rotate(1turn); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kima-button,
-  .kima-button::before {
-    transition: none;
-  }
 }
 </style>
