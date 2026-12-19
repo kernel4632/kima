@@ -6,16 +6,15 @@
      variant 切三种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
      未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
-     segmented 等宽分段（tabs 形态）：分段铺成 surface-container-high 药丸壳（首段左药丸、尾段右药丸、中间直角），
-     段内边距 4、字 14/500；每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；容器比内容窄时横滑查看
-     （滚轮/拖拽）；选中是行内共享胶囊平移滑动，涟漪在胶囊内扩开。
-     rail 竖排导航目的地（m3e Navigation Rail 同款）：图标胶囊（56×32 圆角 16）在上、标签（12）在下，竖排一列；
-     bar 横排导航栏（Navigation Bar 同款）：行内同上、目的地横排均分；drawer 侧边列表（Navigation Drawer 同款）：
-     宽面板一竖行行、图标在左标签在右、整行垫胶囊（高 56 圆角 28）。三种选中都垫 secondaryContainer、图标标签提亮加重；目的地图标走 icon 属性。
+     segmented 分段/导航目的地（tabs 形态，横竖通用）：选项铺成 surface-container-high 壳，控件隐藏、标签 = 胶囊面，
+     选中是行内共享胶囊平移到选中段（涟漪在胶囊内扩开）。direction 切横竖：horizontal 横排（分段、导航栏），
+     每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
+     vertical 竖排（侧边列表、竖导航栏），行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。
+     icon 给选项加前置图标（可省略成纯文字）；字 14/500、选中 on-primary-container。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -25,22 +24,21 @@ const props = withDefaults(defineProps<{
   type?: "checkbox" | "radio" | "switch";
   /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
-  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 等宽分段（单选多选通用）；
-   *  rail 竖排导航目的地、bar 横排导航栏、drawer 侧边列表行（三种导航目的地，图标走 icon 属性）。 */
-  variant?: "control" | "chip" | "segmented" | "rail" | "bar" | "drawer";
-  /** 前置图标（rail/bar/drawer 导航形态的目的地图标）：「图标库:图标名」。 */
+  /** 样式：control 控件+文字左右排；chip 整行色块芯片；segmented 分段/导航目的地（tabs 形态，横竖通用）。 */
+  variant?: "control" | "chip" | "segmented";
+  /** segmented 的排列方向：horizontal 横排（分段、导航栏）、vertical 竖排（侧边列表、导航栏竖条）。 */
+  direction?: "horizontal" | "vertical";
+  /** 前置图标（segmented 形态的目的地图标，可省略成纯文字分段）：「图标库:图标名」。 */
   icon?: string;
   disabled?: boolean;
 }>(), {
   type: "checkbox",
   name: "",
   variant: "control",
+  direction: "horizontal",
   icon: "",
   disabled: false,
 });
-
-/* rail / bar / drawer 三种导航目的地形态：控制区画目的地图标（而非勾选/单选 glyph）。 */
-const nav = computed(() => props.variant === "rail" || props.variant === "bar" || props.variant === "drawer");
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
@@ -63,18 +61,31 @@ function layoutSegmented(): void {
   if (!parent || props.variant !== "segmented") return;
   const segs = segmentedSiblings(parent);
   if (segs.length === 0) return;
-  for (const seg of segs) seg.style.width = "auto";
-  const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
-  for (const seg of segs) seg.style.width = `${widest}px`;
-  /* 整条 = n × 最宽；比行容器宽就让它横向滑动查看（滚动条隐藏），否则溢出破壳。
-   * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
-  const total = widest * segs.length;
-  const overflow = total > parent.clientWidth;
-  parent.style.overflowX = overflow ? "auto" : "";
-  parent.style.borderRadius = "999px";
-  if (overflow) {
-    parent.style.scrollbarWidth = "none";
-    enableSegScroll(parent);
+  const vertical = props.direction === "vertical";
+
+  if (vertical) {
+    /* 竖排：行撑满轨道宽（不定宽），整列叠成一条；比轨道高就纵向滑动查看。
+     * 圆角挂轨道容器（竖条药丸），滚动裁切面恒圆角。 */
+    for (const seg of segs) seg.style.width = "";
+    parent.style.borderRadius = "24px";
+    const total = segs.reduce((sum, seg) => sum + seg.offsetHeight, 0);
+    const overflow = total > parent.clientHeight;
+    parent.style.overflowY = overflow ? "auto" : "";
+    if (overflow) parent.style.scrollbarWidth = "none";
+  } else {
+    /* 横排：每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；比行容器宽就横向滑动查看。
+     * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
+    for (const seg of segs) seg.style.width = "auto";
+    const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
+    for (const seg of segs) seg.style.width = `${widest}px`;
+    const total = widest * segs.length;
+    const overflow = total > parent.clientWidth;
+    parent.style.overflowX = overflow ? "auto" : "";
+    parent.style.borderRadius = "999px";
+    if (overflow) {
+      parent.style.scrollbarWidth = "none";
+      enableSegScroll(parent);
+    }
   }
   updateSegPill();
 }
@@ -161,9 +172,25 @@ function updateSegPill(): void {
     return;
   }
   pill.style.opacity = "1";
-  /* 胶囊 = 选中段的可点胶囊面：段宽减左右内边距 8、左缘内移 4，和壳留出 4 的呼吸。 */
-  pill.style.width = `${checked.offsetWidth - 8}px`;
-  pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
+  /* 胶囊 = 选中段的可点胶囊面，与壳留 4 的呼吸：横排定宽平移 X、竖排定高平移 Y。 */
+  const vertical = props.direction === "vertical";
+  if (vertical) {
+    pill.style.left = "4px";
+    pill.style.right = "4px";
+    pill.style.top = "0";
+    pill.style.bottom = "auto";
+    pill.style.width = "";
+    pill.style.height = `${checked.offsetHeight - 8}px`;
+    pill.style.transform = `translateY(${checked.offsetTop + 4}px)`;
+  } else {
+    pill.style.top = "4px";
+    pill.style.bottom = "4px";
+    pill.style.left = "0";
+    pill.style.right = "auto";
+    pill.style.height = "";
+    pill.style.width = `${checked.offsetWidth - 8}px`;
+    pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
+  }
   requestAnimationFrame(() => pill.classList.add(`${SEG_PILL}--animate`));
 }
 
@@ -211,12 +238,10 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
         'kima-choice--disabled': disabled,
         'kima-choice--chip': variant === 'chip',
         'kima-choice--segmented': variant === 'segmented',
-        'kima-choice--rail': variant === 'rail',
-        'kima-choice--bar': variant === 'bar',
-        'kima-choice--drawer': variant === 'drawer',
+        'kima-choice--seg-vertical': variant === 'segmented' && direction === 'vertical',
       },
     ]"
-    :ripple="(variant === 'chip' || variant === 'drawer') && type !== 'switch' ? '' : null"
+    :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
     :press-scale="variant === 'chip' ? '' : null"
   >
     <input
@@ -230,10 +255,9 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
     />
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
-         导航形态：drawer 整行挂涟漪（触点即整行），rail/bar 涟漪在图标胶囊上，故控制区涟漪排除 drawer。 -->
-    <span class="kima-choice__control" :ripple="variant !== 'chip' && variant !== 'drawer' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
-      <KimaIcon v-if="nav" :icon="icon" :size="24" />
-      <template v-else-if="type === 'switch'">
+         分段的涟漪在标签（胶囊面）上，控制区对分段隐藏。 -->
+    <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
+      <template v-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
         <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
       </template>
@@ -245,7 +269,10 @@ onBeforeUnmount(() => document.removeEventListener("change", onDocumentChange));
         <span v-else class="kima-choice__dot" />
       </span>
     </span>
-    <span class="kima-choice__label" :ripple="variant === 'segmented' ? '' : null"><slot /></span>
+    <span class="kima-choice__label" :ripple="variant === 'segmented' ? '' : null">
+      <KimaIcon v-if="variant === 'segmented' && icon" :icon="icon" :size="direction === 'vertical' ? 24 : 20" />
+      <slot />
+    </span>
   </label>
 </template>
 
@@ -328,8 +355,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     outline-offset: 2px;
   }
 
-  /* 分段样式（tabs 形态）：等宽分段铺成一条壳——壳底 surface-container-high，
-   * 首段左药丸、尾段右药丸、中间直角，相邻同色拼成连续条；控件隐藏。 */
+  /* 分段/导航目的地（segmented，tabs 形态，横竖通用）：选项铺成 surface-container-high 壳——
+   * 横排首段左药丸、尾段右药丸、中间直角拼成连续条；竖排首行上圆角、尾行下圆角拼成连续竖条。
+   * 控件隐藏，标签 = 胶囊面（可带前置图标）；选中是行内共享胶囊平移到选中段（横排平移 X、竖排平移 Y）。 */
   &--segmented {
     box-sizing: border-box;
     /* 壳高 48 = 胶囊 40（与芯片同高）+ 上下内边距 8；芯片的 40 来自基础 min-height 触点高。 */
@@ -356,15 +384,17 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-end-end-radius: 999px;
   }
 
-  /* 标签 = 胶囊面：占满段宽居中，内边距 4 即胶囊四周留白；未选透明、悬停挂状态层。
-   * 选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
+  /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
+   * 未选透明、悬停挂状态层。选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
    * 标签抬到 z-index 1 压在胶囊之上。胶囊高 40 与芯片同高。 */
   &--segmented &__label {
     position: relative;
     z-index: 1;
     flex: 1;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     box-sizing: border-box;
     min-height: 40px;
     padding: 0 12px;
@@ -381,90 +411,33 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
-  /* rail / bar 导航目的地（m3e Navigation Rail / Navigation Bar 同款）：行内都是图标胶囊（56×32 圆角 16）在上、
-   * 标签（12）在下；rail 竖排一列贴内容宽、bar 横排均分（flex:1）。选中垫 secondaryContainer 胶囊、
-   * 图标换 on-secondary-container、标签加重提亮。 */
-  &--rail,
-  &--bar {
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &--rail {
-    width: fit-content;
-  }
-
-  &--bar {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &--rail &__control,
-  &--bar &__control {
-    width: 56px;
-    height: 32px;
-    border-radius: 16px;
-    background: transparent;
-    color: var(--kima-on-surface-variant);
-    transition: background $motion-fast, color $motion-fast;
-  }
-
-  &--rail.kima-choice--checked &__control,
-  &--bar.kima-choice--checked &__control {
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
-  }
-
-  &--rail &__label,
-  &--bar &__label {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--kima-on-surface-variant);
-    transition: color $motion-fast;
-  }
-
-  &--rail.kima-choice--checked &__label,
-  &--bar.kima-choice--checked &__label {
-    color: var(--kima-on-surface);
-    font-weight: 600;
-  }
-
-  /* drawer 侧边列表（m3e 宽版 rail / Navigation Drawer 同款）：宽面板里一竖行行，每行图标在左、标签在右，
-   * 整行垫胶囊（高 56、圆角 28）；选中整行 secondaryContainer、图标标签换 on-secondary-container、标签加重。 */
-  &--drawer {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    box-sizing: border-box;
+  /* 竖排（direction=vertical，侧边列表/竖导航栏）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
+   * 轨道叠成一竖条（圆角 24），滑动胶囊竖着滑到选中行。 */
+  &--seg-vertical {
+    float: none;
     width: 100%;
-    height: 56px;
-    padding-inline: 16px;
-    border-radius: 28px;
-    background: transparent;
-    color: var(--kima-on-surface-variant);
-    transition: background $motion-fast, color $motion-fast;
+    min-height: 0;
   }
 
-  &--drawer.kima-choice--checked {
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
+  &--seg-vertical &__label {
+    justify-content: flex-start;
+    min-height: 48px;
+    padding: 0 16px;
   }
 
-  &--drawer &__control {
-    width: 24px;
-    height: 24px;
-    border-radius: 0;
-    background: transparent;
+  /* 竖条首尾行圆角：首行上圆角、尾行下圆角，中间直角拼成连续竖条（盖过横排的首尾药丸角）。 */
+  &--seg-vertical:first-of-type {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 4px;
+    border-end-end-radius: 4px;
   }
 
-  &--drawer &__label {
-    font-size: 14px;
-    font-weight: 400;
-    transition: color $motion-fast;
-  }
-
-  &--drawer.kima-choice--checked &__label {
-    font-weight: 600;
+  &--seg-vertical:last-of-type {
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
   }
 
   /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发。 */
@@ -706,7 +679,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 :global(.kima-choice__seg-pill--animate) {
   transition:
     transform var(--kima-duration-standard) var(--kima-ease-standard),
-    width var(--kima-duration-standard) var(--kima-ease-standard);
+    width var(--kima-duration-standard) var(--kima-ease-standard),
+    height var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {

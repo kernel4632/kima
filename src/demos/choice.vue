@@ -17,10 +17,6 @@ const tagC = ref(true);
 const segOne = ref(true);
 const segTwo = ref(false);
 const segThree = ref(false);
-const railHome = ref(true);
-const railStats = ref(false);
-const railSettings = ref(false);
-const railProfile = ref(false);
 const barHome = ref(true);
 const barStats = ref(false);
 const barTask = ref(false);
@@ -62,7 +58,7 @@ const drawerArchive = ref(false);
     </section>
 
     <section class="choice-demo__group">
-      <h4>分段 · 单选行</h4>
+      <h4>分段 · 横排纯文字</h4>
       <div class="choice-demo__segments">
         <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segOne">配置</KimaChoice>
         <KimaChoice variant="segmented" type="radio" name="demo-c" v-model="segTwo">模型</KimaChoice>
@@ -71,32 +67,22 @@ const drawerArchive = ref(false);
     </section>
 
     <section class="choice-demo__group">
-      <h4>导航栏 · 竖排目的地</h4>
-      <div class="choice-demo__rail">
-        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:home-01" v-model="railHome">首页</KimaChoice>
-        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:chart" v-model="railStats">统计</KimaChoice>
-        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:settings-01" v-model="railSettings">设置</KimaChoice>
-        <KimaChoice variant="rail" type="radio" name="demo-rail" icon="hugeicons:user" v-model="railProfile">我的</KimaChoice>
+      <h4>导航栏 · 横排带图标</h4>
+      <div class="choice-demo__segments">
+        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:home-01" v-model="barHome">首页</KimaChoice>
+        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:chart" v-model="barStats">统计</KimaChoice>
+        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:task-01" v-model="barTask">任务</KimaChoice>
+        <KimaChoice variant="segmented" type="radio" name="demo-bar" icon="hugeicons:user" v-model="barProfile">我的</KimaChoice>
       </div>
     </section>
 
     <section class="choice-demo__group">
-      <h4>导航栏 · 横排目的地</h4>
-      <div class="choice-demo__bar">
-        <KimaChoice variant="bar" type="radio" name="demo-bar" icon="hugeicons:home-01" v-model="barHome">首页</KimaChoice>
-        <KimaChoice variant="bar" type="radio" name="demo-bar" icon="hugeicons:chart" v-model="barStats">统计</KimaChoice>
-        <KimaChoice variant="bar" type="radio" name="demo-bar" icon="hugeicons:task-01" v-model="barTask">任务</KimaChoice>
-        <KimaChoice variant="bar" type="radio" name="demo-bar" icon="hugeicons:user" v-model="barProfile">我的</KimaChoice>
-      </div>
-    </section>
-
-    <section class="choice-demo__group">
-      <h4>侧边列表 · 导航抽屉</h4>
+      <h4>侧边列表 · 竖排带图标</h4>
       <div class="choice-demo__drawer">
-        <KimaChoice variant="drawer" type="radio" name="demo-drawer" icon="hugeicons:mail-01" v-model="drawerInbox">收件箱</KimaChoice>
-        <KimaChoice variant="drawer" type="radio" name="demo-drawer" icon="hugeicons:task-01" v-model="drawerDrafts">草稿箱</KimaChoice>
-        <KimaChoice variant="drawer" type="radio" name="demo-drawer" icon="hugeicons:chart" v-model="drawerSent">已发送</KimaChoice>
-        <KimaChoice variant="drawer" type="radio" name="demo-drawer" icon="hugeicons:settings-01" v-model="drawerArchive">归档</KimaChoice>
+        <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:mail-01" v-model="drawerInbox">收件箱</KimaChoice>
+        <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:task-01" v-model="drawerDrafts">草稿箱</KimaChoice>
+        <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:chart" v-model="drawerSent">已发送</KimaChoice>
+        <KimaChoice variant="segmented" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:settings-01" v-model="drawerArchive">归档</KimaChoice>
       </div>
     </section>
   </div>
@@ -137,40 +123,18 @@ const drawerArchive = ref(false);
   align-self: flex-start;
 }
 
-/* 分段：零间距铺成一条壳；宽度贴内容（n × 最宽段），刚刚好装下全部选项；
- * 容器比内容窄时组件自动横向滑动查看。 */
+/* 分段（横排）：零间距铺成一条壳；宽度贴内容（n × 最宽段），刚刚好装下全部选项；
+ * 容器比内容窄时组件自动横向滑动查看。横排纯文字与横排带图标共用。 */
 .choice-demo__segments {
   display: flex;
   align-self: flex-start;
 }
 
-/* 导航栏：竖排一列、整组居中（m3e rail 宽 80、项间距 12）。 */
-.choice-demo__rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  align-self: flex-start;
-}
-
-/* 横排导航栏：目的地均分一行，底栏底色 surface-container、圆角。 */
-.choice-demo__bar {
-  display: flex;
-  align-self: stretch;
-  padding: 12px 4px;
-  background: var(--kima-surface-container);
-  border-radius: 16px;
-}
-
-/* 侧边列表：宽面板一竖行行，面板底色高一档、圆角，行间距 4。 */
+/* 侧边列表（竖排分段）：行撑满轨道宽，壳由分段项自己拼（surface-container-high），容器只定宽、不另加底色。 */
 .choice-demo__drawer {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   align-self: flex-start;
   width: 260px;
-  padding: 8px;
-  background: var(--kima-surface-container-high);
-  border-radius: 16px;
 }
 </style>
