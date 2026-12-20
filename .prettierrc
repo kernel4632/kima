@@ -1,6 +1,5 @@
 {
-  "printWidth": 40000,
+  "printWidth": 80,
   "singleQuote": false,
   "semi": true
 }
-

@@ -1,265 +1,994 @@
-<!-- 进度指示器：线形四模式、圆环、M3 七形加载件一个组件（main 的 progress + loading-indicator 合并）。mode：determinate/indeterminate/buffer/query = 官方线形四模式；circular = 圆环；loading = M3 LoadingIndicator 七形旋转件；variant 跟 mode 走（线形/圆环 flat/wavy，loading contained/uncontained）。值语义：value/max 管确定进度；pullProgress（loading）管下拉刷新逆转（null = 动画，数值 = 停转并逆时针转圈数）。M3E 全源码逐行照抄（github.com/matraic/m3e progress-indicator + loading-indicator）。
-     KIMA 适配：indeterminate 布尔是 linear 的 mode="indeterminate" 等价糖（显式 mode 优先）；label → aria-label；默认插槽 = .content（圆心文本 / 线形数值标签）；showValue 开圆心数值（字号 = 内径一半）；thickness 厚度统一入口；radius 归一圆角；determinate 活段 260ms inline-size 过渡。属性 doc：size 显式直径 / value・max 当前值与最大值 / mode 五形态 / indeterminate 圆环不定态 / buffer 缓冲值 / variant 样式变体 / pullProgress 下拉刷新进度 / label 可访问名 / showValue 圆心数值开关 / thickness 厚度统一入口 / radius 圆角。
-     效果：{"确定": {"value": 40, "label": "下载进度"}, "不定": {"mode": "indeterminate", "label": "正在连接"}, "缓冲": {"mode": "buffer", "value": 10, "bufferValue": 25, "label": "缓冲"}, "查询": {"mode": "query", "label": "正在查询"}, "波浪": {"value": 60, "variant": "wavy", "label": "波浪进度"}, "圆环确定": {"mode": "circular", "value": 25, "label": "完成度", "size": 40, "showValue": true, "slots": {"default": "25"}}, "圆环小环自动厚度": {"mode": "circular", "value": 60, "label": "顶栏上下文", "size": 16, "showValue": true, "slots": {"default": "60"}}, "圆环大环": {"mode": "circular", "value": 75, "label": "完成度", "size": 92, "showValue": true, "slots": {"default": "75"}}, "圆环不定": {"mode": "circular", "indeterminate": true, "label": "加载中"}, "圆环波浪": {"mode": "circular", "variant": "wavy", "indeterminate": true, "label": "加载中"}, "加载": {"mode": "loading", "label": "加载中"}, "加载带容器": {"mode": "loading", "variant": "contained", "label": "刷新中"}} -->
+<!-- 进度指示器：线形四模式、圆环、M3 七形加载件一个组件（main 的 progress + loading-indicator 合并）。
+     mode：determinate/indeterminate/buffer/query = 官方线形四模式；circular = 圆环；loading = M3 LoadingIndicator 七形旋转件；variant 跟 mode 走（线形/圆环 flat/wavy，loading contained/uncontained）。
+     值语义：value/max 管确定进度；pullProgress（loading）管下拉刷新逆转（null = 动画，数值 = 停转并逆时针转圈数）。
+     M3E 全源码逐行照抄（github.com/matraic/m3e progress-indicator + loading-indicator）；rAF/resize/reduced-motion 用 @vueuse/core。
+     KIMA 适配：indeterminate 布尔是 linear 的 mode="indeterminate" 等价糖（显式 mode 优先）；label → aria-label；默认插槽 = .content（圆心文本 / 线形数值标签）；showValue 开圆心数值（字号 = 内径一半）；thickness 厚度统一入口；radius 归一圆角；determinate 活段 260ms inline-size 过渡。
+     属性 doc：size 显式直径 / value・max 当前值与最大值 / mode 五形态 / indeterminate 圆环不定态 / buffer 缓冲值 / variant 样式变体 / pullProgress 下拉刷新进度 / label 可访问名 / showValue 圆心数值开关 / thickness 厚度统一入口 / radius 圆角。
+     效果：
+     {
+       "确定": { "value": 40, "label": "下载进度" },
+       "不定": { "mode": "indeterminate", "label": "正在连接" },
+       "缓冲": { "mode": "buffer", "value": 10, "bufferValue": 25, "label": "缓冲" },
+       "查询": { "mode": "query", "label": "正在查询" },
+       "波浪": { "value": 60, "variant": "wavy", "label": "波浪进度" },
+       "圆环确定": { "mode": "circular", "value": 25, "label": "完成度", "size": 40, "showValue": true, "slots": { "default": "25" } },
+       "圆环小环自动厚度": { "mode": "circular", "value": 60, "label": "顶栏上下文", "size": 16, "showValue": true, "slots": { "default": "60" } },
+       "圆环大环": { "mode": "circular", "value": 75, "label": "完成度", "size": 92, "showValue": true, "slots": { "default": "75" } },
+       "圆环不定": { "mode": "circular", "indeterminate": true, "label": "加载中" },
+       "圆环波浪": { "mode": "circular", "variant": "wavy", "indeterminate": true, "label": "加载中" },
+       "加载": { "mode": "loading", "label": "加载中" },
+       "加载带容器": { "mode": "loading", "variant": "contained", "label": "刷新中" }
+     }
+-->
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
+import {
+  computed,
+  getCurrentInstance,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useAttrs,
+  useId,
+  watch,
+} from "vue";
+import {
+  usePreferredReducedMotion,
+  useRafFn,
+  useResizeObserver,
+} from "@vueuse/core";
 import { useRadius } from "../utils/radius.ts";
+
 defineOptions({ inheritAttrs: false });
-const props = defineProps<{ size?: number; value?: number; max?: number; mode?: string; indeterminate?: boolean; bufferValue?: number; variant?: string; pullProgress?: number | null; label?: string; showValue?: boolean; thickness?: number; radius?: string | number | null; }>();
+
+/* 默认值在状态机归一（value 0 / max 100 / variant flat 等），props 不重复写。 */
+const props = defineProps<{
+  size?: number;
+  value?: number;
+  max?: number;
+  mode?:
+    | "determinate"
+    | "indeterminate"
+    | "buffer"
+    | "query"
+    | "circular"
+    | "loading";
+  indeterminate?: boolean;
+  bufferValue?: number;
+  variant?: "flat" | "wavy" | "contained" | "uncontained";
+  pullProgress?: number | null;
+  label?: string;
+  showValue?: boolean;
+  thickness?: number;
+  radius?: string | number | null;
+}>();
 
 /* ---- 几何：M3E 逐行照抄 ---- */
 type Pt = { x: number; y: number };
 type Curve = [Pt, Pt, Pt, Pt];
-const cubicEasing = (p: number, x1: number, y1: number, x2: number, y2: number) => {
+
+/* cubic-bezier 二分反解：时间不是曲线参数。 */
+const cubicEasing = (
+  p: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+) => {
   if (p <= 0 || p >= 1) return p;
-  let lo = 0, hi = 1;
-  for (let i = 0; i < 20; i++) { const t = (lo + hi) / 2; if (3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3 < p) lo = t; else hi = t; }
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 20; i++) {
+    const t = (lo + hi) / 2;
+    const x = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3;
+    if (x < p) lo = t;
+    else hi = t;
+  }
   const t = (lo + hi) / 2;
   return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3;
 };
+
+/* WavyAmplitude：500ms 形变追踪，retarget 从当前采样值重启。 */
 class WavyAmplitude {
-  value: number | undefined; private target = 0; private from = 0; private start: number | undefined;
-  get animating() { return this.start !== undefined; }
-  setTarget(target: number, time: number) { if (this.value === undefined) this.value = this.target = target; else if (target !== this.target) { this.sample(time); this.from = this.value; this.target = target; this.start = time; } }
+  value: number | undefined;
+  private target = 0;
+  private from = 0;
+  private start: number | undefined;
+
+  get animating() {
+    return this.start !== undefined;
+  }
+
+  setTarget(target: number, time: number) {
+    if (this.value === undefined) {
+      this.value = this.target = target;
+    } else if (target !== this.target) {
+      this.sample(time);
+      this.from = this.value;
+      this.target = target;
+      this.start = time;
+    }
+  }
+
   sample(time: number) {
     if (this.start === undefined) return false;
-    const prev = this.value, p = Math.max(0, Math.min(1, (time - this.start) / 0.5));
-    const eased = this.target > this.from ? cubicEasing(p, 0.2, 0, 0, 1) : cubicEasing(p, 0.3, 0, 0.8, 0.15);
+    const prev = this.value;
+    const p = Math.max(0, Math.min(1, (time - this.start) / 0.5));
+    const eased =
+      this.target > this.from
+        ? cubicEasing(p, 0.2, 0, 0, 1)
+        : cubicEasing(p, 0.3, 0, 0.8, 0.15);
     this.value = this.from + (this.target - this.from) * eased;
-    if (p === 1) { this.value = this.target; this.start = undefined; }
+    if (p === 1) {
+      this.value = this.target;
+      this.start = undefined;
+    }
     return this.value !== prev;
   }
-  reset() { this.value = undefined; this.start = undefined; }
+
+  reset() {
+    this.value = undefined;
+    this.start = undefined;
+  }
 }
+
 const wavy = new WavyAmplitude();
-const linearWavyPath = (width: number, sw: number, conf: number, amp: number, wave: number) => {
-  const extent = Math.max(conf, amp), y = extent + sw / 2, step = wave / 2, path = [`M 0,${y}`];
+
+/* 线形波形：半波长 Q 贝塞尔，控制点跨中线。 */
+const linearWavyPath = (
+  width: number,
+  sw: number,
+  conf: number,
+  amp: number,
+  wave: number,
+) => {
+  const extent = Math.max(conf, amp);
+  const y = extent + sw / 2;
+  const step = wave / 2;
+  const path = [`M 0,${y}`];
   if (amp === 0) path.push(`H ${width}`);
-  else for (let x = 0; x <= width; x += step) { const ex = x + step; path.push(`Q ${x + step / 2},${y + amp * Math.sin((2 * Math.PI * (x + step / 2)) / wave)} ${ex},${y + amp * Math.sin((2 * Math.PI * ex) / wave)}`); }
-  return { path: path.join(" "), viewBox: `0 0 ${width} ${sw + extent * 2}`, height: sw + extent * 2 };
+  else {
+    for (let x = 0; x <= width; x += step) {
+      const ex = x + step;
+      path.push(
+        `Q ${x + step / 2},${y + amp * Math.sin((2 * Math.PI * (x + step / 2)) / wave)} ${ex},${y + amp * Math.sin((2 * Math.PI * ex) / wave)}`,
+      );
+    }
+  }
+  return {
+    path: path.join(" "),
+    viewBox: `0 0 ${width} ${sw + extent * 2}`,
+    height: sw + extent * 2,
+  };
 };
-const circleOf = (d: number, sw: number, wavy: boolean, pad: number) => wavy ? { cx: d / 2, cy: d / 2, r: Math.max(0, (d - sw) / 2), padding: 0 } : { cx: d / 2 + pad + sw / 2, cy: d / 2 + pad + sw / 2, r: d / 2, padding: pad + sw / 2 };
-const sizeToDeg = (size: number, r: number) => (r > 0 ? (size * 360) / (2 * Math.PI * r) : 0);
-const arc = (d: number, sw: number, wavy: boolean, o: { startAngle?: number; endAngle?: number; gap?: number; padding?: number }) => {
+
+const circleOf = (d: number, sw: number, wavy: boolean, pad: number) =>
+  wavy
+    ? { cx: d / 2, cy: d / 2, r: Math.max(0, (d - sw) / 2), padding: 0 }
+    : {
+        cx: d / 2 + pad + sw / 2,
+        cy: d / 2 + pad + sw / 2,
+        r: d / 2,
+        padding: pad + sw / 2,
+      };
+
+const sizeToDeg = (size: number, r: number) =>
+  r > 0 ? (size * 360) / (2 * Math.PI * r) : 0;
+
+/* 圆弧：gap 像素→度，≥360° 收 359.999°，单段 A 弧。 */
+const arc = (
+  d: number,
+  sw: number,
+  wavy: boolean,
+  o: { startAngle?: number; endAngle?: number; gap?: number; padding?: number },
+) => {
   if (!d || !sw) return { path: "", viewBox: "0 0 0 0" };
   const c = circleOf(d, sw, wavy, o.padding ?? 0);
   let { startAngle = 0, endAngle = 360 } = o;
-  if ((o.gap ?? 0) > 0) { startAngle += sizeToDeg(o.gap!, c.r); endAngle -= sizeToDeg(o.gap!, c.r); }
-  if (wavy && endAngle <= startAngle) return { path: "", viewBox: `0 0 ${d} ${d}` };
+  const gap = o.gap ?? 0;
+  if (gap > 0) {
+    startAngle += sizeToDeg(gap, c.r);
+    endAngle -= sizeToDeg(gap, c.r);
+  }
+  if (wavy && endAngle <= startAngle)
+    return { path: "", viewBox: `0 0 ${d} ${d}` };
   if (endAngle - startAngle >= 360) endAngle = startAngle + 359.999;
-  const pt = (deg: number) => { const rad = ((deg - 90) * Math.PI) / 180; return { x: c.cx + c.r * Math.cos(rad), y: c.cy + c.r * Math.sin(rad) }; };
-  const s = pt(endAngle), e = pt(startAngle);
-  return { path: `M ${s.x} ${s.y} A ${c.r} ${c.r} 0 ${endAngle - startAngle <= 180 ? 0 : 1} 0 ${e.x} ${e.y}`, viewBox: `0 0 ${d + c.padding * 2} ${d + c.padding * 2}` };
+  const pt = (deg: number) => {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return { x: c.cx + c.r * Math.cos(rad), y: c.cy + c.r * Math.sin(rad) };
+  };
+  const s = pt(endAngle);
+  const e = pt(startAngle);
+  return {
+    path: `M ${s.x} ${s.y} A ${c.r} ${c.r} 0 ${endAngle - startAngle <= 180 ? 0 : 1} 0 ${e.x} ${e.y}`,
+    viewBox: `0 0 ${d + c.padding * 2} ${d + c.padding * 2}`,
+  };
 };
-const lerp = (a: Pt, b: Pt, f: number): Pt => ({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }), cross = (a: Pt, b: Pt) => a.x * b.y - a.y * b.x;
-const arcCubic = (center: Pt, radius: number, start: number, sweep: number): Curve => {
-  const end = start + sweep, h = (4 / 3) * Math.tan(sweep / 4) * radius;
-  const a = { x: center.x + radius * Math.cos(start), y: center.y + radius * Math.sin(start) }, b = { x: center.x + radius * Math.cos(end), y: center.y + radius * Math.sin(end) };
-  return [a, { x: a.x - h * Math.sin(start), y: a.y + h * Math.cos(start) }, { x: b.x + h * Math.sin(end), y: b.y - h * Math.cos(end) }, b];
+
+const lerp = (a: Pt, b: Pt, f: number): Pt => ({
+  x: a.x + (b.x - a.x) * f,
+  y: a.y + (b.y - a.y) * f,
+});
+const cross = (a: Pt, b: Pt) => a.x * b.y - a.y * b.x;
+
+const arcCubic = (
+  center: Pt,
+  radius: number,
+  start: number,
+  sweep: number,
+): Curve => {
+  const end = start + sweep;
+  const h = (4 / 3) * Math.tan(sweep / 4) * radius;
+  const a = {
+    x: center.x + radius * Math.cos(start),
+    y: center.y + radius * Math.sin(start),
+  };
+  const b = {
+    x: center.x + radius * Math.cos(end),
+    y: center.y + radius * Math.sin(end),
+  };
+  return [
+    a,
+    { x: a.x - h * Math.sin(start), y: a.y + h * Math.cos(start) },
+    { x: b.x + h * Math.sin(end), y: b.y - h * Math.cos(end) },
+    b,
+  ];
 };
-const waveCountOf = (d: number, sw: number, wave: number) => wave > 0 ? Math.min(256, Math.max(5, Math.round((Math.PI * Math.max(0, d - sw)) / wave))) : 5;
+
+const waveCountOf = (d: number, sw: number, wave: number) => {
+  const circumference = Math.PI * Math.max(0, d - sw);
+  return wave > 0
+    ? Math.min(256, Math.max(5, Math.round(circumference / wave)))
+    : 5;
+};
+
 /* 圆角星 morph：圆与星同构三次贝塞尔对，控制点插值 morph，maxDeformation 反折限幅。 */
 function starGeometry(waves: number) {
-  const vertices: Pt[] = Array.from({ length: waves * 2 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / waves, r = i % 2 === 0 ? 1 : 0.75; return { x: r * Math.cos(a), y: r * Math.sin(a) }; });
-  const corners = vertices.map((vertex, i) => {
-    const prev = vertices[(i + vertices.length - 1) % vertices.length], next = vertices[(i + 1) % vertices.length], length = Math.hypot(prev.x - vertex.x, prev.y - vertex.y);
-    const u = { x: (prev.x - vertex.x) / length, y: (prev.y - vertex.y) / length }, v = { x: (next.x - vertex.x) / length, y: (next.y - vertex.y) / length }, half = Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y))) / 2;
-    return { vertex, u, v, length, half, cut: (i % 2 === 0 ? 0.35 : 0.5) / Math.tan(half), extra: 0 };
+  const vertices: Pt[] = Array.from({ length: waves * 2 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / waves;
+    const r = i % 2 === 0 ? 1 : 0.75;
+    return { x: r * Math.cos(a), y: r * Math.sin(a) };
   });
-  const fit = Math.min(1, ...corners.map((c, i) => c.length / (c.cut + corners[(i + 1) % corners.length].cut)));
-  corners.forEach((c, i) => { c.cut *= fit; c.extra = i % 2 === 0 ? c.cut * 0.4 : 0; });
-  const smoothFit = Math.min(1, ...corners.map((c, i) => { const n = corners[(i + 1) % corners.length]; return c.extra + n.extra > 0 ? Math.max(0, c.length - c.cut - n.cut) / (c.extra + n.extra) : 1; }));
+  const corners = vertices.map((vertex, i) => {
+    const prev = vertices[(i + vertices.length - 1) % vertices.length];
+    const next = vertices[(i + 1) % vertices.length];
+    const length = Math.hypot(prev.x - vertex.x, prev.y - vertex.y);
+    const u = {
+      x: (prev.x - vertex.x) / length,
+      y: (prev.y - vertex.y) / length,
+    };
+    const v = {
+      x: (next.x - vertex.x) / length,
+      y: (next.y - vertex.y) / length,
+    };
+    const half =
+      Math.acos(Math.max(-1, Math.min(1, u.x * v.x + u.y * v.y))) / 2;
+    return {
+      vertex,
+      u,
+      v,
+      length,
+      half,
+      cut: (i % 2 === 0 ? 0.35 : 0.5) / Math.tan(half),
+      extra: 0,
+    };
+  });
+  const fit = Math.min(
+    1,
+    ...corners.map(
+      (c, i) => c.length / (c.cut + corners[(i + 1) % corners.length].cut),
+    ),
+  );
+  corners.forEach((c, i) => {
+    c.cut *= fit;
+    c.extra = i % 2 === 0 ? c.cut * 0.4 : 0;
+  });
+  const smoothFit = Math.min(
+    1,
+    ...corners.map((c, i) => {
+      const n = corners[(i + 1) % corners.length];
+      return c.extra + n.extra > 0
+        ? Math.max(0, c.length - c.cut - n.cut) / (c.extra + n.extra)
+        : 1;
+    }),
+  );
   corners.forEach((c) => (c.extra *= smoothFit));
-  const curves: Curve[] = []; let firstPeak = 0;
+
+  const curves: Curve[] = [];
+  let firstPeak = 0;
   corners.forEach(({ vertex, u, v, cut, extra, half }, i) => {
-    const radius = cut * Math.tan(half), cd = cut / (1 + u.x * v.x + u.y * v.y), center = { x: vertex.x + (u.x + v.x) * cd, y: vertex.y + (u.y + v.y) * cd }, start = { x: vertex.x + u.x * cut, y: vertex.y + u.y * cut };
-    const direction = Math.sign(v.x * u.y - v.y * u.x), turn = direction * (Math.PI - half * 2), angle = Math.atan2(start.y - center.y, start.x - center.x), inset = (turn * extra) / (2 * (cut + extra));
-    const segments = 2 * Math.max(1, Math.ceil(Math.abs(turn - 2 * inset) / (Math.PI / 2)));
-    const rounded = Array.from({ length: segments }, (_, j) => arcCubic(center, radius, angle + inset + ((turn - 2 * inset) * j) / segments, (turn - 2 * inset) / segments));
-    const entry = { x: vertex.x + u.x * (cut + extra), y: vertex.y + u.y * (cut + extra) }, exit = { x: vertex.x + v.x * (cut + extra), y: vertex.y + v.y * (cut + extra) }, prev = curves.at(-1)?.[3];
-    if (prev && Math.hypot(entry.x - prev.x, entry.y - prev.y) > 1e-9) curves.push([prev, lerp(prev, entry, 1 / 3), lerp(prev, entry, 2 / 3), entry]);
-    if (extra > 1e-9) { const h = Math.hypot(rounded[0][0].x - entry.x, rounded[0][0].y - entry.y) / 3; curves.push([entry, { x: entry.x - u.x * h, y: entry.y - u.y * h }, { x: rounded[0][0].x + direction * Math.sin(angle + inset) * h, y: rounded[0][0].y - direction * Math.cos(angle + inset) * h }, rounded[0][0]]); }
+    const radius = cut * Math.tan(half);
+    const centerDistance = cut / (1 + u.x * v.x + u.y * v.y);
+    const center = {
+      x: vertex.x + (u.x + v.x) * centerDistance,
+      y: vertex.y + (u.y + v.y) * centerDistance,
+    };
+    const start = { x: vertex.x + u.x * cut, y: vertex.y + u.y * cut };
+    const direction = Math.sign(v.x * u.y - v.y * u.x);
+    const turn = direction * (Math.PI - half * 2);
+    const angle = Math.atan2(start.y - center.y, start.x - center.x);
+    const inset = (turn * extra) / (2 * (cut + extra));
+    const segments =
+      2 * Math.max(1, Math.ceil(Math.abs(turn - 2 * inset) / (Math.PI / 2)));
+    const rounded = Array.from({ length: segments }, (_, j) =>
+      arcCubic(
+        center,
+        radius,
+        angle + inset + ((turn - 2 * inset) * j) / segments,
+        (turn - 2 * inset) / segments,
+      ),
+    );
+    const entry = {
+      x: vertex.x + u.x * (cut + extra),
+      y: vertex.y + u.y * (cut + extra),
+    };
+    const exit = {
+      x: vertex.x + v.x * (cut + extra),
+      y: vertex.y + v.y * (cut + extra),
+    };
+    const prev = curves.at(-1)?.[3];
+    if (prev && Math.hypot(entry.x - prev.x, entry.y - prev.y) > 1e-9) {
+      curves.push([
+        prev,
+        lerp(prev, entry, 1 / 3),
+        lerp(prev, entry, 2 / 3),
+        entry,
+      ]);
+    }
+    if (extra > 1e-9) {
+      const h =
+        Math.hypot(rounded[0][0].x - entry.x, rounded[0][0].y - entry.y) / 3;
+      curves.push([
+        entry,
+        { x: entry.x - u.x * h, y: entry.y - u.y * h },
+        {
+          x: rounded[0][0].x + direction * Math.sin(angle + inset) * h,
+          y: rounded[0][0].y - direction * Math.cos(angle + inset) * h,
+        },
+        rounded[0][0],
+      ]);
+    }
     if (i === 0) firstPeak = curves.length + segments / 2;
     curves.push(...rounded);
-    if (extra > 1e-9) { const last = rounded.at(-1)![3], h = Math.hypot(exit.x - last.x, exit.y - last.y) / 3; curves.push([last, { x: last.x - direction * Math.sin(angle + turn - inset) * h, y: last.y + direction * Math.cos(angle + turn - inset) * h }, { x: exit.x - v.x * h, y: exit.y - v.y * h }, exit]); }
+    if (extra > 1e-9) {
+      const last = rounded.at(-1)![3];
+      const h = Math.hypot(exit.x - last.x, exit.y - last.y) / 3;
+      curves.push([
+        last,
+        {
+          x: last.x - direction * Math.sin(angle + turn - inset) * h,
+          y: last.y + direction * Math.cos(angle + turn - inset) * h,
+        },
+        { x: exit.x - v.x * h, y: exit.y - v.y * h },
+        exit,
+      ]);
+    }
   });
-  const end = curves.at(-1)![3], start = curves[0][0];
-  if (Math.hypot(end.x - start.x, end.y - start.y) > 1e-9) curves.push([end, lerp(end, start, 1 / 3), lerp(end, start, 2 / 3), start]);
-  const ordered = [...curves.slice(firstPeak), ...curves.slice(0, firstPeak)], outer = Math.hypot(ordered[0][0].x, ordered[0][0].y);
-  const star: Curve[] = ordered.map((curve) => curve.map((p) => ({ x: p.x / outer, y: p.y / outer })) as Curve);
-  const circle = star.map((curve) => { const sa = Math.atan2(curve[0].y, curve[0].x); return arcCubic({ x: 0, y: 0 }, 1, sa, (Math.atan2(curve[3].y, curve[3].x) - sa + 2 * Math.PI) % (2 * Math.PI)); });
-  const inner = Math.min(...star.flatMap((c) => [Math.hypot(c[0].x, c[0].y), Math.hypot(c[3].x, c[3].y)]));
+  const end = curves.at(-1)![3];
+  const start = curves[0][0];
+  if (Math.hypot(end.x - start.x, end.y - start.y) > 1e-9)
+    curves.push([end, lerp(end, start, 1 / 3), lerp(end, start, 2 / 3), start]);
+
+  const ordered = [...curves.slice(firstPeak), ...curves.slice(0, firstPeak)];
+  const outer = Math.hypot(ordered[0][0].x, ordered[0][0].y);
+  const star: Curve[] = ordered.map(
+    (curve) => curve.map((p) => ({ x: p.x / outer, y: p.y / outer })) as Curve,
+  );
+  const circle = star.map((curve) => {
+    const sa = Math.atan2(curve[0].y, curve[0].x);
+    return arcCubic(
+      { x: 0, y: 0 },
+      1,
+      sa,
+      (Math.atan2(curve[3].y, curve[3].x) - sa + 2 * Math.PI) % (2 * Math.PI),
+    );
+  });
+  const inner = Math.min(
+    ...star.flatMap((c) => [
+      Math.hypot(c[0].x, c[0].y),
+      Math.hypot(c[3].x, c[3].y),
+    ]),
+  );
   let maxDeformation = 1 / (1 - inner);
-  star.forEach((curve, i) => { for (let j = 0; j < 3; j++) {
-    const p = circle[i][j], q = circle[i][j + 1], dp = { x: curve[j].x - p.x, y: curve[j].y - p.y }, dq = { x: curve[j + 1].x - q.x, y: curve[j + 1].y - q.y };
-    const a = cross(dp, dq), b = cross(dp, q) + cross(p, dq), c = cross(p, q), disc = b * b - 4 * a * c;
-    const roots = Math.abs(a) < 1e-12 ? (b < 0 ? [-c / b] : []) : disc >= 0 ? [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)] : [];
-    for (const r of roots) if (r > 1) maxDeformation = Math.min(maxDeformation, r);
-  } });
+  star.forEach((curve, i) => {
+    for (let j = 0; j < 3; j++) {
+      const p = circle[i][j];
+      const q = circle[i][j + 1];
+      const dp = { x: curve[j].x - p.x, y: curve[j].y - p.y };
+      const dq = { x: curve[j + 1].x - q.x, y: curve[j + 1].y - q.y };
+      const a = cross(dp, dq);
+      const b = cross(dp, q) + cross(p, dq);
+      const c = cross(p, q);
+      const disc = b * b - 4 * a * c;
+      const roots =
+        Math.abs(a) < 1e-12
+          ? b < 0
+            ? [-c / b]
+            : []
+          : disc >= 0
+            ? [
+                (-b - Math.sqrt(disc)) / (2 * a),
+                (-b + Math.sqrt(disc)) / (2 * a),
+              ]
+            : [];
+      for (const r of roots)
+        if (r > 1) maxDeformation = Math.min(maxDeformation, r);
+    }
+  });
   return { star, circle, maxDeformation };
 }
-const wavyPath = (g: ReturnType<typeof starGeometry>, radius: number, center: number, deformation: number) => {
-  const f = Math.max(0, Math.min(deformation, g.maxDeformation)), curves = g.star.map((curve, i) => curve.map((p, j) => { const q = lerp(g.circle[i][j], p, f); return { x: center + q.x * radius, y: center + q.y * radius }; }));
-  return `M ${curves[0][0].x},${curves[0][0].y} ` + curves.map((c) => `C ${c[1].x},${c[1].y} ${c[2].x},${c[2].y} ${c[3].x},${c[3].y}`).join(" ") + " Z";
+
+const wavyPath = (
+  g: ReturnType<typeof starGeometry>,
+  radius: number,
+  center: number,
+  deformation: number,
+) => {
+  const f = Math.max(0, Math.min(deformation, g.maxDeformation));
+  const curves = g.star.map((curve, i) =>
+    curve.map((p, j) => {
+      const q = lerp(g.circle[i][j], p, f);
+      return { x: center + q.x * radius, y: center + q.y * radius };
+    }),
+  );
+  return (
+    `M ${curves[0][0].x},${curves[0][0].y} ` +
+    curves
+      .map(
+        (c) => `C ${c[1].x},${c[1].y} ${c[2].x},${c[2].y} ${c[3].x},${c[3].y}`,
+      )
+      .join(" ") +
+    " Z"
+  );
 };
+
+/* CircularWavyMotion：6s 周期，sweep 36°↔313.2° 涨落，rotation 每 1.5s 突进 90°。 */
 const wavyMotion = (elapsed: number, count: number) => {
-  const cycle = elapsed % 6, sweep = cycle < 3 ? 36 + 277.2 * (cycle / 3) : 313.2 - 277.2 * cubicEasing((cycle - 3) / 3, 0.2, 0, 0, 1), off = (elapsed / count) % 1, prog = sweep / 3.6;
-  return { sweep, rotation: (cycle / 6) * 1080 + (Math.floor(cycle / 1.5) + Math.min((cycle % 1.5) / 0.3, 1)) * 90, waveRotation: -off * 360, dashOffset: -off * 100, dashArray: `${prog} ${100 - prog}` };
+  const cycle = elapsed % 6;
+  const sweep =
+    cycle < 3
+      ? 36 + 277.2 * (cycle / 3)
+      : 313.2 - 277.2 * cubicEasing((cycle - 3) / 3, 0.2, 0, 0, 1);
+  const off = (elapsed / count) % 1;
+  const prog = sweep / 3.6;
+  return {
+    sweep,
+    rotation:
+      (cycle / 6) * 1080 +
+      (Math.floor(cycle / 1.5) + Math.min((cycle % 1.5) / 0.3, 1)) * 90,
+    waveRotation: -off * 360,
+    dashOffset: -off * 100,
+    dashArray: `${prog} ${100 - prog}`,
+  };
 };
-const SHAPES: Record<string, string> = { "4-sided-cookie": "63.83% 2.22%, 65.10% 1.70%, 66.36% 1.26%, 67.62% 0.89%, 68.88% 0.58%, 70.14% 0.34%, 71.39% 0.16%, 72.63% 0.05%, 73.86% 0.00%, 75.08% 0.01%, 76.28% 0.08%, 77.48% 0.21%, 78.66% 0.40%, 79.82% 0.63%, 80.97% 0.93%, 82.09% 1.27%, 83.20% 1.67%, 84.28% 2.11%, 85.34% 2.60%, 86.37% 3.14%, 87.38% 3.72%, 88.36% 4.35%, 89.31% 5.02%, 90.23% 5.73%, 91.12% 6.48%, 91.98% 7.26%, 92.80% 8.09%, 93.58% 8.94%, 94.32% 9.83%, 95.03% 10.76%, 95.70% 11.71%, 96.32% 12.69%, 96.90% 13.70%, 97.43% 14.74%, 97.92% 15.80%, 98.36% 16.88%, 98.76% 17.99%, 99.10% 19.12%, 99.38% 20.26%, 99.62% 21.43%, 99.80% 22.61%, 99.92% 23.80%, 99.99% 25.01%, 100.00% 26.23%, 99.94% 27.47%, 99.83% 28.71%, 99.65% 29.95%, 99.40% 31.21%, 99.09% 32.47%, 98.71% 33.73%, 98.26% 35.00%, 97.75% 36.25%, 97.26% 37.36%, 96.78% 38.47%, 96.30% 39.59%, 95.83% 40.72%, 95.42% 41.87%, 95.06% 43.03%, 94.76% 44.21%, 94.52% 45.40%, 94.33% 46.59%, 94.20% 47.79%, 94.12% 48.99%, 94.11% 50.19%, 94.14% 51.40%, 94.24% 52.60%, 94.39% 53.80%, 94.59% 54.99%, 94.85% 56.17%, 95.17% 57.34%, 95.55% 58.50%, 95.98% 59.65%, 96.45% 60.77%, 96.94% 61.89%, 97.42% 63.00%, 97.92% 64.15%, 98.41% 65.41%, 98.84% 66.68%, 99.20% 67.94%, 99.49% 69.20%, 99.71% 70.45%, 99.87% 71.70%, 99.97% 72.93%, 100.00% 74.16%, 99.97% 75.38%, 99.89% 76.58%, 99.75% 77.78%, 99.55% 78.95%, 99.30% 80.11%, 98.99% 81.25%, 98.63% 82.37%, 98.23% 83.47%, 97.77% 84.55%, 97.27% 85.60%, 96.72% 86.63%, 96.12% 87.63%, 95.49% 88.60%, 94.81% 89.55%, 94.09% 90.46%, 93.33% 91.34%, 92.54% 92.19%, 91.70% 93.00%, 90.84% 93.77%, 89.94% 94.51%, 89.01% 95.20%, 88.05% 95.86%, 87.06% 96.47%, 86.04% 97.04%, 85.00% 97.56%, 83.93% 98.04%, 82.84% 98.47%, 81.73% 98.85%, 80.60% 99.17%, 79.45% 99.45%, 78.28% 99.67%, 77.09% 99.84%, 75.89% 99.95%, 74.68% 100.00%, 73.46% 99.99%, 72.23% 99.92%, 70.98% 99.79%, 69.73% 99.59%, 68.48% 99.33%, 67.22% 99.00%, 65.95% 98.60%, 64.69% 98.14%, 63.47% 97.63%, 62.36% 97.14%, 61.25% 96.66%, 60.13% 96.18%, 58.99% 95.72%, 57.84% 95.32%, 56.67% 94.98%, 55.49% 94.70%, 54.31% 94.47%, 53.11% 94.29%, 51.91% 94.18%, 50.71% 94.11%, 49.50% 94.11%, 48.30% 94.16%, 47.10% 94.27%, 45.90% 94.43%, 44.71% 94.65%, 43.53% 94.93%, 42.36% 95.26%, 41.21% 95.65%, 40.07% 96.09%, 38.95% 96.58%, 37.84% 97.06%, 36.72% 97.54%, 35.54% 98.05%, 34.27% 98.53%, 33.01% 98.94%, 31.74% 99.28%, 30.49% 99.55%, 29.24% 99.76%, 27.99% 99.90%, 26.76% 99.98%, 25.53% 100.00%, 24.32% 99.96%, 23.12% 99.86%, 21.93% 99.70%, 20.76% 99.49%, 19.60% 99.23%, 18.47% 98.91%, 17.35% 98.54%, 16.26% 98.12%, 15.19% 97.65%, 14.14% 97.13%, 13.12% 96.57%, 12.12% 95.97%, 11.16% 95.32%, 10.22% 94.63%, 9.32% 93.90%, 8.45% 93.14%, 7.61% 92.33%, 6.81% 91.49%, 6.04% 90.62%, 5.32% 89.71%, 4.63% 88.77%, 3.99% 87.80%, 3.38% 86.81%, 2.83% 85.78%, 2.31% 84.74%, 1.85% 83.66%, 1.43% 82.57%, 1.07% 81.45%, 0.75% 80.31%, 0.49% 79.16%, 0.28% 77.98%, 0.13% 76.80%, 0.04% 75.59%, 0.00% 74.38%, 0.02% 73.15%, 0.11% 71.92%, 0.26% 70.67%, 0.47% 69.42%, 0.75% 68.16%, 1.09% 66.90%, 1.51% 65.64%, 1.99% 64.37%, 2.49% 63.19%, 2.98% 62.08%, 3.46% 60.97%, 3.94% 59.85%, 4.38% 58.71%, 4.77% 57.55%, 5.09% 56.38%, 5.37% 55.20%, 5.58% 54.01%, 5.74% 52.81%, 5.84% 51.61%, 5.89% 50.41%, 5.88% 49.20%, 5.82% 48.00%, 5.70% 46.80%, 5.52% 45.61%, 5.28% 44.42%, 4.99% 43.24%, 4.65% 42.07%, 4.25% 40.92%, 3.79% 39.78%, 3.30% 38.67%, 2.82% 37.56%, 2.34% 36.45%, 1.82% 35.22%, 1.36% 33.95%, 0.97% 32.69%, 0.65% 31.43%, 0.39% 30.18%, 0.20% 28.93%, 0.07% 27.68%, 0.01% 26.45%, 0.01% 25.23%, 0.06% 24.02%, 0.17% 22.82%, 0.34% 21.64%, 0.57% 20.47%, 0.85% 19.32%, 1.18% 18.19%, 1.56% 17.08%, 2.00% 15.99%, 2.48% 14.92%, 3.00% 13.88%, 3.57% 12.87%, 4.19% 11.88%, 4.85% 10.92%, 5.55% 9.99%, 6.29% 9.10%, 7.06% 8.23%, 7.88% 7.41%, 8.72% 6.61%, 9.61% 5.86%, 10.52% 5.14%, 11.47% 4.47%, 12.44% 3.83%, 13.45% 3.24%, 14.48% 2.69%, 15.53% 2.19%, 16.61% 1.74%, 17.71% 1.34%, 18.83% 0.98%, 19.98% 0.68%, 21.14% 0.43%, 22.31% 0.24%, 23.50% 0.10%, 24.71% 0.02%, 25.93% 0.00%, 27.16% 0.04%, 28.39% 0.14%, 29.64% 0.30%, 30.89% 0.53%, 32.15% 0.83%, 33.41% 1.19%, 34.68% 1.62%, 35.94% 2.12%, 37.08% 2.61%, 38.20% 3.10%, 39.31% 3.58%, 40.43% 4.06%, 41.58% 4.48%, 42.74% 4.85%, 43.91% 5.17%, 45.10% 5.43%, 46.29% 5.63%, 47.49% 5.77%, 48.69% 5.86%, 49.89% 5.90%, 51.10% 5.87%, 52.30% 5.79%, 53.50% 5.66%, 54.69% 5.47%, 55.88% 5.22%, 57.05% 4.91%, 58.21% 4.55%, 59.36% 4.14%, 60.49% 3.67%, 61.61% 3.18%, 62.72% 2.70%, 63.83% 2.22%", "9-sided-cookie": "61.39% 5.18%, 62.25% 5.81%, 63.15% 6.37%, 64.08% 6.88%, 65.04% 7.33%, 66.03% 7.71%, 67.04% 8.02%, 68.07% 8.27%, 69.11% 8.45%, 70.17% 8.57%, 71.18% 8.61%, 72.43% 8.63%, 73.38% 8.68%, 74.46% 8.80%, 75.52% 9.00%, 76.56% 9.26%, 77.57% 9.59%, 78.55% 9.98%, 79.50% 10.44%, 80.42% 10.95%, 81.30% 11.52%, 82.14% 12.14%, 82.93% 12.81%, 83.69% 13.54%, 84.39% 14.31%, 85.05% 15.13%, 85.65% 15.99%, 86.20% 16.89%, 86.69% 17.84%, 87.12% 18.81%, 87.49% 19.83%, 87.79% 20.87%, 87.99% 21.78%, 88.22% 23.01%, 88.46% 24.01%, 88.76% 25.02%, 89.14% 26.02%, 89.57% 26.98%, 90.07% 27.91%, 90.63% 28.81%, 91.24% 29.67%, 91.91% 30.49%, 92.64% 31.27%, 93.40% 31.98%, 94.34% 32.79%, 95.02% 33.41%, 95.78% 34.19%, 96.48% 35.02%, 97.12% 35.88%, 97.70% 36.77%, 98.21% 37.69%, 98.66% 38.65%, 99.05% 39.62%, 99.37% 40.62%, 99.63% 41.63%, 99.82% 42.66%, 99.94% 43.70%, 100.00% 44.74%, 99.99% 45.79%, 99.91% 46.84%, 99.76% 47.88%, 99.54% 48.92%, 99.26% 49.95%, 98.90% 50.97%, 98.47% 51.97%, 98.04% 52.81%, 97.43% 53.91%, 96.96% 54.80%, 96.53% 55.77%, 96.16% 56.77%, 95.86% 57.78%, 95.63% 58.81%, 95.46% 59.86%, 95.36% 60.91%, 95.34% 61.97%, 95.38% 63.03%, 95.49% 64.09%, 95.68% 65.27%, 95.82% 66.19%, 95.91% 67.28%, 95.93% 68.36%, 95.88% 69.43%, 95.76% 70.49%, 95.57% 71.53%, 95.32% 72.55%, 95.00% 73.55%, 94.61% 74.53%, 94.17% 75.47%, 93.66% 76.39%, 93.10% 77.27%, 92.48% 78.11%, 91.81% 78.92%, 91.09% 79.68%, 90.31% 80.39%, 89.48% 81.06%, 88.61% 81.68%, 87.69% 82.23%, 86.73% 82.74%, 85.81% 83.14%, 84.74% 83.55%, 83.75% 83.94%, 82.78% 84.40%, 81.85% 84.91%, 80.96% 85.49%, 80.11% 86.11%, 79.30% 86.80%, 78.54% 87.53%, 77.83% 88.31%, 77.17% 89.14%, 76.56% 90.02%, 75.97% 90.98%, 75.43% 91.87%, 74.84% 92.73%, 74.17% 93.59%, 73.45% 94.38%, 72.69% 95.13%, 71.89% 95.82%, 71.04% 96.45%, 70.16% 97.02%, 69.25% 97.53%, 68.30% 97.99%, 67.34% 98.38%, 66.34% 98.71%, 65.33% 98.97%, 64.30% 99.17%, 63.26% 99.30%, 62.21% 99.37%, 61.15% 99.37%, 60.08% 99.29%, 59.02% 99.15%, 57.96% 98.93%, 56.92% 98.65%, 55.99% 98.34%, 54.89% 97.96%, 53.86% 97.67%, 52.82% 97.46%, 51.77% 97.31%, 50.72% 97.23%, 49.66% 97.21%, 48.61% 97.27%, 47.55% 97.39%, 46.51% 97.59%, 45.48% 97.85%, 44.51% 98.16%, 43.35% 98.56%, 42.42% 98.84%, 41.36% 99.08%, 40.30% 99.25%, 39.24% 99.35%, 38.18% 99.38%, 37.12% 99.34%, 36.07% 99.23%, 35.04% 99.05%, 34.02% 98.81%, 33.02% 98.50%, 32.04% 98.13%, 31.09% 97.70%, 30.17% 97.21%, 29.27% 96.66%, 28.42% 96.05%, 27.60% 95.38%, 26.82% 94.66%, 26.08% 93.88%, 25.40% 93.04%, 24.76% 92.16%, 24.27% 91.38%, 23.64% 90.33%, 23.06% 89.45%, 22.42% 88.60%, 21.72% 87.80%, 20.98% 87.05%, 20.19% 86.35%, 19.35% 85.70%, 18.47% 85.11%, 17.56% 84.58%, 16.60% 84.10%, 15.67% 83.70%, 14.49% 83.26%, 13.63% 82.90%, 12.65% 82.42%, 11.72% 81.88%, 10.83% 81.29%, 9.98% 80.64%, 9.19% 79.94%, 8.45% 79.20%, 7.75% 78.41%, 7.12% 77.58%, 6.53% 76.71%, 6.01% 75.81%, 5.54% 74.87%, 5.14% 73.91%, 4.80% 72.92%, 4.52% 71.90%, 4.30% 70.87%, 4.16% 69.82%, 4.08% 68.75%, 4.08% 67.67%, 4.15% 66.59%, 4.26% 65.66%, 4.47% 64.41%, 4.59% 63.41%, 4.66% 62.35%, 4.66% 61.29%, 4.59% 60.23%, 4.44% 59.18%, 4.24% 58.15%, 3.96% 57.13%, 3.62% 56.12%, 3.21% 55.14%, 2.73% 54.19%, 2.14% 53.14%, 1.71% 52.32%, 1.25% 51.33%, 0.87% 50.32%, 0.55% 49.29%, 0.31% 48.25%, 0.14% 47.21%, 0.04% 46.16%, 0.00% 45.11%, 0.03% 44.07%, 0.13% 43.03%, 0.30% 42.00%, 0.53% 40.98%, 0.83% 39.98%, 1.19% 38.99%, 1.62% 38.03%, 2.11% 37.10%, 2.67% 36.19%, 3.28% 35.32%, 3.96% 34.48%, 4.70% 33.69%, 5.41% 33.02%, 6.33% 32.22%, 7.09% 31.54%, 7.84% 30.78%, 8.53% 29.97%, 9.16% 29.12%, 9.74% 28.24%, 10.26% 27.32%, 10.72% 26.37%, 11.11% 25.38%, 11.45% 24.37%, 11.71% 23.34%, 11.94% 22.20%, 12.13% 21.24%, 12.40% 20.20%, 12.75% 19.17%, 13.15% 18.18%, 13.62% 17.23%, 14.15% 16.31%, 14.73% 15.43%, 15.37% 14.60%, 16.06% 13.81%, 16.80% 13.07%, 17.58% 12.37%, 18.40% 11.73%, 19.27% 11.14%, 20.17% 10.61%, 21.11% 10.14%, 22.08% 9.72%, 23.08% 9.37%, 24.11% 9.09%, 25.16% 8.87%, 26.24% 8.72%, 27.27% 8.64%, 28.33% 8.62%, 29.45% 8.59%, 30.51% 8.50%, 31.56% 8.34%, 32.60% 8.12%, 33.62% 7.83%, 34.61% 7.47%, 35.58% 7.05%, 36.52% 6.56%, 37.43% 6.02%, 38.31% 5.41%, 39.15% 4.75%, 39.15% 4.75%, 40.04% 4.03%, 40.85% 3.44%, 41.76% 2.86%, 42.71% 2.35%, 43.68% 1.90%, 44.67% 1.52%, 45.68% 1.21%, 46.70% 0.96%, 47.73% 0.78%, 48.77% 0.67%, 49.81% 0.62%, 50.86% 0.65%, 51.90% 0.73%, 52.94% 0.89%, 53.96% 1.11%, 54.98% 1.40%, 55.97% 1.76%, 56.95% 2.18%, 57.90% 2.67%, 58.83% 3.23%, 59.73% 3.85%, 60.46% 4.43%", oval: "72.29% 0.03%, 73.21% 0.08%, 74.12% 0.15%, 75.02% 0.24%, 75.92% 0.35%, 76.80% 0.49%, 77.67% 0.64%, 78.54% 0.82%, 79.39% 1.02%, 80.23% 1.24%, 81.06% 1.49%, 81.87% 1.75%, 82.68% 2.04%, 83.47% 2.35%, 84.25% 2.68%, 85.01% 3.04%, 85.76% 3.42%, 86.50% 3.82%, 87.23% 4.24%, 87.93% 4.69%, 88.63% 5.15%, 89.31% 5.65%, 89.97% 6.16%, 90.62% 6.70%, 91.25% 7.26%, 91.86% 7.84%, 92.45% 8.45%, 93.03% 9.07%, 93.57% 9.71%, 94.10% 10.36%, 94.60% 11.03%, 95.08% 11.72%, 95.54% 12.42%, 95.97% 13.13%, 96.39% 13.86%, 96.77% 14.61%, 97.14% 15.37%, 97.48% 16.14%, 97.81% 16.93%, 98.11% 17.72%, 98.38% 18.53%, 98.64% 19.36%, 98.87% 20.19%, 99.08% 21.04%, 99.27% 21.89%, 99.44% 22.76%, 99.58% 23.64%, 99.71% 24.53%, 99.81% 25.43%, 99.89% 26.33%, 99.95% 27.25%, 99.98% 28.18%, 100.00% 29.11%, 99.99% 30.05%, 99.97% 31.00%, 99.92% 31.96%, 99.85% 32.92%, 99.76% 33.89%, 99.65% 34.87%, 99.52% 35.85%, 99.37% 36.84%, 99.20% 37.83%, 99.00% 38.83%, 98.79% 39.84%, 98.55% 40.84%, 98.30% 41.86%, 98.02% 42.87%, 97.73% 43.89%, 97.41% 44.91%, 97.08% 45.93%, 96.72% 46.96%, 96.35% 47.99%, 95.95% 49.02%, 95.53% 50.05%, 95.10% 51.08%, 94.65% 52.11%, 94.17% 53.15%, 93.68% 54.18%, 93.16% 55.21%, 92.63% 56.24%, 92.08% 57.27%, 91.51% 58.30%, 90.92% 59.33%, 90.31% 60.35%, 89.68% 61.37%, 89.03% 62.39%, 88.37% 63.41%, 87.68% 64.42%, 86.98% 65.43%, 86.26% 66.43%, 85.52% 67.43%, 84.76% 68.43%, 83.98% 69.42%, 83.18% 70.40%, 82.37% 71.38%, 81.54% 72.35%, 80.69% 73.32%, 79.82% 74.27%, 78.93% 75.22%, 78.03% 76.17%, 77.10% 77.10%, 77.10% 77.10%, 76.17% 78.03%, 75.22% 78.93%, 74.27% 79.82%, 73.32% 80.69%, 72.35% 81.54%, 71.38% 82.37%, 70.40% 83.18%, 69.42% 83.98%, 68.43% 84.76%, 67.43% 85.52%, 66.43% 86.26%, 65.43% 86.98%, 64.42% 87.68%, 63.41% 88.37%, 62.39% 89.03%, 61.37% 89.68%, 60.35% 90.31%, 59.33% 90.92%, 58.30% 91.51%, 57.27% 92.08%, 56.24% 92.63%, 55.21% 93.16%, 54.18% 93.68%, 53.15% 94.17%, 52.11% 94.65%, 51.08% 95.10%, 50.05% 95.53%, 49.02% 95.95%, 47.99% 96.35%, 46.96% 96.72%, 45.93% 97.08%, 44.91% 97.41%, 43.89% 97.73%, 42.87% 98.02%, 41.86% 98.30%, 40.84% 98.55%, 39.84% 98.79%, 38.83% 99.00%, 37.83% 99.20%, 36.84% 99.37%, 35.85% 99.52%, 34.87% 99.65%, 33.89% 99.76%, 32.92% 99.85%, 31.96% 99.92%, 31.00% 99.97%, 30.05% 99.99%, 29.11% 100.00%, 28.18% 99.98%, 27.25% 99.95%, 26.33% 99.89%, 25.43% 99.81%, 24.53% 99.71%, 23.64% 99.58%, 22.76% 99.44%, 21.89% 99.27%, 21.04% 99.08%, 20.19% 98.87%, 19.36% 98.64%, 18.53% 98.38%, 17.72% 98.11%, 16.93% 97.81%, 16.14% 97.48%, 15.37% 97.14%, 14.61% 96.77%, 13.86% 96.39%, 13.13% 95.97%, 12.42% 95.54%, 11.72% 95.08%, 11.03% 94.60%, 10.36% 94.10%, 9.71% 93.57%, 9.07% 93.03%, 8.45% 92.45%, 7.84% 91.86%, 7.26% 91.25%, 6.70% 90.62%, 6.16% 89.97%, 5.65% 89.31%, 5.15% 88.63%, 4.69% 87.93%, 4.24% 87.23%, 3.82% 86.50%, 3.42% 85.76%, 3.04% 85.01%, 2.68% 84.25%, 2.35% 83.47%, 2.04% 82.68%, 1.75% 81.87%, 1.49% 81.06%, 1.24% 80.23%, 1.02% 79.39%, 0.82% 78.54%, 0.64% 77.67%, 0.49% 76.80%, 0.35% 75.92%, 0.24% 75.02%, 0.15% 74.12%, 0.08% 73.21%, 0.03% 72.29%, 0.01% 71.36%, 0.00% 70.42%, 0.02% 69.47%, 0.05% 68.52%, 0.11% 67.56%, 0.19% 66.59%, 0.29% 65.62%, 0.41% 64.64%, 0.55% 63.65%, 0.72% 62.66%, 0.90% 61.67%, 1.10% 60.67%, 1.33% 59.66%, 1.57% 58.65%, 1.84% 57.64%, 2.12% 56.62%, 2.43% 55.60%, 2.75% 54.58%, 3.10% 53.55%, 3.46% 52.53%, 3.85% 51.50%, 4.25% 50.47%, 4.68% 49.43%, 5.12% 48.40%, 5.59% 47.37%, 6.07% 46.34%, 6.58% 45.31%, 7.10% 44.27%, 7.64% 43.24%, 8.20% 42.21%, 8.78% 41.19%, 9.38% 40.16%, 10.00% 39.14%, 10.64% 38.12%, 11.30% 37.10%, 11.97% 36.09%, 12.67% 35.07%, 13.38% 34.07%, 14.11% 33.07%, 14.86% 32.07%, 15.63% 31.08%, 16.42% 30.09%, 17.22% 29.11%, 18.05% 28.13%, 18.89% 27.17%, 19.75% 26.20%, 20.62% 25.25%, 21.52% 24.30%, 22.43% 23.36%, 23.36% 22.43%, 24.30% 21.52%, 25.25% 20.62%, 26.20% 19.75%, 27.17% 18.89%, 28.13% 18.05%, 29.11% 17.22%, 30.09% 16.42%, 31.08% 15.63%, 32.07% 14.86%, 33.07% 14.11%, 34.07% 13.38%, 35.07% 12.67%, 36.09% 11.97%, 37.10% 11.30%, 38.12% 10.64%, 39.14% 10.00%, 40.16% 9.38%, 41.19% 8.78%, 42.21% 8.20%, 43.24% 7.64%, 44.27% 7.10%, 45.31% 6.58%, 46.34% 6.07%, 47.37% 5.59%, 48.40% 5.12%, 49.43% 4.68%, 50.47% 4.25%, 51.50% 3.85%, 52.53% 3.46%, 53.55% 3.10%, 54.58% 2.75%, 55.60% 2.43%, 56.62% 2.12%, 57.64% 1.84%, 58.65% 1.57%, 59.66% 1.33%, 60.67% 1.10%, 61.67% 0.90%, 62.66% 0.72%, 63.65% 0.55%, 64.64% 0.41%, 65.62% 0.29%, 66.59% 0.19%, 67.56% 0.11%, 68.52% 0.05%, 69.47% 0.02%, 70.42% 0.00%, 71.36% 0.01%", pentagon: "61.18% 5.13%, 62.02% 5.74%, 62.86% 6.35%, 63.70% 6.96%, 64.54% 7.58%, 65.38% 8.19%, 66.22% 8.80%, 67.07% 9.41%, 67.91% 10.02%, 68.75% 10.63%, 69.59% 11.24%, 70.43% 11.85%, 71.27% 12.47%, 72.11% 13.08%, 72.96% 13.69%, 73.80% 14.30%, 74.64% 14.91%, 75.48% 15.52%, 76.32% 16.13%, 77.16% 16.74%, 78.00% 17.36%, 78.85% 17.97%, 79.69% 18.58%, 80.53% 19.19%, 81.37% 19.80%, 82.21% 20.41%, 83.05% 21.02%, 83.89% 21.64%, 84.74% 22.25%, 85.58% 22.86%, 86.42% 23.47%, 87.26% 24.08%, 88.10% 24.69%, 88.94% 25.30%, 89.78% 25.91%, 90.62% 26.53%, 91.47% 27.14%, 92.31% 27.75%, 93.15% 28.41%, 93.95% 29.12%, 94.70% 29.85%, 95.40% 30.63%, 96.05% 31.44%, 96.66% 32.27%, 97.22% 33.14%, 97.73% 34.03%, 98.19% 34.95%, 98.60% 35.89%, 98.96% 36.85%, 99.27% 37.83%, 99.52% 38.82%, 99.72% 39.83%, 99.87% 40.84%, 99.96% 41.87%, 100.00% 42.90%, 99.98% 43.94%, 99.90% 44.98%, 99.77% 46.02%, 99.58% 47.05%, 99.32% 48.09%, 99.01% 49.11%, 98.69% 50.09%, 98.37% 51.08%, 98.05% 52.07%, 97.73% 53.06%, 97.41% 54.05%, 97.09% 55.04%, 96.76% 56.03%, 96.44% 57.02%, 96.12% 58.01%, 95.80% 59.00%, 95.48% 59.99%, 95.16% 60.97%, 94.84% 61.96%, 94.51% 62.95%, 94.19% 63.94%, 93.87% 64.93%, 93.55% 65.92%, 93.23% 66.91%, 92.91% 67.90%, 92.59% 68.89%, 92.26% 69.88%, 91.94% 70.87%, 91.62% 71.85%, 91.30% 72.84%, 90.98% 73.83%, 90.66% 74.82%, 90.34% 75.81%, 90.02% 76.80%, 89.69% 77.79%, 89.37% 78.78%, 89.05% 79.77%, 88.73% 80.76%, 88.41% 81.75%, 88.09% 82.73%, 87.77% 83.72%, 87.44% 84.71%, 87.11% 85.71%, 86.73% 86.71%, 86.30% 87.68%, 85.82% 88.61%, 85.29% 89.51%, 84.72% 90.38%, 84.10% 91.21%, 83.44% 92.00%, 82.74% 92.75%, 82.01% 93.47%, 81.23% 94.14%, 80.42% 94.77%, 79.58% 95.35%, 78.71% 95.89%, 77.81% 96.39%, 76.88% 96.83%, 75.93% 97.22%, 74.96% 97.57%, 73.96% 97.86%, 72.94% 98.10%, 71.91% 98.28%, 70.86% 98.40%, 69.80% 98.47%, 68.74% 98.48%, 67.70% 98.48%, 66.66% 98.48%, 65.62% 98.48%, 64.58% 98.48%, 63.54% 98.48%, 62.50% 98.48%, 61.46% 98.48%, 60.42% 98.48%, 59.38% 98.48%, 58.34% 98.48%, 57.30% 98.48%, 56.26% 98.48%, 55.22% 98.48%, 54.18% 98.48%, 53.14% 98.48%, 52.10% 98.48%, 51.06% 98.48%, 50.02% 98.48%, 48.98% 98.48%, 47.94% 98.48%, 46.90% 98.48%, 45.86% 98.48%, 44.82% 98.48%, 43.78% 98.48%, 42.74% 98.48%, 41.70% 98.48%, 40.66% 98.48%, 39.62% 98.48%, 38.58% 98.48%, 37.54% 98.48%, 36.50% 98.48%, 35.46% 98.48%, 34.42% 98.48%, 33.38% 98.48%, 32.34% 98.48%, 31.30% 98.48%, 30.24% 98.47%, 29.18% 98.41%, 28.13% 98.28%, 27.09% 98.10%, 26.08% 97.87%, 25.08% 97.58%, 24.11% 97.24%, 23.15% 96.85%, 22.22% 96.40%, 21.32% 95.91%, 20.45% 95.37%, 19.61% 94.79%, 18.80% 94.16%, 18.02% 93.49%, 17.28% 92.78%, 16.58% 92.03%, 15.92% 91.24%, 15.30% 90.41%, 14.73% 89.54%, 14.20% 88.64%, 13.71% 87.71%, 13.28% 86.75%, 12.90% 85.75%, 12.57% 84.75%, 12.25% 83.76%, 11.93% 82.77%, 11.60% 81.78%, 11.28% 80.79%, 10.96% 79.80%, 10.64% 78.82%, 10.32% 77.83%, 10.00% 76.84%, 9.68% 75.85%, 9.35% 74.86%, 9.03% 73.87%, 8.71% 72.88%, 8.39% 71.89%, 8.07% 70.90%, 7.75% 69.91%, 7.43% 68.92%, 7.10% 67.94%, 6.78% 66.95%, 6.46% 65.96%, 6.14% 64.97%, 5.82% 63.98%, 5.50% 62.99%, 5.18% 62.00%, 4.86% 61.01%, 4.53% 60.02%, 4.21% 59.03%, 3.89% 58.04%, 3.57% 57.06%, 3.25% 56.07%, 2.93% 55.08%, 2.61% 54.09%, 2.28% 53.10%, 1.96% 52.11%, 1.64% 51.12%, 1.32% 50.13%, 1.00% 49.14%, 0.69% 48.12%, 0.43% 47.09%, 0.24% 46.06%, 0.10% 45.02%, 0.02% 43.98%, 0.00% 42.94%, 0.03% 41.91%, 0.12% 40.88%, 0.27% 39.86%, 0.47% 38.86%, 0.72% 37.86%, 1.03% 36.89%, 1.38% 35.93%, 1.79% 34.99%, 2.25% 34.07%, 2.76% 33.17%, 3.32% 32.31%, 3.92% 31.47%, 4.58% 30.66%, 5.28% 29.88%, 6.03% 29.14%, 6.82% 28.44%, 7.66% 27.78%, 8.50% 27.16%, 9.34% 26.55%, 10.19% 25.94%, 11.03% 25.33%, 11.87% 24.71%, 12.71% 24.10%, 13.55% 23.49%, 14.39% 22.88%, 15.23% 22.27%, 16.08% 21.66%, 16.92% 21.05%, 17.76% 20.44%, 18.60% 19.82%, 19.44% 19.21%, 20.28% 18.60%, 21.12% 17.99%, 21.96% 17.38%, 22.81% 16.77%, 23.65% 16.16%, 24.49% 15.55%, 25.33% 14.93%, 26.17% 14.32%, 27.01% 13.71%, 27.85% 13.10%, 28.70% 12.49%, 29.54% 11.88%, 30.38% 11.27%, 31.22% 10.65%, 32.06% 10.04%, 32.90% 9.43%, 33.74% 8.82%, 34.59% 8.21%, 35.43% 7.60%, 36.27% 6.99%, 37.11% 6.38%, 37.95% 5.76%, 38.79% 5.15%, 38.79% 5.15%, 39.68% 4.55%, 40.58% 4.00%, 41.51% 3.50%, 42.46% 3.06%, 43.43% 2.68%, 44.41% 2.35%, 45.41% 2.07%, 46.41% 1.85%, 47.43% 1.69%, 48.45% 1.57%, 49.47% 1.52%, 50.49% 1.52%, 51.52% 1.57%, 52.54% 1.68%, 53.55% 1.84%, 54.56% 2.06%, 55.55% 2.34%, 56.53% 2.66%, 57.50% 3.05%, 58.45% 3.49%, 59.38% 3.98%, 60.29% 4.53%", pill: "64.49% 0.65%, 65.49% 0.84%, 66.48% 1.05%, 67.48% 1.28%, 68.46% 1.54%, 69.44% 1.83%, 70.42% 2.13%, 71.39% 2.46%, 72.35% 2.81%, 73.30% 3.19%, 74.25% 3.59%, 75.19% 4.02%, 76.12% 4.47%, 77.05% 4.94%, 77.96% 5.43%, 78.87% 5.95%, 79.76% 6.50%, 80.64% 7.06%, 81.52% 7.66%, 82.38% 8.27%, 83.23% 8.91%, 84.06% 9.57%, 84.89% 10.26%, 85.70% 10.96%, 86.49% 11.70%, 87.28% 12.45%, 88.04% 13.23%, 88.78% 14.02%, 89.50% 14.83%, 90.19% 15.65%, 90.86% 16.48%, 91.51% 17.33%, 92.13% 18.18%, 92.73% 19.05%, 93.31% 19.93%, 93.86% 20.82%, 94.39% 21.72%, 94.89% 22.63%, 95.37% 23.55%, 95.83% 24.48%, 96.26% 25.42%, 96.67% 26.36%, 97.06% 27.32%, 97.42% 28.28%, 97.76% 29.24%, 98.07% 30.22%, 98.36% 31.20%, 98.63% 32.18%, 98.87% 33.17%, 99.09% 34.16%, 99.29% 35.16%, 99.46% 36.16%, 99.61% 37.16%, 99.73% 38.17%, 99.83% 39.18%, 99.91% 40.19%, 99.96% 41.20%, 99.99% 42.21%, 100.00% 43.23%, 99.98% 44.24%, 99.94% 45.25%, 99.88% 46.26%, 99.79% 47.27%, 99.68% 48.28%, 99.54% 49.29%, 99.38% 50.29%, 99.20% 51.29%, 98.99% 52.28%, 98.76% 53.27%, 98.50% 54.26%, 98.22% 55.24%, 97.92% 56.22%, 97.60% 57.19%, 97.25% 58.15%, 96.87% 59.11%, 96.48% 60.06%, 96.06% 61.00%, 95.61% 61.93%, 95.14% 62.86%, 94.65% 63.77%, 94.14% 64.68%, 93.60% 65.57%, 93.03% 66.46%, 92.45% 67.33%, 91.84% 68.20%, 91.20% 69.05%, 90.55% 69.89%, 89.86% 70.71%, 89.16% 71.53%, 88.43% 72.33%, 87.68% 73.11%, 86.93% 73.86%, 86.20% 74.59%, 85.47% 75.32%, 84.74% 76.06%, 84.00% 76.79%, 83.27% 77.52%, 82.54% 78.25%, 81.81% 78.99%, 81.07% 79.72%, 80.34% 80.45%, 79.61% 81.18%, 78.88% 81.92%, 78.14% 82.65%, 77.41% 83.38%, 76.68% 84.11%, 75.95% 84.85%, 75.21% 85.58%, 74.48% 86.31%, 73.75% 87.04%, 72.99% 87.79%, 72.21% 88.54%, 71.40% 89.27%, 70.59% 89.97%, 69.76% 90.65%, 68.92% 91.30%, 68.07% 91.93%, 67.20% 92.54%, 66.33% 93.12%, 65.44% 93.68%, 64.54% 94.22%, 63.64% 94.73%, 62.72% 95.22%, 61.79% 95.68%, 60.86% 96.12%, 59.91% 96.54%, 58.96% 96.93%, 58.01% 97.30%, 57.04% 97.65%, 56.07% 97.97%, 55.09% 98.27%, 54.11% 98.54%, 53.12% 98.79%, 52.13% 99.02%, 51.14% 99.22%, 50.14% 99.40%, 49.13% 99.56%, 48.13% 99.69%, 47.12% 99.80%, 46.11% 99.89%, 45.10% 99.95%, 44.09% 99.99%, 43.07% 100.00%, 42.06% 99.99%, 41.05% 99.96%, 40.04% 99.90%, 39.03% 99.82%, 38.02% 99.71%, 37.01% 99.59%, 36.01% 99.43%, 35.01% 99.26%, 34.01% 99.06%, 33.02% 98.83%, 32.03% 98.59%, 31.05% 98.32%, 30.07% 98.02%, 29.10% 97.70%, 28.13% 97.36%, 27.17% 97.00%, 26.22% 96.61%, 25.28% 96.20%, 24.34% 95.76%, 23.41% 95.30%, 22.49% 94.81%, 21.59% 94.31%, 20.69% 93.78%, 19.80% 93.22%, 18.92% 92.64%, 18.05% 92.04%, 17.20% 91.41%, 16.35% 90.76%, 15.52% 90.09%, 14.71% 89.39%, 13.90% 88.67%, 13.11% 87.92%, 12.34% 87.16%, 11.59% 86.37%, 10.86% 85.57%, 10.15% 84.76%, 9.47% 83.93%, 8.81% 83.10%, 8.18% 82.25%, 7.56% 81.38%, 6.98% 80.51%, 6.41% 79.62%, 5.87% 78.73%, 5.36% 77.82%, 4.87% 76.91%, 4.40% 75.98%, 3.95% 75.05%, 3.53% 74.11%, 3.13% 73.16%, 2.76% 72.20%, 2.41% 71.24%, 2.08% 70.27%, 1.78% 69.29%, 1.50% 68.31%, 1.25% 67.32%, 1.02% 66.33%, 0.81% 65.34%, 0.62% 64.34%, 0.46% 63.34%, 0.33% 62.33%, 0.21% 61.32%, 0.13% 60.31%, 0.06% 59.30%, 0.02% 58.29%, 0.00% 57.28%, 0.01% 56.26%, 0.04% 55.25%, 0.09% 54.24%, 0.16% 53.23%, 0.27% 52.22%, 0.39% 51.22%, 0.54% 50.21%, 0.71% 49.21%, 0.90% 48.21%, 1.12% 47.22%, 1.37% 46.23%, 1.63% 45.25%, 1.92% 44.27%, 2.24% 43.29%, 2.57% 42.33%, 2.94% 41.37%, 3.32% 40.41%, 3.73% 39.47%, 4.16% 38.53%, 4.62% 37.60%, 5.10% 36.68%, 5.60% 35.77%, 6.13% 34.87%, 6.68% 33.98%, 7.26% 33.10%, 7.85% 32.23%, 8.48% 31.37%, 9.12% 30.53%, 9.79% 29.70%, 10.49% 28.88%, 11.20% 28.07%, 11.94% 27.28%, 12.70% 26.51%, 13.43% 25.77%, 14.17% 25.04%, 14.90% 24.31%, 15.63% 23.58%, 16.36% 22.84%, 17.10% 22.11%, 17.83% 21.38%, 18.56% 20.65%, 19.29% 19.91%, 20.03% 19.18%, 20.76% 18.45%, 21.49% 17.72%, 22.22% 16.98%, 22.96% 16.25%, 23.69% 15.52%, 24.42% 14.79%, 25.15% 14.05%, 25.89% 13.32%, 26.62% 12.59%, 26.62% 12.59%, 27.40% 11.83%, 28.19% 11.09%, 29.00% 10.38%, 29.82% 9.69%, 30.66% 9.02%, 31.50% 8.38%, 32.36% 7.76%, 33.23% 7.17%, 34.11% 6.59%, 35.01% 6.05%, 35.91% 5.52%, 36.82% 5.02%, 37.74% 4.55%, 38.67% 4.09%, 39.61% 3.67%, 40.56% 3.26%, 41.51% 2.88%, 42.47% 2.52%, 43.44% 2.19%, 44.42% 1.88%, 45.40% 1.59%, 46.38% 1.33%, 47.37% 1.09%, 48.37% 0.87%, 49.36% 0.68%, 50.36% 0.51%, 51.37% 0.37%, 52.38% 0.25%, 53.38% 0.15%, 54.40% 0.08%, 55.41% 0.03%, 56.42% 0.00%, 57.43% 0.00%, 58.45% 0.02%, 59.46% 0.07%, 60.47% 0.14%, 61.48% 0.23%, 62.48% 0.35%, 63.49% 0.49%", "soft-burst": "59.28% 10.04%, 60.01% 11.05%, 60.92% 11.86%, 61.99% 12.44%, 63.15% 12.76%, 64.37% 12.81%, 65.59% 12.57%, 66.75% 12.12%, 67.90% 11.66%, 69.04% 11.20%, 70.18% 10.74%, 71.32% 10.28%, 72.46% 9.83%, 73.60% 9.37%, 74.75% 8.91%, 76.01% 8.58%, 77.25% 8.56%, 78.43% 8.82%, 79.51% 9.33%, 80.44% 10.06%, 81.19% 10.98%, 81.72% 12.06%, 81.98% 13.28%, 81.96% 14.56%, 81.87% 15.78%, 81.77% 17.01%, 81.68% 18.24%, 81.59% 19.46%, 81.50% 20.69%, 81.41% 21.92%, 81.32% 23.14%, 81.32% 24.39%, 81.60% 25.58%, 82.15% 26.65%, 82.93% 27.57%, 83.91% 28.30%, 85.06% 28.79%, 86.27% 29.09%, 87.46% 29.38%, 88.66% 29.67%, 89.85% 29.96%, 91.05% 30.25%, 92.24% 30.54%, 93.44% 30.83%, 94.65% 31.13%, 95.85% 31.62%, 96.85% 32.35%, 97.62% 33.27%, 98.16% 34.32%, 98.46% 35.47%, 98.48% 36.66%, 98.22% 37.84%, 97.67% 38.97%, 96.87% 39.97%, 96.07% 40.90%, 95.27% 41.84%, 94.47% 42.77%, 93.67% 43.70%, 92.87% 44.64%, 92.07% 45.57%, 91.27% 46.51%, 90.54% 47.53%, 90.09% 48.67%, 89.92% 49.86%, 90.03% 51.06%, 90.42% 52.22%, 91.09% 53.27%, 91.89% 54.21%, 92.70% 55.15%, 93.50% 56.08%, 94.30% 57.01%, 95.10% 57.95%, 95.90% 58.88%, 96.70% 59.82%, 97.51% 60.79%, 98.13% 61.90%, 98.45% 63.07%, 98.48% 64.26%, 98.25% 65.42%, 97.76% 66.50%, 97.03% 67.45%, 96.08% 68.22%, 94.93% 68.77%, 93.70% 69.09%, 92.50% 69.38%, 91.31% 69.67%, 90.11% 69.96%, 88.92% 70.25%, 87.72% 70.54%, 86.53% 70.83%, 85.33% 71.12%, 84.14% 71.56%, 83.12% 72.24%, 82.30% 73.12%, 81.70% 74.17%, 81.36% 75.33%, 81.30% 76.58%, 81.39% 77.80%, 81.48% 79.03%, 81.57% 80.26%, 81.66% 81.48%, 81.75% 82.71%, 81.85% 83.94%, 81.94% 85.16%, 82.00% 86.43%, 81.80% 87.67%, 81.33% 88.78%, 80.62% 89.74%, 79.72% 90.52%, 78.67% 91.08%, 77.51% 91.39%, 76.28% 91.44%, 75.02% 91.18%, 73.85% 90.72%, 72.71% 90.26%, 71.57% 89.80%, 70.42% 89.34%, 69.28% 88.88%, 68.14% 88.42%, 67.00% 87.96%, 65.85% 87.50%, 64.64% 87.21%, 63.41% 87.20%, 62.23% 87.46%, 61.14% 87.98%, 60.19% 88.74%, 59.42% 89.72%, 58.77% 90.76%, 58.11% 91.81%, 57.46% 92.85%, 56.80% 93.89%, 56.15% 94.93%, 55.49% 95.97%, 54.84% 97.01%, 54.13% 98.07%, 53.22% 98.94%, 52.17% 99.55%, 51.03% 99.91%, 49.84% 100.00%, 48.66% 99.83%, 47.54% 99.41%, 46.52% 98.72%, 45.67% 97.77%, 44.99% 96.72%, 44.34% 95.67%, 43.68% 94.63%, 43.03% 93.59%, 42.37% 92.55%, 41.72% 91.51%, 41.06% 90.47%, 40.40% 89.42%, 39.57% 88.50%, 38.58% 87.80%, 37.46% 87.36%, 36.26% 87.17%, 35.03% 87.26%, 33.83% 87.64%, 32.69% 88.09%, 31.55% 88.55%, 30.41% 89.01%, 29.27% 89.47%, 28.13% 89.93%, 26.99% 90.39%, 25.85% 90.85%, 24.64% 91.28%, 23.39% 91.46%, 22.17% 91.33%, 21.04% 90.94%, 20.02% 90.32%, 19.17% 89.49%, 18.53% 88.48%, 18.13% 87.33%, 18.02% 86.06%, 18.11% 84.82%, 18.20% 83.59%, 18.29% 82.36%, 18.38% 81.14%, 18.47% 79.91%, 18.56% 78.68%, 18.65% 77.46%, 18.73% 76.22%, 18.59% 74.99%, 18.17% 73.85%, 17.51% 72.85%, 16.62% 72.02%, 15.55% 71.41%, 14.35% 71.04%, 13.15% 70.75%, 11.96% 70.46%, 10.76% 70.17%, 9.57% 69.88%, 8.37% 69.59%, 7.18% 69.30%, 5.98% 69.01%, 4.74% 68.64%, 3.64% 68.02%, 2.76% 67.20%, 2.09% 66.20%, 1.68% 65.10%, 1.52% 63.92%, 1.63% 62.73%, 2.04% 61.57%, 2.75% 60.49%, 3.55% 59.55%, 4.35% 58.62%, 5.15% 57.68%, 5.95% 56.75%, 6.75% 55.81%, 7.55% 54.88%, 8.35% 53.95%, 9.15% 52.99%, 9.74% 51.90%, 10.05% 50.72%, 10.08% 49.52%, 9.83% 48.34%, 9.30% 47.23%, 8.52% 46.24%, 7.72% 45.31%, 6.92% 44.37%, 6.12% 43.44%, 5.32% 42.50%, 4.52% 41.57%, 3.72% 40.64%, 2.92% 39.70%, 2.16% 38.66%, 1.69% 37.51%, 1.52% 36.32%, 1.62% 35.14%, 1.98% 34.01%, 2.59% 32.99%, 3.43% 32.12%, 4.49% 31.46%, 5.72% 31.04%, 6.92% 30.75%, 8.11% 30.46%, 9.31% 30.17%, 10.50% 29.88%, 11.70% 29.59%, 12.90% 29.30%, 14.09% 29.01%, 15.30% 28.68%, 16.41% 28.12%, 17.33% 27.33%, 18.05% 26.36%, 18.52% 25.25%, 18.73% 24.04%, 18.67% 22.80%, 18.58% 21.57%, 18.49% 20.34%, 18.40% 19.11%, 18.31% 17.89%, 18.22% 16.66%, 18.13% 15.43%, 18.04% 14.21%, 18.08% 12.92%, 18.42% 11.74%, 19.02% 10.70%, 19.82% 9.83%, 20.81% 9.16%, 21.92% 8.72%, 23.12% 8.53%, 24.37% 8.64%, 25.60% 9.04%, 26.74% 9.50%, 27.88% 9.96%, 29.02% 10.42%, 30.16% 10.87%, 31.31% 11.33%, 32.45% 11.79%, 33.59% 12.25%, 34.77% 12.67%, 35.99% 12.82%, 37.20% 12.69%, 38.34% 12.30%, 39.37% 11.66%, 40.24% 10.78%, 40.92% 9.74%, 41.58% 8.70%, 42.23% 7.66%, 42.89% 6.62%, 43.54% 5.58%, 44.20% 4.54%, 44.85% 3.50%, 45.51% 2.45%, 45.51% 2.45%, 46.32% 1.45%, 47.31% 0.71%, 48.41% 0.22%, 49.58% 0.00%, 50.77% 0.04%, 51.93% 0.33%, 53.01% 0.89%, 53.95% 1.71%, 54.70% 2.75%, 55.35% 3.79%, 56.01% 4.83%, 56.66% 5.87%, 57.32% 6.91%, 57.97% 7.96%, 58.63% 9.00%", sunny: "61.34% 7.32%, 62.14% 8.02%, 62.94% 8.72%, 63.93% 9.57%, 64.67% 10.16%, 65.47% 10.66%, 66.44% 11.09%, 67.45% 11.39%, 68.29% 11.52%, 69.44% 11.62%, 70.64% 11.70%, 71.70% 11.77%, 72.77% 11.84%, 73.83% 11.92%, 74.89% 11.99%, 75.96% 12.06%, 77.02% 12.13%, 77.02% 12.13%, 78.53% 12.24%, 79.79% 12.34%, 80.85% 12.46%, 81.73% 12.62%, 82.50% 12.83%, 83.29% 13.16%, 84.21% 13.70%, 85.04% 14.35%, 85.78% 15.11%, 86.42% 15.96%, 86.93% 16.90%, 87.22% 17.64%, 87.42% 18.43%, 87.57% 19.34%, 87.68% 20.43%, 87.79% 21.74%, 87.89% 23.19%, 87.96% 24.25%, 88.03% 25.31%, 88.10% 26.38%, 88.18% 27.44%, 88.25% 28.50%, 88.32% 29.56%, 88.41% 30.82%, 88.50% 31.89%, 88.66% 32.74%, 88.99% 33.75%, 89.45% 34.71%, 89.94% 35.46%, 90.57% 36.24%, 91.42% 37.22%, 92.12% 38.02%, 92.82% 38.82%, 93.52% 39.62%, 94.22% 40.43%, 94.92% 41.23%, 95.62% 42.03%, 96.53% 43.07%, 97.41% 44.10%, 98.13% 44.98%, 98.70% 45.74%, 99.14% 46.44%, 99.46% 47.12%, 99.78% 48.13%, 99.96% 49.18%, 100.00% 50.24%, 99.90% 51.29%, 99.65% 52.33%, 99.33% 53.19%, 98.96% 53.87%, 98.47% 54.60%, 97.84% 55.41%, 97.05% 56.34%, 96.09% 57.45%, 95.32% 58.34%, 94.62% 59.14%, 93.92% 59.94%, 93.22% 60.74%, 92.52% 61.55%, 91.82% 62.35%, 91.07% 63.20%, 90.26% 64.14%, 89.73% 64.85%, 89.23% 65.72%, 88.83% 66.70%, 88.58% 67.66%, 88.46% 68.54%, 88.36% 69.82%, 88.29% 70.92%, 88.22% 71.98%, 88.14% 73.04%, 88.07% 74.10%, 88.00% 75.17%, 87.93% 76.23%, 87.85% 77.43%, 87.74% 78.88%, 87.64% 80.08%, 87.51% 81.09%, 87.34% 81.94%, 87.12% 82.68%, 86.72% 83.53%, 86.15% 84.44%, 85.47% 85.25%, 84.69% 85.96%, 83.82% 86.57%, 82.89% 87.04%, 82.18% 87.29%, 81.37% 87.47%, 80.41% 87.61%, 79.27% 87.72%, 77.90% 87.82%, 76.55% 87.91%, 75.49% 87.99%, 74.43% 88.06%, 73.37% 88.13%, 72.30% 88.20%, 71.24% 88.28%, 70.18% 88.35%, 68.88% 88.44%, 67.90% 88.54%, 67.01% 88.74%, 66.01% 89.10%, 65.07% 89.59%, 64.37% 90.08%, 63.53% 90.79%, 62.59% 91.60%, 61.79% 92.30%, 60.99% 93.01%, 60.18% 93.71%, 59.38% 94.41%, 58.58% 95.11%, 57.78% 95.81%, 56.66% 96.78%, 55.68% 97.62%, 54.83% 98.30%, 54.08% 98.83%, 53.39% 99.23%, 52.64% 99.56%, 51.61% 99.85%, 50.56% 99.99%, 49.50% 100.00%, 48.45% 99.86%, 47.42% 99.58%, 46.65% 99.26%, 45.96% 98.86%, 45.22% 98.33%, 44.38% 97.66%, 43.40% 96.83%, 42.27% 95.85%, 41.47% 95.15%, 40.67% 94.45%, 39.87% 93.75%, 39.06% 93.05%, 38.26% 92.35%, 37.46% 91.65%, 36.53% 90.84%, 35.67% 90.12%, 34.99% 89.63%, 34.05% 89.13%, 33.05% 88.76%, 32.15% 88.55%, 31.19% 88.44%, 29.89% 88.35%, 28.83% 88.28%, 27.76% 88.21%, 26.70% 88.14%, 25.64% 88.06%, 24.57% 87.99%, 23.51% 87.92%, 22.19% 87.83%, 20.81% 87.73%, 19.65% 87.62%, 18.69% 87.48%, 17.87% 87.30%, 17.15% 87.06%, 16.24% 86.60%, 15.36% 86.00%, 14.57% 85.30%, 13.88% 84.49%, 13.31% 83.59%, 12.90% 82.73%, 12.67% 81.99%, 12.50% 81.15%, 12.37% 80.15%, 12.26% 78.96%, 12.16% 77.53%, 12.07% 76.30%, 12.00% 75.23%, 11.93% 74.17%, 11.86% 73.11%, 11.79% 72.05%, 11.71% 70.98%, 11.64% 69.92%, 11.54% 68.61%, 11.43% 67.71%, 11.19% 66.77%, 10.80% 65.78%, 10.30% 64.89%, 9.78% 64.19%, 8.99% 63.27%, 8.23% 62.40%, 7.53% 61.60%, 6.83% 60.79%, 6.13% 59.99%, 5.43% 59.19%, 4.72% 58.39%, 3.98% 57.53%, 3.00% 56.41%, 2.21% 55.46%, 1.56% 54.65%, 1.06% 53.92%, 0.69% 53.23%, 0.36% 52.40%, 0.11% 51.36%, 0.00% 50.31%, 0.03% 49.25%, 0.20% 48.20%, 0.52% 47.18%, 0.84% 46.49%, 1.27% 45.79%, 1.83% 45.03%, 2.53% 44.16%, 3.41% 43.14%, 4.33% 42.08%, 5.03% 41.28%, 5.73% 40.48%, 6.43% 39.67%, 7.13% 38.87%, 7.83% 38.07%, 8.53% 37.27%, 9.38% 36.30%, 10.03% 35.50%, 10.52% 34.77%, 10.99% 33.81%, 11.32% 32.80%, 11.49% 31.95%, 11.59% 30.90%, 11.67% 29.63%, 11.74% 28.57%, 11.82% 27.51%, 11.89% 26.44%, 11.96% 25.38%, 12.03% 24.32%, 12.11% 23.25%, 12.20% 21.83%, 12.31% 20.51%, 12.42% 19.40%, 12.57% 18.48%, 12.76% 17.69%, 13.04% 16.96%, 13.55% 16.02%, 14.17% 15.16%, 14.90% 14.40%, 15.73% 13.74%, 16.65% 13.19%, 17.46% 12.84%, 18.21% 12.63%, 19.09% 12.47%, 20.13% 12.35%, 21.38% 12.24%, 22.88% 12.14%, 23.97% 12.07%, 25.04% 11.99%, 26.10% 11.92%, 27.16% 11.85%, 28.23% 11.78%, 29.29% 11.70%, 30.47% 11.62%, 31.65% 11.53%, 32.49% 11.40%, 33.49% 11.11%, 34.47% 10.69%, 35.28% 10.19%, 36.01% 9.62%, 37.01% 8.76%, 37.81% 8.06%, 38.61% 7.36%, 39.41% 6.66%, 40.22% 5.96%, 41.02% 5.26%, 41.82% 4.56%, 42.78% 3.73%, 43.85% 2.80%, 44.76% 2.04%, 45.55% 1.44%, 46.26% 0.97%, 46.94% 0.62%, 47.87% 0.30%, 48.91% 0.08%, 49.97% 0.00%, 51.02% 0.07%, 52.07% 0.28%, 53.01% 0.60%, 53.69% 0.94%, 54.40% 1.40%, 55.19% 2.00%, 56.09% 2.74%, 57.15% 3.66%, 58.13% 4.51%, 58.93% 5.21%, 59.73% 5.91%, 60.53% 6.62%" };
 
-/* ---- 状态机 ---- */
-const isCircular = computed(() => props.mode === "circular"), isLoading = computed(() => props.mode === "loading");
-const variant = computed(() => isLoading.value ? (props.variant === "contained" || props.variant === "uncontained" ? props.variant : "uncontained") : props.variant === "wavy" ? "wavy" : "flat"), isWavy = computed(() => variant.value === "wavy");
-const linearMode = computed(() => ["determinate", "indeterminate", "buffer", "query"].includes(props.mode ?? "") ? props.mode : props.indeterminate ? "indeterminate" : "determinate");
-const indeterminate = computed(() => isLoading.value ? true : isCircular.value ? (props.indeterminate ?? false) : linearMode.value === "indeterminate" || linearMode.value === "query");
-const safeMax = computed(() => ((props.max ?? 100) > 0 && Number.isFinite(props.max ?? 100) ? (props.max ?? 100) : 100)), clamped = computed(() => Math.max(0, Math.min(props.value ?? 0, safeMax.value)));
-const safeBuffer = computed(() => Math.max(0, Math.min(props.bufferValue ?? 0, safeMax.value))), wavyProgress = computed(() => (safeMax.value > 0 ? Math.max(0, Math.min(clamped.value / safeMax.value, 1)) : 0));
-const isDetLike = computed(() => linearMode.value === "determinate" || linearMode.value === "buffer");
-const showPrimary = computed(() => !(isDetLike.value && clamped.value <= 0)), showSecondary = computed(() => linearMode.value !== "buffer" || safeBuffer.value > 0), showStop = computed(() => isDetLike.value && clamped.value > 0), showValue = computed(() => props.showValue ?? false);
+/* 七形 polygon（ShapePolygon.ts 离线预计算，与官网运行时 clip-path 逐字节一致）。 */
+const SHAPES: Record<string, string> = {
+  "4-sided-cookie":
+    "63.83% 2.22%, 65.10% 1.70%, 66.36% 1.26%, 67.62% 0.89%, 68.88% 0.58%, 70.14% 0.34%, 71.39% 0.16%, 72.63% 0.05%, 73.86% 0.00%, 75.08% 0.01%, 76.28% 0.08%, 77.48% 0.21%, 78.66% 0.40%, 79.82% 0.63%, 80.97% 0.93%, 82.09% 1.27%, 83.20% 1.67%, 84.28% 2.11%, 85.34% 2.60%, 86.37% 3.14%, 87.38% 3.72%, 88.36% 4.35%, 89.31% 5.02%, 90.23% 5.73%, 91.12% 6.48%, 91.98% 7.26%, 92.80% 8.09%, 93.58% 8.94%, 94.32% 9.83%, 95.03% 10.76%, 95.70% 11.71%, 96.32% 12.69%, 96.90% 13.70%, 97.43% 14.74%, 97.92% 15.80%, 98.36% 16.88%, 98.76% 17.99%, 99.10% 19.12%, 99.38% 20.26%, 99.62% 21.43%, 99.80% 22.61%, 99.92% 23.80%, 99.99% 25.01%, 100.00% 26.23%, 99.94% 27.47%, 99.83% 28.71%, 99.65% 29.95%, 99.40% 31.21%, 99.09% 32.47%, 98.71% 33.73%, 98.26% 35.00%, 97.75% 36.25%, 97.26% 37.36%, 96.78% 38.47%, 96.30% 39.59%, 95.83% 40.72%, 95.42% 41.87%, 95.06% 43.03%, 94.76% 44.21%, 94.52% 45.40%, 94.33% 46.59%, 94.20% 47.79%, 94.12% 48.99%, 94.11% 50.19%, 94.14% 51.40%, 94.24% 52.60%, 94.39% 53.80%, 94.59% 54.99%, 94.85% 56.17%, 95.17% 57.34%, 95.55% 58.50%, 95.98% 59.65%, 96.45% 60.77%, 96.94% 61.89%, 97.42% 63.00%, 97.92% 64.15%, 98.41% 65.41%, 98.84% 66.68%, 99.20% 67.94%, 99.49% 69.20%, 99.71% 70.45%, 99.87% 71.70%, 99.97% 72.93%, 100.00% 74.16%, 99.97% 75.38%, 99.89% 76.58%, 99.75% 77.78%, 99.55% 78.95%, 99.30% 80.11%, 98.99% 81.25%, 98.63% 82.37%, 98.23% 83.47%, 97.77% 84.55%, 97.27% 85.60%, 96.72% 86.63%, 96.12% 87.63%, 95.49% 88.60%, 94.81% 89.55%, 94.09% 90.46%, 93.33% 91.34%, 92.54% 92.19%, 91.70% 93.00%, 90.84% 93.77%, 89.94% 94.51%, 89.01% 95.20%, 88.05% 95.86%, 87.06% 96.47%, 86.04% 97.04%, 85.00% 97.56%, 83.93% 98.04%, 82.84% 98.47%, 81.73% 98.85%, 80.60% 99.17%, 79.45% 99.45%, 78.28% 99.67%, 77.09% 99.84%, 75.89% 99.95%, 74.68% 100.00%, 73.46% 99.99%, 72.23% 99.92%, 70.98% 99.79%, 69.73% 99.59%, 68.48% 99.33%, 67.22% 99.00%, 65.95% 98.60%, 64.69% 98.14%, 63.47% 97.63%, 62.36% 97.14%, 61.25% 96.66%, 60.13% 96.18%, 58.99% 95.72%, 57.84% 95.32%, 56.67% 94.98%, 55.49% 94.70%, 54.31% 94.47%, 53.11% 94.29%, 51.91% 94.18%, 50.71% 94.11%, 49.50% 94.11%, 48.30% 94.16%, 47.10% 94.27%, 45.90% 94.43%, 44.71% 94.65%, 43.53% 94.93%, 42.36% 95.26%, 41.21% 95.65%, 40.07% 96.09%, 38.95% 96.58%, 37.84% 97.06%, 36.72% 97.54%, 35.54% 98.05%, 34.27% 98.53%, 33.01% 98.94%, 31.74% 99.28%, 30.49% 99.55%, 29.24% 99.76%, 27.99% 99.90%, 26.76% 99.98%, 25.53% 100.00%, 24.32% 99.96%, 23.12% 99.86%, 21.93% 99.70%, 20.76% 99.49%, 19.60% 99.23%, 18.47% 98.91%, 17.35% 98.54%, 16.26% 98.12%, 15.19% 97.65%, 14.14% 97.13%, 13.12% 96.57%, 12.12% 95.97%, 11.16% 95.32%, 10.22% 94.63%, 9.32% 93.90%, 8.45% 93.14%, 7.61% 92.33%, 6.81% 91.49%, 6.04% 90.62%, 5.32% 89.71%, 4.63% 88.77%, 3.99% 87.80%, 3.38% 86.81%, 2.83% 85.78%, 2.31% 84.74%, 1.85% 83.66%, 1.43% 82.57%, 1.07% 81.45%, 0.75% 80.31%, 0.49% 79.16%, 0.28% 77.98%, 0.13% 76.80%, 0.04% 75.59%, 0.00% 74.38%, 0.02% 73.15%, 0.11% 71.92%, 0.26% 70.67%, 0.47% 69.42%, 0.75% 68.16%, 1.09% 66.90%, 1.51% 65.64%, 1.99% 64.37%, 2.49% 63.19%, 2.98% 62.08%, 3.46% 60.97%, 3.94% 59.85%, 4.38% 58.71%, 4.77% 57.55%, 5.09% 56.38%, 5.37% 55.20%, 5.58% 54.01%, 5.74% 52.81%, 5.84% 51.61%, 5.89% 50.41%, 5.88% 49.20%, 5.82% 48.00%, 5.70% 46.80%, 5.52% 45.61%, 5.28% 44.42%, 4.99% 43.24%, 4.65% 42.07%, 4.25% 40.92%, 3.79% 39.78%, 3.30% 38.67%, 2.82% 37.56%, 2.34% 36.45%, 1.82% 35.22%, 1.36% 33.95%, 0.97% 32.69%, 0.65% 31.43%, 0.39% 30.18%, 0.20% 28.93%, 0.07% 27.68%, 0.01% 26.45%, 0.01% 25.23%, 0.06% 24.02%, 0.17% 22.82%, 0.34% 21.64%, 0.57% 20.47%, 0.85% 19.32%, 1.18% 18.19%, 1.56% 17.08%, 2.00% 15.99%, 2.48% 14.92%, 3.00% 13.88%, 3.57% 12.87%, 4.19% 11.88%, 4.85% 10.92%, 5.55% 9.99%, 6.29% 9.10%, 7.06% 8.23%, 7.88% 7.41%, 8.72% 6.61%, 9.61% 5.86%, 10.52% 5.14%, 11.47% 4.47%, 12.44% 3.83%, 13.45% 3.24%, 14.48% 2.69%, 15.53% 2.19%, 16.61% 1.74%, 17.71% 1.34%, 18.83% 0.98%, 19.98% 0.68%, 21.14% 0.43%, 22.31% 0.24%, 23.50% 0.10%, 24.71% 0.02%, 25.93% 0.00%, 27.16% 0.04%, 28.39% 0.14%, 29.64% 0.30%, 30.89% 0.53%, 32.15% 0.83%, 33.41% 1.19%, 34.68% 1.62%, 35.94% 2.12%, 37.08% 2.61%, 38.20% 3.10%, 39.31% 3.58%, 40.43% 4.06%, 41.58% 4.48%, 42.74% 4.85%, 43.91% 5.17%, 45.10% 5.43%, 46.29% 5.63%, 47.49% 5.77%, 48.69% 5.86%, 49.89% 5.90%, 51.10% 5.87%, 52.30% 5.79%, 53.50% 5.66%, 54.69% 5.47%, 55.88% 5.22%, 57.05% 4.91%, 58.21% 4.55%, 59.36% 4.14%, 60.49% 3.67%, 61.61% 3.18%, 62.72% 2.70%, 63.83% 2.22%",
+  "9-sided-cookie":
+    "61.39% 5.18%, 62.25% 5.81%, 63.15% 6.37%, 64.08% 6.88%, 65.04% 7.33%, 66.03% 7.71%, 67.04% 8.02%, 68.07% 8.27%, 69.11% 8.45%, 70.17% 8.57%, 71.18% 8.61%, 72.43% 8.63%, 73.38% 8.68%, 74.46% 8.80%, 75.52% 9.00%, 76.56% 9.26%, 77.57% 9.59%, 78.55% 9.98%, 79.50% 10.44%, 80.42% 10.95%, 81.30% 11.52%, 82.14% 12.14%, 82.93% 12.81%, 83.69% 13.54%, 84.39% 14.31%, 85.05% 15.13%, 85.65% 15.99%, 86.20% 16.89%, 86.69% 17.84%, 87.12% 18.81%, 87.49% 19.83%, 87.79% 20.87%, 87.99% 21.78%, 88.22% 23.01%, 88.46% 24.01%, 88.76% 25.02%, 89.14% 26.02%, 89.57% 26.98%, 90.07% 27.91%, 90.63% 28.81%, 91.24% 29.67%, 91.91% 30.49%, 92.64% 31.27%, 93.40% 31.98%, 94.34% 32.79%, 95.02% 33.41%, 95.78% 34.19%, 96.48% 35.02%, 97.12% 35.88%, 97.70% 36.77%, 98.21% 37.69%, 98.66% 38.65%, 99.05% 39.62%, 99.37% 40.62%, 99.63% 41.63%, 99.82% 42.66%, 99.94% 43.70%, 100.00% 44.74%, 99.99% 45.79%, 99.91% 46.84%, 99.76% 47.88%, 99.54% 48.92%, 99.26% 49.95%, 98.90% 50.97%, 98.47% 51.97%, 98.04% 52.81%, 97.43% 53.91%, 96.96% 54.80%, 96.53% 55.77%, 96.16% 56.77%, 95.86% 57.78%, 95.63% 58.81%, 95.46% 59.86%, 95.36% 60.91%, 95.34% 61.97%, 95.38% 63.03%, 95.49% 64.09%, 95.68% 65.27%, 95.82% 66.19%, 95.91% 67.28%, 95.93% 68.36%, 95.88% 69.43%, 95.76% 70.49%, 95.57% 71.53%, 95.32% 72.55%, 95.00% 73.55%, 94.61% 74.53%, 94.17% 75.47%, 93.66% 76.39%, 93.10% 77.27%, 92.48% 78.11%, 91.81% 78.92%, 91.09% 79.68%, 90.31% 80.39%, 89.48% 81.06%, 88.61% 81.68%, 87.69% 82.23%, 86.73% 82.74%, 85.81% 83.14%, 84.74% 83.55%, 83.75% 83.94%, 82.78% 84.40%, 81.85% 84.91%, 80.96% 85.49%, 80.11% 86.11%, 79.30% 86.80%, 78.54% 87.53%, 77.83% 88.31%, 77.17% 89.14%, 76.56% 90.02%, 75.97% 90.98%, 75.43% 91.87%, 74.84% 92.73%, 74.17% 93.59%, 73.45% 94.38%, 72.69% 95.13%, 71.89% 95.82%, 71.04% 96.45%, 70.16% 97.02%, 69.25% 97.53%, 68.30% 97.99%, 67.34% 98.38%, 66.34% 98.71%, 65.33% 98.97%, 64.30% 99.17%, 63.26% 99.30%, 62.21% 99.37%, 61.15% 99.37%, 60.08% 99.29%, 59.02% 99.15%, 57.96% 98.93%, 56.92% 98.65%, 55.99% 98.34%, 54.89% 97.96%, 53.86% 97.67%, 52.82% 97.46%, 51.77% 97.31%, 50.72% 97.23%, 49.66% 97.21%, 48.61% 97.27%, 47.55% 97.39%, 46.51% 97.59%, 45.48% 97.85%, 44.51% 98.16%, 43.35% 98.56%, 42.42% 98.84%, 41.36% 99.08%, 40.30% 99.25%, 39.24% 99.35%, 38.18% 99.38%, 37.12% 99.34%, 36.07% 99.23%, 35.04% 99.05%, 34.02% 98.81%, 33.02% 98.50%, 32.04% 98.13%, 31.09% 97.70%, 30.17% 97.21%, 29.27% 96.66%, 28.42% 96.05%, 27.60% 95.38%, 26.82% 94.66%, 26.08% 93.88%, 25.40% 93.04%, 24.76% 92.16%, 24.27% 91.38%, 23.64% 90.33%, 23.06% 89.45%, 22.42% 88.60%, 21.72% 87.80%, 20.98% 87.05%, 20.19% 86.35%, 19.35% 85.70%, 18.47% 85.11%, 17.56% 84.58%, 16.60% 84.10%, 15.67% 83.70%, 14.49% 83.26%, 13.63% 82.90%, 12.65% 82.42%, 11.72% 81.88%, 10.83% 81.29%, 9.98% 80.64%, 9.19% 79.94%, 8.45% 79.20%, 7.75% 78.41%, 7.12% 77.58%, 6.53% 76.71%, 6.01% 75.81%, 5.54% 74.87%, 5.14% 73.91%, 4.80% 72.92%, 4.52% 71.90%, 4.30% 70.87%, 4.16% 69.82%, 4.08% 68.75%, 4.08% 67.67%, 4.15% 66.59%, 4.26% 65.66%, 4.47% 64.41%, 4.59% 63.41%, 4.66% 62.35%, 4.66% 61.29%, 4.59% 60.23%, 4.44% 59.18%, 4.24% 58.15%, 3.96% 57.13%, 3.62% 56.12%, 3.21% 55.14%, 2.73% 54.19%, 2.14% 53.14%, 1.71% 52.32%, 1.25% 51.33%, 0.87% 50.32%, 0.55% 49.29%, 0.31% 48.25%, 0.14% 47.21%, 0.04% 46.16%, 0.00% 45.11%, 0.03% 44.07%, 0.13% 43.03%, 0.30% 42.00%, 0.53% 40.98%, 0.83% 39.98%, 1.19% 38.99%, 1.62% 38.03%, 2.11% 37.10%, 2.67% 36.19%, 3.28% 35.32%, 3.96% 34.48%, 4.70% 33.69%, 5.41% 33.02%, 6.33% 32.22%, 7.09% 31.54%, 7.84% 30.78%, 8.53% 29.97%, 9.16% 29.12%, 9.74% 28.24%, 10.26% 27.32%, 10.72% 26.37%, 11.11% 25.38%, 11.45% 24.37%, 11.71% 23.34%, 11.94% 22.20%, 12.13% 21.24%, 12.40% 20.20%, 12.75% 19.17%, 13.15% 18.18%, 13.62% 17.23%, 14.15% 16.31%, 14.73% 15.43%, 15.37% 14.60%, 16.06% 13.81%, 16.80% 13.07%, 17.58% 12.37%, 18.40% 11.73%, 19.27% 11.14%, 20.17% 10.61%, 21.11% 10.14%, 22.08% 9.72%, 23.08% 9.37%, 24.11% 9.09%, 25.16% 8.87%, 26.24% 8.72%, 27.27% 8.64%, 28.33% 8.62%, 29.45% 8.59%, 30.51% 8.50%, 31.56% 8.34%, 32.60% 8.12%, 33.62% 7.83%, 34.61% 7.47%, 35.58% 7.05%, 36.52% 6.56%, 37.43% 6.02%, 38.31% 5.41%, 39.15% 4.75%, 39.15% 4.75%, 40.04% 4.03%, 40.85% 3.44%, 41.76% 2.86%, 42.71% 2.35%, 43.68% 1.90%, 44.67% 1.52%, 45.68% 1.21%, 46.70% 0.96%, 47.73% 0.78%, 48.77% 0.67%, 49.81% 0.62%, 50.86% 0.65%, 51.90% 0.73%, 52.94% 0.89%, 53.96% 1.11%, 54.98% 1.40%, 55.97% 1.76%, 56.95% 2.18%, 57.90% 2.67%, 58.83% 3.23%, 59.73% 3.85%, 60.46% 4.43%",
+  oval: "72.29% 0.03%, 73.21% 0.08%, 74.12% 0.15%, 75.02% 0.24%, 75.92% 0.35%, 76.80% 0.49%, 77.67% 0.64%, 78.54% 0.82%, 79.39% 1.02%, 80.23% 1.24%, 81.06% 1.49%, 81.87% 1.75%, 82.68% 2.04%, 83.47% 2.35%, 84.25% 2.68%, 85.01% 3.04%, 85.76% 3.42%, 86.50% 3.82%, 87.23% 4.24%, 87.93% 4.69%, 88.63% 5.15%, 89.31% 5.65%, 89.97% 6.16%, 90.62% 6.70%, 91.25% 7.26%, 91.86% 7.84%, 92.45% 8.45%, 93.03% 9.07%, 93.57% 9.71%, 94.10% 10.36%, 94.60% 11.03%, 95.08% 11.72%, 95.54% 12.42%, 95.97% 13.13%, 96.39% 13.86%, 96.77% 14.61%, 97.14% 15.37%, 97.48% 16.14%, 97.81% 16.93%, 98.11% 17.72%, 98.38% 18.53%, 98.64% 19.36%, 98.87% 20.19%, 99.08% 21.04%, 99.27% 21.89%, 99.44% 22.76%, 99.58% 23.64%, 99.71% 24.53%, 99.81% 25.43%, 99.89% 26.33%, 99.95% 27.25%, 99.98% 28.18%, 100.00% 29.11%, 99.99% 30.05%, 99.97% 31.00%, 99.92% 31.96%, 99.85% 32.92%, 99.76% 33.89%, 99.65% 34.87%, 99.52% 35.85%, 99.37% 36.84%, 99.20% 37.83%, 99.00% 38.83%, 98.79% 39.84%, 98.55% 40.84%, 98.30% 41.86%, 98.02% 42.87%, 97.73% 43.89%, 97.41% 44.91%, 97.08% 45.93%, 96.72% 46.96%, 96.35% 47.99%, 95.95% 49.02%, 95.53% 50.05%, 95.10% 51.08%, 94.65% 52.11%, 94.17% 53.15%, 93.68% 54.18%, 93.16% 55.21%, 92.63% 56.24%, 92.08% 57.27%, 91.51% 58.30%, 90.92% 59.33%, 90.31% 60.35%, 89.68% 61.37%, 89.03% 62.39%, 88.37% 63.41%, 87.68% 64.42%, 86.98% 65.43%, 86.26% 66.43%, 85.52% 67.43%, 84.76% 68.43%, 83.98% 69.42%, 83.18% 70.40%, 82.37% 71.38%, 81.54% 72.35%, 80.69% 73.32%, 79.82% 74.27%, 78.93% 75.22%, 78.03% 76.17%, 77.10% 77.10%, 77.10% 77.10%, 76.17% 78.03%, 75.22% 78.93%, 74.27% 79.82%, 73.32% 80.69%, 72.35% 81.54%, 71.38% 82.37%, 70.40% 83.18%, 69.42% 83.98%, 68.43% 84.76%, 67.43% 85.52%, 66.43% 86.26%, 65.43% 86.98%, 64.42% 87.68%, 63.41% 88.37%, 62.39% 89.03%, 61.37% 89.68%, 60.35% 90.31%, 59.33% 90.92%, 58.30% 91.51%, 57.27% 92.08%, 56.24% 92.63%, 55.21% 93.16%, 54.18% 93.68%, 53.15% 94.17%, 52.11% 94.65%, 51.08% 95.10%, 50.05% 95.53%, 49.02% 95.95%, 47.99% 96.35%, 46.96% 96.72%, 45.93% 97.08%, 44.91% 97.41%, 43.89% 97.73%, 42.87% 98.02%, 41.86% 98.30%, 40.84% 98.55%, 39.84% 98.79%, 38.83% 99.00%, 37.83% 99.20%, 36.84% 99.37%, 35.85% 99.52%, 34.87% 99.65%, 33.89% 99.76%, 32.92% 99.85%, 31.96% 99.92%, 31.00% 99.97%, 30.05% 99.99%, 29.11% 100.00%, 28.18% 99.98%, 27.25% 99.95%, 26.33% 99.89%, 25.43% 99.81%, 24.53% 99.71%, 23.64% 99.58%, 22.76% 99.44%, 21.89% 99.27%, 21.04% 99.08%, 20.19% 98.87%, 19.36% 98.64%, 18.53% 98.38%, 17.72% 98.11%, 16.93% 97.81%, 16.14% 97.48%, 15.37% 97.14%, 14.61% 96.77%, 13.86% 96.39%, 13.13% 95.97%, 12.42% 95.54%, 11.72% 95.08%, 11.03% 94.60%, 10.36% 94.10%, 9.71% 93.57%, 9.07% 93.03%, 8.45% 92.45%, 7.84% 91.86%, 7.26% 91.25%, 6.70% 90.62%, 6.16% 89.97%, 5.65% 89.31%, 5.15% 88.63%, 4.69% 87.93%, 4.24% 87.23%, 3.82% 86.50%, 3.42% 85.76%, 3.04% 85.01%, 2.68% 84.25%, 2.35% 83.47%, 2.04% 82.68%, 1.75% 81.87%, 1.49% 81.06%, 1.24% 80.23%, 1.02% 79.39%, 0.82% 78.54%, 0.64% 77.67%, 0.49% 76.80%, 0.35% 75.92%, 0.24% 75.02%, 0.15% 74.12%, 0.08% 73.21%, 0.03% 72.29%, 0.01% 71.36%, 0.00% 70.42%, 0.02% 69.47%, 0.05% 68.52%, 0.11% 67.56%, 0.19% 66.59%, 0.29% 65.62%, 0.41% 64.64%, 0.55% 63.65%, 0.72% 62.66%, 0.90% 61.67%, 1.10% 60.67%, 1.33% 59.66%, 1.57% 58.65%, 1.84% 57.64%, 2.12% 56.62%, 2.43% 55.60%, 2.75% 54.58%, 3.10% 53.55%, 3.46% 52.53%, 3.85% 51.50%, 4.25% 50.47%, 4.68% 49.43%, 5.12% 48.40%, 5.59% 47.37%, 6.07% 46.34%, 6.58% 45.31%, 7.10% 44.27%, 7.64% 43.24%, 8.20% 42.21%, 8.78% 41.19%, 9.38% 40.16%, 10.00% 39.14%, 10.64% 38.12%, 11.30% 37.10%, 11.97% 36.09%, 12.67% 35.07%, 13.38% 34.07%, 14.11% 33.07%, 14.86% 32.07%, 15.63% 31.08%, 16.42% 30.09%, 17.22% 29.11%, 18.05% 28.13%, 18.89% 27.17%, 19.75% 26.20%, 20.62% 25.25%, 21.52% 24.30%, 22.43% 23.36%, 23.36% 22.43%, 24.30% 21.52%, 25.25% 20.62%, 26.20% 19.75%, 27.17% 18.89%, 28.13% 18.05%, 29.11% 17.22%, 30.09% 16.42%, 31.08% 15.63%, 32.07% 14.86%, 33.07% 14.11%, 34.07% 13.38%, 35.07% 12.67%, 36.09% 11.97%, 37.10% 11.30%, 38.12% 10.64%, 39.14% 10.00%, 40.16% 9.38%, 41.19% 8.78%, 42.21% 8.20%, 43.24% 7.64%, 44.27% 7.10%, 45.31% 6.58%, 46.34% 6.07%, 47.37% 5.59%, 48.40% 5.12%, 49.43% 4.68%, 50.47% 4.25%, 51.50% 3.85%, 52.53% 3.46%, 53.55% 3.10%, 54.58% 2.75%, 55.60% 2.43%, 56.62% 2.12%, 57.64% 1.84%, 58.65% 1.57%, 59.66% 1.33%, 60.67% 1.10%, 61.67% 0.90%, 62.66% 0.72%, 63.65% 0.55%, 64.64% 0.41%, 65.62% 0.29%, 66.59% 0.19%, 67.56% 0.11%, 68.52% 0.05%, 69.47% 0.02%, 70.42% 0.00%, 71.36% 0.01%",
+  pentagon:
+    "61.18% 5.13%, 62.02% 5.74%, 62.86% 6.35%, 63.70% 6.96%, 64.54% 7.58%, 65.38% 8.19%, 66.22% 8.80%, 67.07% 9.41%, 67.91% 10.02%, 68.75% 10.63%, 69.59% 11.24%, 70.43% 11.85%, 71.27% 12.47%, 72.11% 13.08%, 72.96% 13.69%, 73.80% 14.30%, 74.64% 14.91%, 75.48% 15.52%, 76.32% 16.13%, 77.16% 16.74%, 78.00% 17.36%, 78.85% 17.97%, 79.69% 18.58%, 80.53% 19.19%, 81.37% 19.80%, 82.21% 20.41%, 83.05% 21.02%, 83.89% 21.64%, 84.74% 22.25%, 85.58% 22.86%, 86.42% 23.47%, 87.26% 24.08%, 88.10% 24.69%, 88.94% 25.30%, 89.78% 25.91%, 90.62% 26.53%, 91.47% 27.14%, 92.31% 27.75%, 93.15% 28.41%, 93.95% 29.12%, 94.70% 29.85%, 95.40% 30.63%, 96.05% 31.44%, 96.66% 32.27%, 97.22% 33.14%, 97.73% 34.03%, 98.19% 34.95%, 98.60% 35.89%, 98.96% 36.85%, 99.27% 37.83%, 99.52% 38.82%, 99.72% 39.83%, 99.87% 40.84%, 99.96% 41.87%, 100.00% 42.90%, 99.98% 43.94%, 99.90% 44.98%, 99.77% 46.02%, 99.58% 47.05%, 99.32% 48.09%, 99.01% 49.11%, 98.69% 50.09%, 98.37% 51.08%, 98.05% 52.07%, 97.73% 53.06%, 97.41% 54.05%, 97.09% 55.04%, 96.76% 56.03%, 96.44% 57.02%, 96.12% 58.01%, 95.80% 59.00%, 95.48% 59.99%, 95.16% 60.97%, 94.84% 61.96%, 94.51% 62.95%, 94.19% 63.94%, 93.87% 64.93%, 93.55% 65.92%, 93.23% 66.91%, 92.91% 67.90%, 92.59% 68.89%, 92.26% 69.88%, 91.94% 70.87%, 91.62% 71.85%, 91.30% 72.84%, 90.98% 73.83%, 90.66% 74.82%, 90.34% 75.81%, 90.02% 76.80%, 89.69% 77.79%, 89.37% 78.78%, 89.05% 79.77%, 88.73% 80.76%, 88.41% 81.75%, 88.09% 82.73%, 87.77% 83.72%, 87.44% 84.71%, 87.11% 85.71%, 86.73% 86.71%, 86.30% 87.68%, 85.82% 88.61%, 85.29% 89.51%, 84.72% 90.38%, 84.10% 91.21%, 83.44% 92.00%, 82.74% 92.75%, 82.01% 93.47%, 81.23% 94.14%, 80.42% 94.77%, 79.58% 95.35%, 78.71% 95.89%, 77.81% 96.39%, 76.88% 96.83%, 75.93% 97.22%, 74.96% 97.57%, 73.96% 97.86%, 72.94% 98.10%, 71.91% 98.28%, 70.86% 98.40%, 69.80% 98.47%, 68.74% 98.48%, 67.70% 98.48%, 66.66% 98.48%, 65.62% 98.48%, 64.58% 98.48%, 63.54% 98.48%, 62.50% 98.48%, 61.46% 98.48%, 60.42% 98.48%, 59.38% 98.48%, 58.34% 98.48%, 57.30% 98.48%, 56.26% 98.48%, 55.22% 98.48%, 54.18% 98.48%, 53.14% 98.48%, 52.10% 98.48%, 51.06% 98.48%, 50.02% 98.48%, 48.98% 98.48%, 47.94% 98.48%, 46.90% 98.48%, 45.86% 98.48%, 44.82% 98.48%, 43.78% 98.48%, 42.74% 98.48%, 41.70% 98.48%, 40.66% 98.48%, 39.62% 98.48%, 38.58% 98.48%, 37.54% 98.48%, 36.50% 98.48%, 35.46% 98.48%, 34.42% 98.48%, 33.38% 98.48%, 32.34% 98.48%, 31.30% 98.48%, 30.24% 98.47%, 29.18% 98.41%, 28.13% 98.28%, 27.09% 98.10%, 26.08% 97.87%, 25.08% 97.58%, 24.11% 97.24%, 23.15% 96.85%, 22.22% 96.40%, 21.32% 95.91%, 20.45% 95.37%, 19.61% 94.79%, 18.80% 94.16%, 18.02% 93.49%, 17.28% 92.78%, 16.58% 92.03%, 15.92% 91.24%, 15.30% 90.41%, 14.73% 89.54%, 14.20% 88.64%, 13.71% 87.71%, 13.28% 86.75%, 12.90% 85.75%, 12.57% 84.75%, 12.25% 83.76%, 11.93% 82.77%, 11.60% 81.78%, 11.28% 80.79%, 10.96% 79.80%, 10.64% 78.82%, 10.32% 77.83%, 10.00% 76.84%, 9.68% 75.85%, 9.35% 74.86%, 9.03% 73.87%, 8.71% 72.88%, 8.39% 71.89%, 8.07% 70.90%, 7.75% 69.91%, 7.43% 68.92%, 7.10% 67.94%, 6.78% 66.95%, 6.46% 65.96%, 6.14% 64.97%, 5.82% 63.98%, 5.50% 62.99%, 5.18% 62.00%, 4.86% 61.01%, 4.53% 60.02%, 4.21% 59.03%, 3.89% 58.04%, 3.57% 57.06%, 3.25% 56.07%, 2.93% 55.08%, 2.61% 54.09%, 2.28% 53.10%, 1.96% 52.11%, 1.64% 51.12%, 1.32% 50.13%, 1.00% 49.14%, 0.69% 48.12%, 0.43% 47.09%, 0.24% 46.06%, 0.10% 45.02%, 0.02% 43.98%, 0.00% 42.94%, 0.03% 41.91%, 0.12% 40.88%, 0.27% 39.86%, 0.47% 38.86%, 0.72% 37.86%, 1.03% 36.89%, 1.38% 35.93%, 1.79% 34.99%, 2.25% 34.07%, 2.76% 33.17%, 3.32% 32.31%, 3.92% 31.47%, 4.58% 30.66%, 5.28% 29.88%, 6.03% 29.14%, 6.82% 28.44%, 7.66% 27.78%, 8.50% 27.16%, 9.34% 26.55%, 10.19% 25.94%, 11.03% 25.33%, 11.87% 24.71%, 12.71% 24.10%, 13.55% 23.49%, 14.39% 22.88%, 15.23% 22.27%, 16.08% 21.66%, 16.92% 21.05%, 17.76% 20.44%, 18.60% 19.82%, 19.44% 19.21%, 20.28% 18.60%, 21.12% 17.99%, 21.96% 17.38%, 22.81% 16.77%, 23.65% 16.16%, 24.49% 15.55%, 25.33% 14.93%, 26.17% 14.32%, 27.01% 13.71%, 27.85% 13.10%, 28.70% 12.49%, 29.54% 11.88%, 30.38% 11.27%, 31.22% 10.65%, 32.06% 10.04%, 32.90% 9.43%, 33.74% 8.82%, 34.59% 8.21%, 35.43% 7.60%, 36.27% 6.99%, 37.11% 6.38%, 37.95% 5.76%, 38.79% 5.15%, 38.79% 5.15%, 39.68% 4.55%, 40.58% 4.00%, 41.51% 3.50%, 42.46% 3.06%, 43.43% 2.68%, 44.41% 2.35%, 45.41% 2.07%, 46.41% 1.85%, 47.43% 1.69%, 48.45% 1.57%, 49.47% 1.52%, 50.49% 1.52%, 51.52% 1.57%, 52.54% 1.68%, 53.55% 1.84%, 54.56% 2.06%, 55.55% 2.34%, 56.53% 2.66%, 57.50% 3.05%, 58.45% 3.49%, 59.38% 3.98%, 60.29% 4.53%",
+  pill: "64.49% 0.65%, 65.49% 0.84%, 66.48% 1.05%, 67.48% 1.28%, 68.46% 1.54%, 69.44% 1.83%, 70.42% 2.13%, 71.39% 2.46%, 72.35% 2.81%, 73.30% 3.19%, 74.25% 3.59%, 75.19% 4.02%, 76.12% 4.47%, 77.05% 4.94%, 77.96% 5.43%, 78.87% 5.95%, 79.76% 6.50%, 80.64% 7.06%, 81.52% 7.66%, 82.38% 8.27%, 83.23% 8.91%, 84.06% 9.57%, 84.89% 10.26%, 85.70% 10.96%, 86.49% 11.70%, 87.28% 12.45%, 88.04% 13.23%, 88.78% 14.02%, 89.50% 14.83%, 90.19% 15.65%, 90.86% 16.48%, 91.51% 17.33%, 92.13% 18.18%, 92.73% 19.05%, 93.31% 19.93%, 93.86% 20.82%, 94.39% 21.72%, 94.89% 22.63%, 95.37% 23.55%, 95.83% 24.48%, 96.26% 25.42%, 96.67% 26.36%, 97.06% 27.32%, 97.42% 28.28%, 97.76% 29.24%, 98.07% 30.22%, 98.36% 31.20%, 98.63% 32.18%, 98.87% 33.17%, 99.09% 34.16%, 99.29% 35.16%, 99.46% 36.16%, 99.61% 37.16%, 99.73% 38.17%, 99.83% 39.18%, 99.91% 40.19%, 99.96% 41.20%, 99.99% 42.21%, 100.00% 43.23%, 99.98% 44.24%, 99.94% 45.25%, 99.88% 46.26%, 99.79% 47.27%, 99.68% 48.28%, 99.54% 49.29%, 99.38% 50.29%, 99.20% 51.29%, 98.99% 52.28%, 98.76% 53.27%, 98.50% 54.26%, 98.22% 55.24%, 97.92% 56.22%, 97.60% 57.19%, 97.25% 58.15%, 96.87% 59.11%, 96.48% 60.06%, 96.06% 61.00%, 95.61% 61.93%, 95.14% 62.86%, 94.65% 63.77%, 94.14% 64.68%, 93.60% 65.57%, 93.03% 66.46%, 92.45% 67.33%, 91.84% 68.20%, 91.20% 69.05%, 90.55% 69.89%, 89.86% 70.71%, 89.16% 71.53%, 88.43% 72.33%, 87.68% 73.11%, 86.93% 73.86%, 86.20% 74.59%, 85.47% 75.32%, 84.74% 76.06%, 84.00% 76.79%, 83.27% 77.52%, 82.54% 78.25%, 81.81% 78.99%, 81.07% 79.72%, 80.34% 80.45%, 79.61% 81.18%, 78.88% 81.92%, 78.14% 82.65%, 77.41% 83.38%, 76.68% 84.11%, 75.95% 84.85%, 75.21% 85.58%, 74.48% 86.31%, 73.75% 87.04%, 72.99% 87.79%, 72.21% 88.54%, 71.40% 89.27%, 70.59% 89.97%, 69.76% 90.65%, 68.92% 91.30%, 68.07% 91.93%, 67.20% 92.54%, 66.33% 93.12%, 65.44% 93.68%, 64.54% 94.22%, 63.64% 94.73%, 62.72% 95.22%, 61.79% 95.68%, 60.86% 96.12%, 59.91% 96.54%, 58.96% 96.93%, 58.01% 97.30%, 57.04% 97.65%, 56.07% 97.97%, 55.09% 98.27%, 54.11% 98.54%, 53.12% 98.79%, 52.13% 99.02%, 51.14% 99.22%, 50.14% 99.40%, 49.13% 99.56%, 48.13% 99.69%, 47.12% 99.80%, 46.11% 99.89%, 45.10% 99.95%, 44.09% 99.99%, 43.07% 100.00%, 42.06% 99.99%, 41.05% 99.96%, 40.04% 99.90%, 39.03% 99.82%, 38.02% 99.71%, 37.01% 99.59%, 36.01% 99.43%, 35.01% 99.26%, 34.01% 99.06%, 33.02% 98.83%, 32.03% 98.59%, 31.05% 98.32%, 30.07% 98.02%, 29.10% 97.70%, 28.13% 97.36%, 27.17% 97.00%, 26.22% 96.61%, 25.28% 96.20%, 24.34% 95.76%, 23.41% 95.30%, 22.49% 94.81%, 21.59% 94.31%, 20.69% 93.78%, 19.80% 93.22%, 18.92% 92.64%, 18.05% 92.04%, 17.20% 91.41%, 16.35% 90.76%, 15.52% 90.09%, 14.71% 89.39%, 13.90% 88.67%, 13.11% 87.92%, 12.34% 87.16%, 11.59% 86.37%, 10.86% 85.57%, 10.15% 84.76%, 9.47% 83.93%, 8.81% 83.10%, 8.18% 82.25%, 7.56% 81.38%, 6.98% 80.51%, 6.41% 79.62%, 5.87% 78.73%, 5.36% 77.82%, 4.87% 76.91%, 4.40% 75.98%, 3.95% 75.05%, 3.53% 74.11%, 3.13% 73.16%, 2.76% 72.20%, 2.41% 71.24%, 2.08% 70.27%, 1.78% 69.29%, 1.50% 68.31%, 1.25% 67.32%, 1.02% 66.33%, 0.81% 65.34%, 0.62% 64.34%, 0.46% 63.34%, 0.33% 62.33%, 0.21% 61.32%, 0.13% 60.31%, 0.06% 59.30%, 0.02% 58.29%, 0.00% 57.28%, 0.01% 56.26%, 0.04% 55.25%, 0.09% 54.24%, 0.16% 53.23%, 0.27% 52.22%, 0.39% 51.22%, 0.54% 50.21%, 0.71% 49.21%, 0.90% 48.21%, 1.12% 47.22%, 1.37% 46.23%, 1.63% 45.25%, 1.92% 44.27%, 2.24% 43.29%, 2.57% 42.33%, 2.94% 41.37%, 3.32% 40.41%, 3.73% 39.47%, 4.16% 38.53%, 4.62% 37.60%, 5.10% 36.68%, 5.60% 35.77%, 6.13% 34.87%, 6.68% 33.98%, 7.26% 33.10%, 7.85% 32.23%, 8.48% 31.37%, 9.12% 30.53%, 9.79% 29.70%, 10.49% 28.88%, 11.20% 28.07%, 11.94% 27.28%, 12.70% 26.51%, 13.43% 25.77%, 14.17% 25.04%, 14.90% 24.31%, 15.63% 23.58%, 16.36% 22.84%, 17.10% 22.11%, 17.83% 21.38%, 18.56% 20.65%, 19.29% 19.91%, 20.03% 19.18%, 20.76% 18.45%, 21.49% 17.72%, 22.22% 16.98%, 22.96% 16.25%, 23.69% 15.52%, 24.42% 14.79%, 25.15% 14.05%, 25.89% 13.32%, 26.62% 12.59%, 26.62% 12.59%, 27.40% 11.83%, 28.19% 11.09%, 29.00% 10.38%, 29.82% 9.69%, 30.66% 9.02%, 31.50% 8.38%, 32.36% 7.76%, 33.23% 7.17%, 34.11% 6.59%, 35.01% 6.05%, 35.91% 5.52%, 36.82% 5.02%, 37.74% 4.55%, 38.67% 4.09%, 39.61% 3.67%, 40.56% 3.26%, 41.51% 2.88%, 42.47% 2.52%, 43.44% 2.19%, 44.42% 1.88%, 45.40% 1.59%, 46.38% 1.33%, 47.37% 1.09%, 48.37% 0.87%, 49.36% 0.68%, 50.36% 0.51%, 51.37% 0.37%, 52.38% 0.25%, 53.38% 0.15%, 54.40% 0.08%, 55.41% 0.03%, 56.42% 0.00%, 57.43% 0.00%, 58.45% 0.02%, 59.46% 0.07%, 60.47% 0.14%, 61.48% 0.23%, 62.48% 0.35%, 63.49% 0.49%",
+  "soft-burst":
+    "59.28% 10.04%, 60.01% 11.05%, 60.92% 11.86%, 61.99% 12.44%, 63.15% 12.76%, 64.37% 12.81%, 65.59% 12.57%, 66.75% 12.12%, 67.90% 11.66%, 69.04% 11.20%, 70.18% 10.74%, 71.32% 10.28%, 72.46% 9.83%, 73.60% 9.37%, 74.75% 8.91%, 76.01% 8.58%, 77.25% 8.56%, 78.43% 8.82%, 79.51% 9.33%, 80.44% 10.06%, 81.19% 10.98%, 81.72% 12.06%, 81.98% 13.28%, 81.96% 14.56%, 81.87% 15.78%, 81.77% 17.01%, 81.68% 18.24%, 81.59% 19.46%, 81.50% 20.69%, 81.41% 21.92%, 81.32% 23.14%, 81.32% 24.39%, 81.60% 25.58%, 82.15% 26.65%, 82.93% 27.57%, 83.91% 28.30%, 85.06% 28.79%, 86.27% 29.09%, 87.46% 29.38%, 88.66% 29.67%, 89.85% 29.96%, 91.05% 30.25%, 92.24% 30.54%, 93.44% 30.83%, 94.65% 31.13%, 95.85% 31.62%, 96.85% 32.35%, 97.62% 33.27%, 98.16% 34.32%, 98.46% 35.47%, 98.48% 36.66%, 98.22% 37.84%, 97.67% 38.97%, 96.87% 39.97%, 96.07% 40.90%, 95.27% 41.84%, 94.47% 42.77%, 93.67% 43.70%, 92.87% 44.64%, 92.07% 45.57%, 91.27% 46.51%, 90.54% 47.53%, 90.09% 48.67%, 89.92% 49.86%, 90.03% 51.06%, 90.42% 52.22%, 91.09% 53.27%, 91.89% 54.21%, 92.70% 55.15%, 93.50% 56.08%, 94.30% 57.01%, 95.10% 57.95%, 95.90% 58.88%, 96.70% 59.82%, 97.51% 60.79%, 98.13% 61.90%, 98.45% 63.07%, 98.48% 64.26%, 98.25% 65.42%, 97.76% 66.50%, 97.03% 67.45%, 96.08% 68.22%, 94.93% 68.77%, 93.70% 69.09%, 92.50% 69.38%, 91.31% 69.67%, 90.11% 69.96%, 88.92% 70.25%, 87.72% 70.54%, 86.53% 70.83%, 85.33% 71.12%, 84.14% 71.56%, 83.12% 72.24%, 82.30% 73.12%, 81.70% 74.17%, 81.36% 75.33%, 81.30% 76.58%, 81.39% 77.80%, 81.48% 79.03%, 81.57% 80.26%, 81.66% 81.48%, 81.75% 82.71%, 81.85% 83.94%, 81.94% 85.16%, 82.00% 86.43%, 81.80% 87.67%, 81.33% 88.78%, 80.62% 89.74%, 79.72% 90.52%, 78.67% 91.08%, 77.51% 91.39%, 76.28% 91.44%, 75.02% 91.18%, 73.85% 90.72%, 72.71% 90.26%, 71.57% 89.80%, 70.42% 89.34%, 69.28% 88.88%, 68.14% 88.42%, 67.00% 87.96%, 65.85% 87.50%, 64.64% 87.21%, 63.41% 87.20%, 62.23% 87.46%, 61.14% 87.98%, 60.19% 88.74%, 59.42% 89.72%, 58.77% 90.76%, 58.11% 91.81%, 57.46% 92.85%, 56.80% 93.89%, 56.15% 94.93%, 55.49% 95.97%, 54.84% 97.01%, 54.13% 98.07%, 53.22% 98.94%, 52.17% 99.55%, 51.03% 99.91%, 49.84% 100.00%, 48.66% 99.83%, 47.54% 99.41%, 46.52% 98.72%, 45.67% 97.77%, 44.99% 96.72%, 44.34% 95.67%, 43.68% 94.63%, 43.03% 93.59%, 42.37% 92.55%, 41.72% 91.51%, 41.06% 90.47%, 40.40% 89.42%, 39.57% 88.50%, 38.58% 87.80%, 37.46% 87.36%, 36.26% 87.17%, 35.03% 87.26%, 33.83% 87.64%, 32.69% 88.09%, 31.55% 88.55%, 30.41% 89.01%, 29.27% 89.47%, 28.13% 89.93%, 26.99% 90.39%, 25.85% 90.85%, 24.64% 91.28%, 23.39% 91.46%, 22.17% 91.33%, 21.04% 90.94%, 20.02% 90.32%, 19.17% 89.49%, 18.53% 88.48%, 18.13% 87.33%, 18.02% 86.06%, 18.11% 84.82%, 18.20% 83.59%, 18.29% 82.36%, 18.38% 81.14%, 18.47% 79.91%, 18.56% 78.68%, 18.65% 77.46%, 18.73% 76.22%, 18.59% 74.99%, 18.17% 73.85%, 17.51% 72.85%, 16.62% 72.02%, 15.55% 71.41%, 14.35% 71.04%, 13.15% 70.75%, 11.96% 70.46%, 10.76% 70.17%, 9.57% 69.88%, 8.37% 69.59%, 7.18% 69.30%, 5.98% 69.01%, 4.74% 68.64%, 3.64% 68.02%, 2.76% 67.20%, 2.09% 66.20%, 1.68% 65.10%, 1.52% 63.92%, 1.63% 62.73%, 2.04% 61.57%, 2.75% 60.49%, 3.55% 59.55%, 4.35% 58.62%, 5.15% 57.68%, 5.95% 56.75%, 6.75% 55.81%, 7.55% 54.88%, 8.35% 53.95%, 9.15% 52.99%, 9.74% 51.90%, 10.05% 50.72%, 10.08% 49.52%, 9.83% 48.34%, 9.30% 47.23%, 8.52% 46.24%, 7.72% 45.31%, 6.92% 44.37%, 6.12% 43.44%, 5.32% 42.50%, 4.52% 41.57%, 3.72% 40.64%, 2.92% 39.70%, 2.16% 38.66%, 1.69% 37.51%, 1.52% 36.32%, 1.62% 35.14%, 1.98% 34.01%, 2.59% 32.99%, 3.43% 32.12%, 4.49% 31.46%, 5.72% 31.04%, 6.92% 30.75%, 8.11% 30.46%, 9.31% 30.17%, 10.50% 29.88%, 11.70% 29.59%, 12.90% 29.30%, 14.09% 29.01%, 15.30% 28.68%, 16.41% 28.12%, 17.33% 27.33%, 18.05% 26.36%, 18.52% 25.25%, 18.73% 24.04%, 18.67% 22.80%, 18.58% 21.57%, 18.49% 20.34%, 18.40% 19.11%, 18.31% 17.89%, 18.22% 16.66%, 18.13% 15.43%, 18.04% 14.21%, 18.08% 12.92%, 18.42% 11.74%, 19.02% 10.70%, 19.82% 9.83%, 20.81% 9.16%, 21.92% 8.72%, 23.12% 8.53%, 24.37% 8.64%, 25.60% 9.04%, 26.74% 9.50%, 27.88% 9.96%, 29.02% 10.42%, 30.16% 10.87%, 31.31% 11.33%, 32.45% 11.79%, 33.59% 12.25%, 34.77% 12.67%, 35.99% 12.82%, 37.20% 12.69%, 38.34% 12.30%, 39.37% 11.66%, 40.24% 10.78%, 40.92% 9.74%, 41.58% 8.70%, 42.23% 7.66%, 42.89% 6.62%, 43.54% 5.58%, 44.20% 4.54%, 44.85% 3.50%, 45.51% 2.45%, 45.51% 2.45%, 46.32% 1.45%, 47.31% 0.71%, 48.41% 0.22%, 49.58% 0.00%, 50.77% 0.04%, 51.93% 0.33%, 53.01% 0.89%, 53.95% 1.71%, 54.70% 2.75%, 55.35% 3.79%, 56.01% 4.83%, 56.66% 5.87%, 57.32% 6.91%, 57.97% 7.96%, 58.63% 9.00%",
+  sunny:
+    "61.34% 7.32%, 62.14% 8.02%, 62.94% 8.72%, 63.93% 9.57%, 64.67% 10.16%, 65.47% 10.66%, 66.44% 11.09%, 67.45% 11.39%, 68.29% 11.52%, 69.44% 11.62%, 70.64% 11.70%, 71.70% 11.77%, 72.77% 11.84%, 73.83% 11.92%, 74.89% 11.99%, 75.96% 12.06%, 77.02% 12.13%, 77.02% 12.13%, 78.53% 12.24%, 79.79% 12.34%, 80.85% 12.46%, 81.73% 12.62%, 82.50% 12.83%, 83.29% 13.16%, 84.21% 13.70%, 85.04% 14.35%, 85.78% 15.11%, 86.42% 15.96%, 86.93% 16.90%, 87.22% 17.64%, 87.42% 18.43%, 87.57% 19.34%, 87.68% 20.43%, 87.79% 21.74%, 87.89% 23.19%, 87.96% 24.25%, 88.03% 25.31%, 88.10% 26.38%, 88.18% 27.44%, 88.25% 28.50%, 88.32% 29.56%, 88.41% 30.82%, 88.50% 31.89%, 88.66% 32.74%, 88.99% 33.75%, 89.45% 34.71%, 89.94% 35.46%, 90.57% 36.24%, 91.42% 37.22%, 92.12% 38.02%, 92.82% 38.82%, 93.52% 39.62%, 94.22% 40.43%, 94.92% 41.23%, 95.62% 42.03%, 96.53% 43.07%, 97.41% 44.10%, 98.13% 44.98%, 98.70% 45.74%, 99.14% 46.44%, 99.46% 47.12%, 99.78% 48.13%, 99.96% 49.18%, 100.00% 50.24%, 99.90% 51.29%, 99.65% 52.33%, 99.33% 53.19%, 98.96% 53.87%, 98.47% 54.60%, 97.84% 55.41%, 97.05% 56.34%, 96.09% 57.45%, 95.32% 58.34%, 94.62% 59.14%, 93.92% 59.94%, 93.22% 60.74%, 92.52% 61.55%, 91.82% 62.35%, 91.07% 63.20%, 90.26% 64.14%, 89.73% 64.85%, 89.23% 65.72%, 88.83% 66.70%, 88.58% 67.66%, 88.46% 68.54%, 88.36% 69.82%, 88.29% 70.92%, 88.22% 71.98%, 88.14% 73.04%, 88.07% 74.10%, 88.00% 75.17%, 87.93% 76.23%, 87.85% 77.43%, 87.74% 78.88%, 87.64% 80.08%, 87.51% 81.09%, 87.34% 81.94%, 87.12% 82.68%, 86.72% 83.53%, 86.15% 84.44%, 85.47% 85.25%, 84.69% 85.96%, 83.82% 86.57%, 82.89% 87.04%, 82.18% 87.29%, 81.37% 87.47%, 80.41% 87.61%, 79.27% 87.72%, 77.90% 87.82%, 76.55% 87.91%, 75.49% 87.99%, 74.43% 88.06%, 73.37% 88.13%, 72.30% 88.20%, 71.24% 88.28%, 70.18% 88.35%, 68.88% 88.44%, 67.90% 88.54%, 67.01% 88.74%, 66.01% 89.10%, 65.07% 89.59%, 64.37% 90.08%, 63.53% 90.79%, 62.59% 91.60%, 61.79% 92.30%, 60.99% 93.01%, 60.18% 93.71%, 59.38% 94.41%, 58.58% 95.11%, 57.78% 95.81%, 56.66% 96.78%, 55.68% 97.62%, 54.83% 98.30%, 54.08% 98.83%, 53.39% 99.23%, 52.64% 99.56%, 51.61% 99.85%, 50.56% 99.99%, 49.50% 100.00%, 48.45% 99.86%, 47.42% 99.58%, 46.65% 99.26%, 45.96% 98.86%, 45.22% 98.33%, 44.38% 97.66%, 43.40% 96.83%, 42.27% 95.85%, 41.47% 95.15%, 40.67% 94.45%, 39.87% 93.75%, 39.06% 93.05%, 38.26% 92.35%, 37.46% 91.65%, 36.53% 90.84%, 35.67% 90.12%, 34.99% 89.63%, 34.05% 89.13%, 33.05% 88.76%, 32.15% 88.55%, 31.19% 88.44%, 29.89% 88.35%, 28.83% 88.28%, 27.76% 88.21%, 26.70% 88.14%, 25.64% 88.06%, 24.57% 87.99%, 23.51% 87.92%, 22.19% 87.83%, 20.81% 87.73%, 19.65% 87.62%, 18.69% 87.48%, 17.87% 87.30%, 17.15% 87.06%, 16.24% 86.60%, 15.36% 86.00%, 14.57% 85.30%, 13.88% 84.49%, 13.31% 83.59%, 12.90% 82.73%, 12.67% 81.99%, 12.50% 81.15%, 12.37% 80.15%, 12.26% 78.96%, 12.16% 77.53%, 12.07% 76.30%, 12.00% 75.23%, 11.93% 74.17%, 11.86% 73.11%, 11.79% 72.05%, 11.71% 70.98%, 11.64% 69.92%, 11.54% 68.61%, 11.43% 67.71%, 11.19% 66.77%, 10.80% 65.78%, 10.30% 64.89%, 9.78% 64.19%, 8.99% 63.27%, 8.23% 62.40%, 7.53% 61.60%, 6.83% 60.79%, 6.13% 59.99%, 5.43% 59.19%, 4.72% 58.39%, 3.98% 57.53%, 3.00% 56.41%, 2.21% 55.46%, 1.56% 54.65%, 1.06% 53.92%, 0.69% 53.23%, 0.36% 52.40%, 0.11% 51.36%, 0.00% 50.31%, 0.03% 49.25%, 0.20% 48.20%, 0.52% 47.18%, 0.84% 46.49%, 1.27% 45.79%, 1.83% 45.03%, 2.53% 44.16%, 3.41% 43.14%, 4.33% 42.08%, 5.03% 41.28%, 5.73% 40.48%, 6.43% 39.67%, 7.13% 38.87%, 7.83% 38.07%, 8.53% 37.27%, 9.38% 36.30%, 10.03% 35.50%, 10.52% 34.77%, 10.99% 33.81%, 11.32% 32.80%, 11.49% 31.95%, 11.59% 30.90%, 11.67% 29.63%, 11.74% 28.57%, 11.82% 27.51%, 11.89% 26.44%, 11.96% 25.38%, 12.03% 24.32%, 12.11% 23.25%, 12.20% 21.83%, 12.31% 20.51%, 12.42% 19.40%, 12.57% 18.48%, 12.76% 17.69%, 13.04% 16.96%, 13.55% 16.02%, 14.17% 15.16%, 14.90% 14.40%, 15.73% 13.74%, 16.65% 13.19%, 17.46% 12.84%, 18.21% 12.63%, 19.09% 12.47%, 20.13% 12.35%, 21.38% 12.24%, 22.88% 12.14%, 23.97% 12.07%, 25.04% 11.99%, 26.10% 11.92%, 27.16% 11.85%, 28.23% 11.78%, 29.29% 11.70%, 30.47% 11.62%, 31.65% 11.53%, 32.49% 11.40%, 33.49% 11.11%, 34.47% 10.69%, 35.28% 10.19%, 36.01% 9.62%, 37.01% 8.76%, 37.81% 8.06%, 38.61% 7.36%, 39.41% 6.66%, 40.22% 5.96%, 41.02% 5.26%, 41.82% 4.56%, 42.78% 3.73%, 43.85% 2.80%, 44.76% 2.04%, 45.55% 1.44%, 46.26% 0.97%, 46.94% 0.62%, 47.87% 0.30%, 48.91% 0.08%, 49.97% 0.00%, 51.02% 0.07%, 52.07% 0.28%, 53.01% 0.60%, 53.69% 0.94%, 54.40% 1.40%, 55.19% 2.00%, 56.09% 2.74%, 57.15% 3.66%, 58.13% 4.51%, 58.93% 5.21%, 59.73% 5.91%, 60.53% 6.62%",
+};
+
+/* ---- 状态机（非法值回落官方默认；loading 的 variant 域是 contained/uncontained） ---- */
+const isCircular = computed(() => props.mode === "circular");
+const isLoading = computed(() => props.mode === "loading");
+const variant = computed(() =>
+  isLoading.value
+    ? props.variant === "contained" || props.variant === "uncontained"
+      ? props.variant
+      : "uncontained"
+    : props.variant === "wavy"
+      ? "wavy"
+      : "flat",
+);
+const isWavy = computed(() => variant.value === "wavy");
+const linearMode = computed(() => {
+  const m = props.mode;
+  return m === "determinate" ||
+    m === "indeterminate" ||
+    m === "buffer" ||
+    m === "query"
+    ? m
+    : props.indeterminate
+      ? "indeterminate"
+      : "determinate";
+});
+const indeterminate = computed(() =>
+  isLoading.value
+    ? true
+    : isCircular.value
+      ? (props.indeterminate ?? false)
+      : linearMode.value === "indeterminate" || linearMode.value === "query",
+);
+const safeMax = computed(() => {
+  const m = props.max ?? 100;
+  return Number.isFinite(m) && m > 0 ? m : 100;
+});
+const clamped = computed(() =>
+  Math.max(0, Math.min(props.value ?? 0, safeMax.value)),
+);
+const safeBuffer = computed(() =>
+  Math.max(0, Math.min(props.bufferValue ?? 0, safeMax.value)),
+);
+const wavyProgress = computed(() =>
+  safeMax.value > 0
+    ? Math.max(0, Math.min(clamped.value / safeMax.value, 1))
+    : 0,
+);
+const isDetLike = computed(
+  () => linearMode.value === "determinate" || linearMode.value === "buffer",
+);
+const showPrimary = computed(() => !(isDetLike.value && clamped.value <= 0));
+const showSecondary = computed(
+  () => linearMode.value !== "buffer" || safeBuffer.value > 0,
+);
+const showStop = computed(() => isDetLike.value && clamped.value > 0);
+const showValue = computed(() => props.showValue ?? false);
+
+/* 根 style：thickness 只写当前模式的 token；size 给显式直径；圆心数值字号基准 = 内径。 */
 const rootStyle = computed(() => ({
-  ...(props.thickness == null ? {} : { [isCircular.value ? "--kima-progress-circular-thickness" : "--kima-progress-linear-thickness"]: `${props.thickness}px` }),
-  ...(isCircular.value && props.size ? { "--kima-progress-circular-flat-diameter": `${props.size}px`, "--kima-progress-circular-wavy-diameter": `${props.size}px` } : {}),
-  ...(isCircular.value && measured.value.diameter > 0 ? { "--_circular-inner": `${Math.max(0, measured.value.diameter - measured.value.strokeWidth * 2)}px` } : {}),
+  ...(props.thickness == null
+    ? {}
+    : {
+        [isCircular.value
+          ? "--kima-progress-circular-thickness"
+          : "--kima-progress-linear-thickness"]: `${props.thickness}px`,
+      }),
+  ...(isCircular.value && props.size
+    ? {
+        "--kima-progress-circular-flat-diameter": `${props.size}px`,
+        "--kima-progress-circular-wavy-diameter": `${props.size}px`,
+      }
+    : {}),
+  ...(isCircular.value && measured.value.diameter > 0
+    ? {
+        "--_circular-inner": `${Math.max(0, measured.value.diameter - measured.value.strokeWidth * 2)}px`,
+      }
+    : {}),
 }));
-const progressVars = computed(() => ({ "--_translate-x": `-${(clamped.value / safeMax.value) * measured.value.width}px`, "--_value": `${(clamped.value / safeMax.value) * 100}%`, "--_buffer-value": `${(safeBuffer.value / safeMax.value) * 100}%` }));
-const pullProgress = computed(() => props.pullProgress ?? null), pulling = computed(() => pullProgress.value !== null && !Number.isNaN(pullProgress.value));
+const progressVars = computed(() => ({
+  "--_translate-x": `-${(clamped.value / safeMax.value) * measured.value.width}px`,
+  "--_value": `${(clamped.value / safeMax.value) * 100}%`,
+  "--_buffer-value": `${(safeBuffer.value / safeMax.value) * 100}%`,
+}));
+const pullProgress = computed(() => props.pullProgress ?? null);
+const pulling = computed(
+  () => pullProgress.value !== null && !Number.isNaN(pullProgress.value),
+);
 
-/* ---- refs / attrs ---- */
-const root = ref<HTMLElement | null>(null), containerRef = ref<HTMLElement | null>(null), strokeProbe = ref<HTMLElement | null>(null), amplitudeProbe = ref<HTMLElement | null>(null), diameterProbe = ref<HTMLElement | null>(null);
-const { radiusStyle } = useRadius(() => props.radius), measured = ref({ width: 0, strokeWidth: 0, amplitude: 0, wavelength: 0, diameter: 0 });
-const attrs = useAttrs(), isCustomElement = Boolean((getCurrentInstance() as unknown as { ce?: boolean } | null)?.ce);
-const forwardedAttrs = computed(() => (isCustomElement ? { ...attrs, id: undefined } : attrs)), ariaLabel = computed(() => (attrs["aria-label"] as string | undefined) || props.label || undefined);
-const baseId = `kima-progress-${useId()}`;
-const rootClass = computed(() => [isCircular.value ? "kima-progress--circular" : isLoading.value ? "kima-progress--loading" : "kima-progress--linear", `kima-progress--${variant.value}`, isCircular.value || isLoading.value ? { "kima-progress--indeterminate": indeterminate.value } : `kima-progress--${linearMode.value}`]);
+/* ---- refs / attrs / 探针量测 ---- */
+const root = ref<HTMLElement | null>(null);
+const containerRef = ref<HTMLElement | null>(null);
+const strokeProbe = ref<HTMLElement | null>(null);
+const amplitudeProbe = ref<HTMLElement | null>(null);
+const diameterProbe = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
+const measured = ref({
+  width: 0,
+  strokeWidth: 0,
+  amplitude: 0,
+  wavelength: 0,
+  diameter: 0,
+});
+const reducedPref = usePreferredReducedMotion();
+/* vueuse v15 返回偏好字符串（no-preference / reduce），这里归一成布尔。 */
+const reduced = computed(() => reducedPref.value === "reduce");
 
-/* ---- 量测：linear 用 clientWidth/Height；circular 用 getComputedStyle 保小数；自动厚度 #34 ---- */
+/* 量测：linear 探针用 clientWidth/Height；circular 用 getComputedStyle 保小数（1.59375 这类 used value）。 */
 function readProbes() {
   const el = root.value;
   if (!el) return;
-  const next = { ...measured.value }, aw = amplitudeProbe.value, ds = diameterProbe.value;
-  if (strokeProbe.value) { next.strokeWidth = strokeProbe.value.clientHeight; next.width = Math.round(strokeProbe.value.getBoundingClientRect().width); }
-  if (aw && isCircular.value) { const st = getComputedStyle(aw); next.amplitude = Number.isFinite(parseFloat(st.width)) ? parseFloat(st.width) : next.amplitude; next.wavelength = Number.isFinite(parseFloat(st.height)) ? parseFloat(st.height) : next.wavelength; }
-  else if (aw) { next.amplitude = aw.clientHeight; next.wavelength = aw.clientWidth; }
-  if (ds && isWavy.value) { const st = getComputedStyle(ds); next.diameter = Number.isFinite(parseFloat(st.width)) ? parseFloat(st.width) : next.diameter; next.strokeWidth = Number.isFinite(parseFloat(st.height)) ? parseFloat(st.height) : next.strokeWidth; }
-  else if (ds) { next.diameter = ds.clientWidth; next.strokeWidth = ds.clientHeight; }
-  if (isCircular.value && !isWavy.value && next.diameter > 0 && !getComputedStyle(el).getPropertyValue("--kima-progress-circular-thickness").trim()) { const ratio = Number.parseFloat(getComputedStyle(el).getPropertyValue("--kima-progress-circular-thickness-ratio")) || 0.15; next.strokeWidth = Math.min(Math.max(1.5, next.diameter * ratio), next.diameter / 2); }
+  const next = { ...measured.value };
+  const stroke = strokeProbe.value,
+    aw = amplitudeProbe.value,
+    ds = diameterProbe.value;
+  if (stroke) {
+    next.strokeWidth = stroke.clientHeight;
+    next.width = Math.round(stroke.getBoundingClientRect().width);
+  }
+  if (aw && isCircular.value) {
+    const st = getComputedStyle(aw);
+    next.amplitude = parseFloat(st.width);
+    next.wavelength = parseFloat(st.height);
+  } else if (aw) {
+    next.amplitude = aw.clientHeight;
+    next.wavelength = aw.clientWidth;
+  }
+  if (ds && isWavy.value) {
+    const st = getComputedStyle(ds);
+    next.diameter = parseFloat(st.width);
+    next.strokeWidth = parseFloat(st.height);
+  } else if (ds) {
+    next.diameter = ds.clientWidth;
+    next.strokeWidth = ds.clientHeight;
+  }
+  /* 自动厚度 #34：flat 且 thickness token 没显式设时按直径比例缩放（默认 0.15、保底 1.5px、封顶半直径）。 */
+  if (
+    isCircular.value &&
+    !isWavy.value &&
+    next.diameter > 0 &&
+    root.value &&
+    !getComputedStyle(root.value)
+      .getPropertyValue("--kima-progress-circular-thickness")
+      .trim()
+  ) {
+    const ratio =
+      Number.parseFloat(
+        getComputedStyle(root.value).getPropertyValue(
+          "--kima-progress-circular-thickness-ratio",
+        ),
+      ) || 0.15;
+    next.strokeWidth = Math.min(
+      Math.max(1.5, next.diameter * ratio),
+      next.diameter / 2,
+    );
+  }
   measured.value = next;
 }
 
+const attrs = useAttrs();
+const isCustomElement = Boolean(
+  (getCurrentInstance() as unknown as { ce?: boolean } | null)?.ce,
+);
+const forwardedAttrs = computed(() =>
+  isCustomElement ? { ...attrs, id: undefined } : attrs,
+);
+const ariaLabel = computed(
+  () => (attrs["aria-label"] as string | undefined) || props.label || undefined,
+);
+const baseId = `kima-progress-${useId()}`;
+const rootClass = computed(() => [
+  isCircular.value
+    ? "kima-progress--circular"
+    : isLoading.value
+      ? "kima-progress--loading"
+      : "kima-progress--linear",
+  `kima-progress--${variant.value}`,
+  isCircular.value || isLoading.value
+    ? { "kima-progress--indeterminate": indeterminate.value }
+    : `kima-progress--${linearMode.value}`,
+]);
+
 /* ---- 渲染几何 ---- */
-const computeCircle = (padding: number) => circleOf(measured.value.diameter, measured.value.strokeWidth, isWavy.value, padding);
-const sizeToDegMeasured = (size: number, padding = measured.value.amplitude) => sizeToDeg(size, computeCircle(padding).r);
-const drawArc = (o: { padding?: number; startAngle?: number; endAngle?: number; gap?: number }) => arc(measured.value.diameter, measured.value.strokeWidth, isWavy.value, { padding: measured.value.amplitude, ...o });
-const waveCount = () => waveCountOf(measured.value.diameter, measured.value.strokeWidth, measured.value.wavelength);
-const targetAmplitude = () => (indeterminate.value || (wavyProgress.value > 0.1 && wavyProgress.value < 0.95) ? Math.max(0, measured.value.amplitude) : 0);
-const starCache = { cache: null as ReturnType<typeof starGeometry> | null, count: 0 };
+const computeCircle = (padding: number) =>
+  circleOf(
+    measured.value.diameter,
+    measured.value.strokeWidth,
+    isWavy.value,
+    padding,
+  );
+const sizeToDegMeasured = (size: number, padding = measured.value.amplitude) =>
+  sizeToDeg(size, computeCircle(padding).r);
+const drawArc = (o: {
+  padding?: number;
+  startAngle?: number;
+  endAngle?: number;
+  gap?: number;
+}) =>
+  arc(measured.value.diameter, measured.value.strokeWidth, isWavy.value, {
+    padding: measured.value.amplitude,
+    ...o,
+  });
+const waveCount = () =>
+  waveCountOf(
+    measured.value.diameter,
+    measured.value.strokeWidth,
+    measured.value.wavelength,
+  );
+const targetAmplitude = () =>
+  indeterminate.value || (wavyProgress.value > 0.1 && wavyProgress.value < 0.95)
+    ? Math.max(0, measured.value.amplitude)
+    : 0;
+const starCache = {
+  cache: null as ReturnType<typeof starGeometry> | null,
+  count: 0,
+};
+
 function drawWavyPath() {
-  if (!measured.value.diameter || !measured.value.strokeWidth) return { path: "", viewBox: "0 0 0 0" };
-  const c = computeCircle(0), wc = waveCount();
-  if (!starCache.cache || starCache.count !== wc) { starCache.cache = starGeometry(wc); starCache.count = wc; }
-  return { path: wavyPath(starCache.cache, c.r, c.cx, (wavy.value ?? targetAmplitude()) / 1.6), viewBox: `0 0 ${measured.value.diameter} ${measured.value.diameter}` };
+  if (!measured.value.diameter || !measured.value.strokeWidth)
+    return { path: "", viewBox: "0 0 0 0" };
+  const c = computeCircle(0);
+  const wc = waveCount();
+  if (!starCache.cache || starCache.count !== wc) {
+    starCache.cache = starGeometry(wc);
+    starCache.count = wc;
+  }
+  return {
+    path: wavyPath(
+      starCache.cache,
+      c.r,
+      c.cx,
+      (wavy.value ?? targetAmplitude()) / 1.6,
+    ),
+    viewBox: `0 0 ${measured.value.diameter} ${measured.value.diameter}`,
+  };
 }
-const hasWave = computed(() => isWavy.value && measured.value.strokeWidth > 0 && measured.value.wavelength > 0);
-const waveGeometry = computed(() => hasWave.value ? linearWavyPath(linearMode.value === "indeterminate" || linearMode.value === "query" ? measured.value.width : measured.value.width + measured.value.wavelength * 3, measured.value.strokeWidth, measured.value.amplitude, wavy.value ?? targetAmplitude(), measured.value.wavelength) : { path: "", viewBox: "0 0 0 0", height: 0 });
-const completeWave = computed(() => hasWave.value && isDetLike.value && safeMax.value > 0 && clamped.value >= safeMax.value && wavy.value === 0);
+
+const hasWave = computed(
+  () =>
+    isWavy.value &&
+    measured.value.strokeWidth > 0 &&
+    measured.value.wavelength > 0,
+);
+/* determinate 波形按「满宽 + 3λ」生成（值过渡期间右缘不跳），indeterminate/query 全宽。 */
+const waveGeometry = computed(() =>
+  hasWave.value
+    ? linearWavyPath(
+        linearMode.value === "indeterminate" || linearMode.value === "query"
+          ? measured.value.width
+          : measured.value.width + measured.value.wavelength * 3,
+        measured.value.strokeWidth,
+        measured.value.amplitude,
+        wavy.value ?? targetAmplitude(),
+        measured.value.wavelength,
+      )
+    : { path: "", viewBox: "0 0 0 0", height: 0 },
+);
+/* morph 收平到 0 波幅才换完成条（官方 amplitude 归零语义）。 */
+const completeWave = computed(
+  () =>
+    hasWave.value &&
+    isDetLike.value &&
+    safeMax.value > 0 &&
+    clamped.value >= safeMax.value &&
+    wavy.value === 0,
+);
+/* 圆环确定态：flat 双弧，wavy morph 星形 dash + 弧 track。 */
 const circular = computed(() => {
-  const sw = measured.value.strokeWidth, minDegrees = sizeToDegMeasured(sw * 2);
-  if (isWavy.value) { const deg = wavyProgress.value * 360; return { degrees: deg, minDegrees, amplitude: wavy.value ?? targetAmplitude(), dash: `${wavyProgress.value * 100} ${(1 - wavyProgress.value) * 100}`, active: drawWavyPath(), inactive: drawArc({ gap: deg > 0 ? sw * 2 : 0, startAngle: deg, endAngle: 360 }) }; }
+  const sw = measured.value.strokeWidth;
+  const minDegrees = sizeToDegMeasured(sw * 2);
+  if (isWavy.value) {
+    const deg = wavyProgress.value * 360;
+    return {
+      degrees: deg,
+      minDegrees,
+      amplitude: wavy.value ?? targetAmplitude(),
+      dash: `${wavyProgress.value * 100} ${(1 - wavyProgress.value) * 100}`,
+      active: drawWavyPath(),
+      inactive: drawArc({
+        gap: deg > 0 ? sw * 2 : 0,
+        startAngle: deg,
+        endAngle: 360,
+      }),
+    };
+  }
   let deg = (clamped.value / safeMax.value) * 360;
   if (deg > 0) deg = Math.max(0, minDegrees, deg);
-  return { degrees: deg, minDegrees, amplitude: 0, dash: undefined, active: drawArc({ gap: deg < 360 ? sw : 0, endAngle: deg }), inactive: drawArc({ gap: deg > 0 ? sw : 0, startAngle: deg, endAngle: 360 }) };
+  return {
+    degrees: deg,
+    minDegrees,
+    amplitude: 0,
+    dash: undefined,
+    active: drawArc({ gap: deg < 360 ? sw : 0, endAngle: deg }),
+    inactive: drawArc({
+      gap: deg > 0 ? sw : 0,
+      startAngle: deg,
+      endAngle: 360,
+    }),
+  };
 });
-const flatInd = computed(() => isCircular.value && !isWavy.value && indeterminate.value), wavyInd = computed(() => isCircular.value && isWavy.value && indeterminate.value);
-const flatArcs = computed(() => ({ left: drawArc({ startAngle: -45, endAngle: 90 + measured.value.strokeWidth }), right: drawArc({ startAngle: -measured.value.strokeWidth, endAngle: 135 }) }));
+const flatInd = computed(
+  () => isCircular.value && !isWavy.value && indeterminate.value,
+);
+const wavyInd = computed(
+  () => isCircular.value && isWavy.value && indeterminate.value,
+);
+const flatArcs = computed(() => ({
+  left: drawArc({ startAngle: -45, endAngle: 90 + measured.value.strokeWidth }),
+  right: drawArc({ startAngle: -measured.value.strokeWidth, endAngle: 135 }),
+}));
 const waveDuration = computed(() => `${waveCount()}s`);
-const strokeAttrs = computed(() => ({ stroke: "currentColor", "stroke-width": measured.value.strokeWidth, fill: "none", "stroke-linecap": "round" as const }));
-const strokeAttrsJoin = computed(() => ({ ...strokeAttrs.value, "stroke-linejoin": "round" as const }));
-const waveSvgAttrs = computed(() => ({ width: waveGeometry.value.viewBox.split(" ")[2], height: waveGeometry.value.height, viewBox: waveGeometry.value.viewBox }));
-const maskRects = computed(() => [{ ...waveSvgAttrs.value, fill: "black" }, { ...waveSvgAttrs.value, class: "primary", fill: "white" }, { ...waveSvgAttrs.value, class: "secondary", fill: "white" }]);
-const maskRectsInv = computed(() => [{ ...waveSvgAttrs.value, fill: "white" }, { ...waveSvgAttrs.value, class: "primary", fill: "black" }, { ...waveSvgAttrs.value, class: "secondary", fill: "black" }]);
+const strokeAttrs = computed(() => ({
+  stroke: "currentColor",
+  "stroke-width": measured.value.strokeWidth,
+  fill: "none",
+  "stroke-linecap": "round" as const,
+}));
+const strokeAttrsJoin = computed(() => ({
+  ...strokeAttrs.value,
+  "stroke-linejoin": "round" as const,
+}));
+const waveSvgAttrs = computed(() => ({
+  width: waveGeometry.value.viewBox.split(" ")[2],
+  height: waveGeometry.value.height,
+  viewBox: waveGeometry.value.viewBox,
+}));
+const maskRects = computed(() => [
+  { ...waveSvgAttrs.value, fill: "black" },
+  { ...waveSvgAttrs.value, class: "primary", fill: "white" },
+  { ...waveSvgAttrs.value, class: "secondary", fill: "white" },
+]);
+const maskRectsInv = computed(() => [
+  { ...waveSvgAttrs.value, fill: "white" },
+  { ...waveSvgAttrs.value, class: "primary", fill: "black" },
+  { ...waveSvgAttrs.value, class: "secondary", fill: "black" },
+]);
 
-/* ---- 帧机：官方 AnimationLoopController → rAF 自调度，静止即停 ---- */
-const spinnerNodes = { svg: null as SVGSVGElement | null, active: null as SVGPathElement | null, track: null as SVGPathElement | null };
-const runtime = { spinStart: undefined as number | undefined, rafId: 0, reduced: false, mediaQuery: null as MediaQueryList | null, resizeObserver: null as ResizeObserver | null };
+/* ---- 帧机：官方 AnimationLoopController → useRafFn 自调度，静止即停 ---- */
+const spinnerNodes = {
+  svg: null as SVGSVGElement | null,
+  active: null as SVGPathElement | null,
+  track: null as SVGPathElement | null,
+};
+const runtime = { spinStart: undefined as number | undefined };
+
 function bindSpinner() {
   runtime.spinStart = undefined;
   spinnerNodes.svg = spinnerNodes.active = spinnerNodes.track = null;
-  if (!(isCircular.value && isWavy.value && indeterminate.value) || !root.value) return;
-  spinnerNodes.svg = root.value.querySelector(".progress > svg"); spinnerNodes.active = root.value.querySelector(".spinner.active-track"); spinnerNodes.track = root.value.querySelector(".spinner.track");
+  if (!(isCircular.value && isWavy.value && indeterminate.value) || !root.value)
+    return;
+  spinnerNodes.svg = root.value.querySelector(".progress > svg");
+  spinnerNodes.active = root.value.querySelector(".spinner.active-track");
+  spinnerNodes.track = root.value.querySelector(".spinner.track");
 }
+
+/* 官方把「配置波幅与采样波幅的较大者」写回宿主，免得收平过程中高度跟着塌；只在真变了才写。 */
 function reserveHeight() {
   const el = root.value;
   if (!el) return;
-  if (!isWavy.value) { el.style.removeProperty("--_linear-wavy-amplitude"); return; }
-  const conf = measured.value.amplitude, next = `${Math.max(conf, wavy.value ?? conf)}px`;
-  if (el.style.getPropertyValue("--_linear-wavy-amplitude") !== next) el.style.setProperty("--_linear-wavy-amplitude", next);
+  if (!isWavy.value) {
+    el.style.removeProperty("--_linear-wavy-amplitude");
+    return;
+  }
+  const conf = measured.value.amplitude;
+  const next = `${Math.max(conf, wavy.value ?? conf)}px`;
+  if (el.style.getPropertyValue("--_linear-wavy-amplitude") !== next)
+    el.style.setProperty("--_linear-wavy-amplitude", next);
 }
+
 function frame(time: number) {
   if (runtime.spinStart === undefined) runtime.spinStart = time;
   const m = wavyMotion(time - runtime.spinStart, waveCount());
-  if (spinnerNodes.svg) spinnerNodes.svg.style.transform = `rotate(${m.rotation}deg)`;
-  if (spinnerNodes.active) { spinnerNodes.active.setAttribute("stroke-dasharray", m.dashArray); spinnerNodes.active.setAttribute("stroke-dashoffset", `${m.dashOffset}`); spinnerNodes.active.style.transform = `rotate(${m.waveRotation}deg)`; }
-  if (spinnerNodes.track) spinnerNodes.track.setAttribute("d", drawArc({ gap: measured.value.strokeWidth * 2, startAngle: m.sweep }).path);
+  if (spinnerNodes.svg)
+    spinnerNodes.svg.style.transform = `rotate(${m.rotation}deg)`;
+  if (spinnerNodes.active) {
+    spinnerNodes.active.setAttribute("stroke-dasharray", m.dashArray);
+    spinnerNodes.active.setAttribute("stroke-dashoffset", `${m.dashOffset}`);
+    spinnerNodes.active.style.transform = `rotate(${m.waveRotation}deg)`;
+  }
+  if (spinnerNodes.track)
+    spinnerNodes.track.setAttribute(
+      "d",
+      drawArc({ gap: measured.value.strokeWidth * 2, startAngle: m.sweep })
+        .path,
+    );
 }
-function tick(t: number) {
-  if (runtime.reduced) { runtime.rafId = 0; return; }
-  const time = t / 1000;
-  if (wavy.sample(time)) { reserveHeight(); measured.value = { ...measured.value }; }
-  if (isCircular.value && isWavy.value && indeterminate.value) { frame(time); runtime.rafId = requestAnimationFrame(tick); }
-  else runtime.rafId = wavy.animating ? requestAnimationFrame(tick) : 0;
-}
+
+const needsFrames = computed(
+  () =>
+    !reduced.value &&
+    (wavy.animating ||
+      (isCircular.value && isWavy.value && indeterminate.value)),
+);
+const raf = useRafFn(
+  ({ timestamp }) => {
+    const time = timestamp / 1000;
+    if (wavy.sample(time)) {
+      reserveHeight();
+      measured.value = { ...measured.value };
+    }
+    if (isCircular.value && isWavy.value && indeterminate.value) frame(time);
+    if (!needsFrames.value) raf.pause();
+  },
+  { immediate: false },
+);
+
 function ensureLoop() {
-  if (!isWavy.value) { wavy.reset(); reserveHeight(); return; }
-  wavy.reset(); wavy.setTarget(targetAmplitude(), performance.now() / 1000); reserveHeight();
-  if (!runtime.reduced && (wavy.animating || (isCircular.value && indeterminate.value)) && !runtime.rafId) runtime.rafId = requestAnimationFrame(tick);
+  if (!isWavy.value) {
+    wavy.reset();
+    reserveHeight();
+    return;
+  }
+  wavy.reset();
+  wavy.setTarget(targetAmplitude(), performance.now() / 1000);
+  reserveHeight();
+  if (needsFrames.value) raf.resume();
 }
-function syncMotionPreference() {
-  runtime.reduced = Boolean(runtime.mediaQuery?.matches);
-  if (runtime.reduced) { if (runtime.rafId) cancelAnimationFrame(runtime.rafId); runtime.rafId = 0; runtime.spinStart = undefined; ensureLoop(); if (isCircular.value && isWavy.value && indeterminate.value) frame(0); }
-  else ensureLoop();
-}
-const applyPullRotation = () => { const el = containerRef.value, pull = pullProgress.value; if (!el || pull === null || Number.isNaN(pull)) return; el.style.setProperty("--_kima-pull-rotation", `${-360 * (Number.isFinite(pull) ? Math.max(0, pull) : 0)}deg`); };
-const applyShapeVariables = () => { if (!root.value || root.value.dataset.shapesApplied) return; for (const [name, polygon] of Object.entries(SHAPES)) root.value.style.setProperty(`--kima-loading-shape-${name}`, polygon); root.value.dataset.shapesApplied = "true"; };
 
-/* ---- 生命周期 ---- */
-onMounted(() => {
-  readProbes(); applyShapeVariables(); applyPullRotation(); bindSpinner();
-  runtime.mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  runtime.mediaQuery.addEventListener("change", syncMotionPreference);
-  runtime.resizeObserver = new ResizeObserver(() => { readProbes(); ensureLoop(); });
-  if (root.value) runtime.resizeObserver.observe(root.value);
-  syncMotionPreference();
+/* reduced-motion 切换：停/续帧机，并把当前帧落到静止态。 */
+watch(reduced, (r) => {
+  if (r) {
+    raf.pause();
+    runtime.spinStart = undefined;
+    ensureLoop();
+    if (isCircular.value && isWavy.value && indeterminate.value) frame(0);
+  } else ensureLoop();
 });
-onBeforeUnmount(() => { runtime.mediaQuery?.removeEventListener("change", syncMotionPreference); runtime.resizeObserver?.disconnect(); if (runtime.rafId) cancelAnimationFrame(runtime.rafId); const el = containerRef.value; if (el) el.classList.remove("kima-progress__loading--animate", "kima-progress__loading--pull"), el.style.removeProperty("--_kima-pull-rotation"); });
-watch(pullProgress, applyPullRotation);
-watch([() => props.mode, () => props.variant, () => props.indeterminate], () => nextTick(() => { readProbes(); bindSpinner(); syncMotionPreference(); }));
-watch([() => props.value, () => props.max, () => props.bufferValue], () => ensureLoop());
 
-/* ---- 样式：模块加载期注入（id 去重） ---- */
-const PROGRESS_CSS = `
-.kima-progress[hidden] { display: none; } @media (forced-colors: active) { .kima-progress .progress { --kima-progress-track-color: GrayText; --kima-progress-color: CanvasText; } }
-.kima-progress--linear {
-  display: block; width: 100%; position: relative;
-.progress { width: 100%; height: 100%; position: relative; align-items: center; border-radius: 4px; } .stroke, .amplitude-and-wavelength { visibility: hidden; position: absolute; } .stroke { width: 100%; height: 4px; } .amplitude-and-wavelength { height: 3px; width: var(--_linear-wavy-wavelength, 40px); } .primary, .secondary, .stop { height: 4px; border-radius: inherit; } .stop { aspect-ratio: 1; flex: none; } .wave { position: absolute; display: block; } .primary .wave, .secondary .wave { margin-inline-start: calc(0px - var(--_linear-wavy-wavelength, 40px)); } &.kima-progress--flat { height: 4px; }
-  &.kima-progress--wavy { --_linear-wavy-wavelength: 40px; height: calc(4px + calc(var(--_linear-wavy-amplitude, 3px) * 2));
-.primary, .secondary { position: relative; height: 100%; overflow: hidden; } .secondary { height: 4px; } .wave-path { animation: wave-slide 1s linear infinite; } .complete { position: absolute; margin: auto; top: calc(50% - 2px); left: 0; right: 0; height: 4px; border-radius: inherit; } &.kima-progress--indeterminate, &.kima-progress--query { --_linear-wavy-wavelength: 24px; } } &.kima-progress--determinate, &.kima-progress--buffer { .progress { display: flex; overflow: hidden; } .primary { inline-size: var(--_value, 0px); flex: none; } .gap { flex-basis: 4px; flex-shrink: 1; } } &.kima-progress--determinate .primary, &.kima-progress--buffer .primary, &.kima-progress--buffer .secondary { transition: inline-size var(--kima-duration-plate, 260ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)); } &.kima-progress--determinate .secondary, &.kima-progress--buffer .buffer { flex: 1 1 auto; } &.kima-progress--buffer .buffer { flex-shrink: 5; height: 100%; width: 100%; background-color: var(--kima-secondary-container); -webkit-mask-image: radial-gradient(circle, black 0, black calc(4px / 2), transparent calc(4px / 2)); mask-image: radial-gradient(circle, black 0, black calc(4px / 2), transparent calc(4px / 2)); mask-size: calc(4px * 2) 100%; mask-repeat: repeat; animation: buffer 250ms linear infinite; } &.kima-progress--buffer .buffer:dir(rtl) { transform: scaleX(-1); } &.kima-progress--buffer .secondary { inline-size: var(--_buffer-value, 0px); flex: none; } &.kima-progress--indeterminate .primary, &.kima-progress--query .primary { position: absolute; top: 0; height: 100%; border-radius: inherit; animation: indeterminate-primary 2.1s infinite linear; } &.kima-progress--wavy.kima-progress--indeterminate .primary, &.kima-progress--wavy.kima-progress--query .primary { animation-name: wavy-indeterminate-primary; } &.kima-progress--indeterminate .secondary, &.kima-progress--query .secondary { position: absolute; top: 0; height: 100%; border-radius: inherit; animation: indeterminate-secondary 2.1s infinite linear; animation-delay: 1.15s; animation-fill-mode: backwards; } &.kima-progress--wavy.kima-progress--indeterminate .secondary, &.kima-progress--wavy.kima-progress--query .secondary { animation-name: wavy-indeterminate-secondary; } &.kima-progress--indeterminate .progress, &.kima-progress--query .progress { overflow: hidden; position: relative; } &.kima-progress--query:dir(ltr) .progress, &.kima-progress--indeterminate:dir(rtl) .progress { transform: scaleX(-1); } &.kima-progress--flat .primary, &.kima-progress--flat.kima-progress--indeterminate .secondary, &.kima-progress--flat.kima-progress--query .secondary, &.kima-progress--wavy .complete, .stop { background-color: var(--kima-primary); } &.kima-progress--wavy .progress { color: var(--kima-primary); } &.kima-progress--determinate .secondary, &.kima-progress--buffer .secondary, &.kima-progress--flat.kima-progress--indeterminate .track, &.kima-progress--flat.kima-progress--query .track { background-color: var(--kima-secondary-container); } &.kima-progress--wavy.kima-progress--indeterminate .track, &.kima-progress--wavy.kima-progress--query .track { color: var(--kima-secondary-container); y: calc(50% - 2px); border-radius: inherit; } &.kima-progress--flat.kima-progress--indeterminate .track, &.kima-progress--flat.kima-progress--query .track { position: absolute; margin: auto; top: calc(50% - 2px); left: 0; right: 0; height: 4px; border-radius: inherit; } } @keyframes wave-slide { from { transform: translateX(0); } to { transform: translateX(calc(0px - var(--_linear-wavy-wavelength, 40px))); } } @keyframes buffer { from { mask-position: 0 0; } to { mask-position: calc(-1 * calc(4px * 2)) 0; } } @keyframes indeterminate-primary { 0% { left: -145.167%; width: 8%; } 20% { left: -113.333%; width: 48%; } 60% { left: 56.333%; width: 78%; } 100% { left: 100%; width: 8%; } } @keyframes indeterminate-secondary { 0% { left: -54.888%; width: 8%; } 20% { left: -20%; width: 48%; } 60% { left: 60%; width: 78%; } 100% { left: 160%; width: 8%; } } @keyframes wavy-indeterminate-primary { 0% { transform: translateX(-145.167%); width: 8%; } 20% { transform: translateX(-113.333%); width: 48%; } 60% { transform: translateX(56.333%); width: 78%; } 100% { transform: translateX(100%); width: 8%; } } @keyframes wavy-indeterminate-secondary { 0% { transform: translateX(-54.888%); width: 8%; } 20% { transform: translateX(-20%); width: 48%; } 60% { transform: translateX(60%); width: 78%; } 100% { transform: translateX(160%); width: 8%; } }
-.kima-progress--circular {
-  display: inline-flex; vertical-align: middle; aspect-ratio: 1; position: relative; align-items: center; justify-content: center;
-.progress { --_arc-duration: 1333ms; --_cycle-duration: calc(4 * var(--_arc-duration)); --_linear-rotate-duration: calc(var(--_arc-duration) * 360 / 306); --_indeterminate-easing: cubic-bezier(0.4, 0, 0.2, 1); } .progress, .spinner, .left, .right, .circle { position: absolute; inset: 0; } .progress > svg { position: absolute; inset: 0; } .active-track { transition: stroke-dashoffset 500ms cubic-bezier(0, 0, 0.2, 1); } .track { color: var(--kima-secondary-container); } .active-track { color: var(--kima-primary); } .diameter-and-stroke, .amplitude-and-wavelength { visibility: hidden; position: absolute; } .diameter-and-stroke { width: 100%; height: var(--kima-progress-circular-thickness, 4px); } .amplitude-and-wavelength { width: 1.6px; height: 15px; } .wave { animation: spin-reverse var(--_circular-wave-duration, 8s) linear infinite; transform-origin: 50% 50%; } &.kima-progress--flat { width: 40px; .progress { flex: 1; align-self: stretch; pointer-events: none; } } &.kima-progress--flat.kima-progress--indeterminate { .progress { animation: linear infinite linear-rotate; animation-duration: var(--_linear-rotate-duration); } .spinner { animation: infinite both rotate-arc; animation-duration: var(--_cycle-duration); animation-timing-function: var(--_indeterminate-easing); } } &.kima-progress--wavy { width: 48px; } &.kima-progress--wavy.kima-progress--indeterminate { .progress > svg { transform-origin: center; } .active-track { transition: none; } } .left { clip-path: inset(0); inset: 0 50% 0 0; } .right { clip-path: inset(0); inset: 0 0 0 50%; } .circle { animation: expand-arc; animation-iteration-count: infinite; animation-fill-mode: both; animation-duration: var(--_arc-duration), var(--_cycle-duration); animation-timing-function: var(--_indeterminate-easing); } .left .circle { rotate: 135deg; inset: 0 -100% 0 0; } .right .circle { rotate: 100deg; inset: 0 0 0 -100%; animation-delay: calc(-0.5 * var(--_arc-duration)), 0ms; } } @keyframes expand-arc { 0% { transform: rotate(265deg); } 50% { transform: rotate(130deg); } 100% { transform: rotate(265deg); } } @keyframes rotate-arc { 12.5% { transform: rotate(135deg); } 25% { transform: rotate(270deg); } 37.5% { transform: rotate(405deg); } 50% { transform: rotate(540deg); } 62.5% { transform: rotate(675deg); } 75% { transform: rotate(810deg); } 87.5% { transform: rotate(945deg); } 100% { transform: rotate(1080deg); } } @keyframes linear-rotate { to { transform: rotate(360deg); } } @keyframes spin-reverse { from { transform: rotate(360deg); stroke-dashoffset: 0; } to { transform: rotate(0deg); stroke-dashoffset: -100; } } @media (forced-colors: active) { .kima-progress--circular.kima-progress--flat circle { fill: Canvas; } .kima-progress--circular.kima-progress--flat .circle { border-color: var(--kima-primary) var(--kima-primary) Canvas Canvas; } } .kima-progress .content { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; } .kima-progress--circular .content { font-size: calc(var(--_circular-inner, 32px) / 2); } .kima-progress--loading { --kima-progress-loading-active-size: 38px; --kima-progress-loading-container-size: 48px; display: inline-block; aspect-ratio: 1 / 1; contain: layout paint style; vertical-align: middle; width: var(--kima-progress-loading-active-size); &[hidden] { display: none; } } .kima-progress--loading.kima-progress--contained { width: var(--kima-progress-loading-container-size); } .kima-progress__loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; } .kima-progress__loading-wrapper { display: flex; align-items: center; justify-content: center; transform-origin: center; } .kima-progress__loading--animate .kima-progress__loading-wrapper { animation: kima-progress-loading-rotate-outer 4666ms linear infinite; will-change: transform; } .kima-progress__loading--animate .kima-progress__loading-active { animation: kima-progress-loading-rotate-inner 4666ms cubic-bezier(0.34, 0.88, 0.34, 1) infinite; } .kima-progress__loading--pull .kima-progress__loading-wrapper { transform: rotate(var(--_kima-pull-rotation, 0deg)); will-change: transform; } .kima-progress__loading--pull .kima-progress__loading-active { clip-path: polygon(var(--kima-loading-shape-soft-burst)); } .kima-progress__loading-active { margin: auto; aspect-ratio: 1 / 1; width: calc(var(--kima-progress-loading-active-size) * 0.842); transform-origin: center; transition: clip-path 300ms linear(0 0%, 0.0048 1.2%, 0.0196 2.5%, 0.0461 4%, 0.0828 5.6%, 0.1171 6.9%, 0.1603 8.4%, 0.3635 15%, 0.4569 18.2%, 0.5058 20%, 0.5493 21.7%, 0.5901 23.4%, 0.628 25.1%, 0.6631 26.8%, 0.6955 28.5%, 0.7253 30.2%, 0.7541 32%, 0.7803 33.8%, 0.8039 35.6%, 0.8264 37.4%, 0.8466 39.4%, 0.8681 41.7%, 0.8868 44%, 0.9037 46.4%, 0.9193 49%, 0.9448 54.5%, 0.9644 60.7%, 0.9781 67.5%, 0.9877 75.4%, 0.9943 85.9%, 0.998 99.9%, 1 100%); will-change: transform, clip-path; background-color: var(--kima-primary); } .kima-progress--loading.kima-progress--contained .kima-progress__loading-active { background-color: var(--kima-on-surface); } .kima-progress--loading.kima-progress--contained .kima-progress__loading { background-color: var(--kima-surface-container-high); } @keyframes kima-progress-loading-rotate-outer { to { transform: rotate(360deg); } } @keyframes kima-progress-loading-rotate-inner { 0% { clip-path: polygon(var(--kima-loading-shape-soft-burst)); transform: rotate(0deg) scale(1); } 14% { clip-path: polygon(var(--kima-loading-shape-9-sided-cookie)); transform: rotate(154deg) scale(1); } 29% { clip-path: polygon(var(--kima-loading-shape-pentagon)); transform: rotate(309deg) scale(1); } 43% { clip-path: polygon(var(--kima-loading-shape-pill)); transform: rotate(463deg) scale(1); } 57% { clip-path: polygon(var(--kima-loading-shape-sunny)); transform: rotate(617deg) scale(1); } 71% { clip-path: polygon(var(--kima-loading-shape-4-sided-cookie)); transform: rotate(771deg) scale(1); } 83% { clip-path: polygon(var(--kima-loading-shape-oval)); transform: rotate(926deg) scale(1); } 100% { clip-path: polygon(var(--kima-loading-shape-soft-burst)); transform: rotate(1080deg) scale(1); } } @media (forced-colors: active) { .kima-progress__loading-active { background-color: CanvasText !important; } }
-@media (prefers-reduced-motion: reduce) {
-.kima-progress--linear .wave-path, .kima-progress--linear.kima-progress--wavy .wave-path, .kima-progress--linear.kima-progress--buffer .buffer, .kima-progress--linear.kima-progress--indeterminate .primary, .kima-progress--linear.kima-progress--indeterminate .secondary, .kima-progress--linear.kima-progress--query .primary, .kima-progress--linear.kima-progress--query .secondary, .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate .primary, .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate .secondary, .kima-progress--linear.kima-progress--wavy.kima-progress--query .primary, .kima-progress--linear.kima-progress--wavy.kima-progress--query .secondary, .kima-progress--circular .wave, .kima-progress--circular .circle, .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .progress, .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .spinner { animation: none; } .kima-progress--linear.kima-progress--indeterminate .primary, .kima-progress--linear.kima-progress--query .primary { left: 32%; width: 36%; transform: none; } .kima-progress--linear.kima-progress--indeterminate .secondary, .kima-progress--linear.kima-progress--query .secondary { display: none; } .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate mask .primary, .kima-progress--linear.kima-progress--wavy.kima-progress--query mask .primary { left: auto; width: 36%; transform: translateX(32%); } .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate mask .secondary, .kima-progress--linear.kima-progress--wavy.kima-progress--query mask .secondary { width: 0; } .kima-progress--linear.kima-progress--determinate .primary, .kima-progress--linear.kima-progress--buffer .primary, .kima-progress--linear.kima-progress--buffer .secondary { transition-duration: 0s; } }
-`;
-if (typeof document !== "undefined" && !document.getElementById("kima-progress-css")) { const el = document.createElement("style"); el.id = "kima-progress-css"; el.textContent = PROGRESS_CSS; document.head.appendChild(el); }
+const applyPullRotation = () => {
+  const el = containerRef.value;
+  const pull = pullProgress.value;
+  if (!el || pull === null || Number.isNaN(pull)) return;
+  el.style.setProperty(
+    "--_kima-pull-rotation",
+    `${-360 * (Number.isFinite(pull) ? Math.max(0, pull) : 0)}deg`,
+  );
+};
+const applyShapeVariables = () => {
+  if (!root.value || root.value.dataset.shapesApplied) return;
+  for (const [name, polygon] of Object.entries(SHAPES))
+    root.value.style.setProperty(`--kima-loading-shape-${name}`, polygon);
+  root.value.dataset.shapesApplied = "true";
+};
+
+/* ---- 生命周期（官方 connectedCallback / updated 同构） ---- */
+onMounted(() => {
+  applyShapeVariables();
+  applyPullRotation();
+  bindSpinner();
+  useResizeObserver(root, () => {
+    readProbes();
+    ensureLoop();
+  });
+  readProbes();
+  ensureLoop();
+});
+onBeforeUnmount(() => {
+  const el = containerRef.value;
+  if (el) {
+    el.classList.remove(
+      "kima-progress__loading--animate",
+      "kima-progress__loading--pull",
+    );
+    el.style.removeProperty("--_kima-pull-rotation");
+  }
+});
+watch(pullProgress, applyPullRotation);
+watch([() => props.mode, () => props.variant, () => props.indeterminate], () =>
+  nextTick(() => {
+    readProbes();
+    bindSpinner();
+    ensureLoop();
+  }),
+);
+watch([() => props.value, () => props.max, () => props.bufferValue], () =>
+  ensureLoop(),
+);
 </script>
 
 <template>
-  <div ref="root" class="kima-progress" :class="rootClass" role="progressbar" :aria-valuemin="0" :aria-valuenow="indeterminate ? undefined : clamped" :aria-valuemax="safeMax" :aria-label="ariaLabel" v-bind="forwardedAttrs" :style="[radiusStyle, rootStyle]">
-    <div v-if="!isCircular && !isLoading" class="progress" aria-hidden="true" :style="progressVars">
+  <div
+    ref="root"
+    class="kima-progress"
+    :class="rootClass"
+    role="progressbar"
+    :aria-valuemin="0"
+    :aria-valuenow="indeterminate ? undefined : clamped"
+    :aria-valuemax="safeMax"
+    :aria-label="ariaLabel"
+    v-bind="forwardedAttrs"
+    :style="[radiusStyle, rootStyle]"
+  >
+    <div
+      v-if="!isCircular && !isLoading"
+      class="progress"
+      aria-hidden="true"
+      :style="progressVars"
+    >
       <div v-if="!hasWave" class="track"></div>
       <template v-if="isDetLike || showPrimary">
         <div class="primary">
-          <svg v-if="hasWave && isDetLike && !completeWave" class="wave" v-bind="waveSvgAttrs" preserveAspectRatio="none"><path class="wave-path" v-bind="strokeAttrs" :d="waveGeometry.path" /></svg>
+          <svg
+            v-if="hasWave && isDetLike && !completeWave"
+            class="wave"
+            v-bind="waveSvgAttrs"
+            preserveAspectRatio="none"
+          >
+            <path
+              class="wave-path"
+              v-bind="strokeAttrs"
+              :d="waveGeometry.path"
+            />
+          </svg>
           <div v-if="completeWave" class="complete"></div>
         </div>
         <div v-if="isDetLike && clamped > 0" class="gap"></div>
@@ -267,30 +996,914 @@ if (typeof document !== "undefined" && !document.getElementById("kima-progress-c
       <div v-if="showSecondary" class="secondary"></div>
       <div v-if="linearMode === 'buffer' && safeBuffer > 0" class="gap"></div>
       <div v-if="linearMode === 'buffer'" class="buffer"></div>
-      <div v-if="showStop" class="gap"></div><div v-if="showStop" class="stop"></div>
-      <svg v-if="hasWave && !isDetLike" class="wave" v-bind="waveSvgAttrs" preserveAspectRatio="none">
-        <mask :id="baseId + '-mask'" maskUnits="userSpaceOnUse" v-bind="waveSvgAttrs"><rect v-for="(r, i) in maskRects" :key="i" v-bind="r" /></mask>
-        <mask :id="baseId + '-mask-inverse'" maskUnits="userSpaceOnUse" v-bind="waveSvgAttrs"><rect v-for="(r, i) in maskRectsInv" :key="i" v-bind="r" /></mask>
-        <g :mask="`url(#${baseId}-mask)`"><path class="wave-path" v-bind="strokeAttrs" :d="waveGeometry.path" /></g>
-        <g :mask="`url(#${baseId}-mask-inverse)`"><rect class="track" width="100%" :height="measured.strokeWidth" fill="currentColor" /></g>
+      <template v-if="showStop">
+        <div class="gap"></div>
+        <div class="stop"></div>
+      </template>
+      <svg
+        v-if="hasWave && !isDetLike"
+        class="wave"
+        v-bind="waveSvgAttrs"
+        preserveAspectRatio="none"
+      >
+        <mask
+          :id="baseId + '-mask'"
+          maskUnits="userSpaceOnUse"
+          v-bind="waveSvgAttrs"
+        >
+          <rect v-for="(r, i) in maskRects" :key="i" v-bind="r" />
+        </mask>
+        <mask
+          :id="baseId + '-mask-inverse'"
+          maskUnits="userSpaceOnUse"
+          v-bind="waveSvgAttrs"
+        >
+          <rect v-for="(r, i) in maskRectsInv" :key="i" v-bind="r" />
+        </mask>
+        <g :mask="`url(#${baseId}-mask)`">
+          <path class="wave-path" v-bind="strokeAttrs" :d="waveGeometry.path" />
+        </g>
+        <g :mask="`url(#${baseId}-mask-inverse)`">
+          <rect
+            class="track"
+            width="100%"
+            :height="measured.strokeWidth"
+            fill="currentColor"
+          />
+        </g>
       </svg>
-      <div ref="strokeProbe" class="stroke" aria-hidden="true"></div><div ref="amplitudeProbe" class="amplitude-and-wavelength" aria-hidden="true"></div>
+      <div ref="strokeProbe" class="stroke" aria-hidden="true"></div>
+      <div
+        ref="amplitudeProbe"
+        class="amplitude-and-wavelength"
+        aria-hidden="true"
+      ></div>
     </div>
     <div v-if="isCircular" class="progress" aria-hidden="true">
       <div v-if="flatInd" class="spinner">
-        <div v-for="side in (['left', 'right'] as const)" :key="side" :class="side"><svg class="circle" :width="measured.diameter" :height="measured.diameter" :viewBox="flatArcs[side].viewBox"><path class="active-track" v-bind="strokeAttrs" :d="flatArcs[side].path" /></svg></div>
+        <div class="left">
+          <svg
+            class="circle"
+            :width="measured.diameter"
+            :height="measured.diameter"
+            :viewBox="flatArcs.left.viewBox"
+          >
+            <path
+              class="active-track"
+              v-bind="strokeAttrs"
+              :d="flatArcs.left.path"
+            />
+          </svg>
+        </div>
+        <div class="right">
+          <svg
+            class="circle"
+            :width="measured.diameter"
+            :height="measured.diameter"
+            :viewBox="flatArcs.right.viewBox"
+          >
+            <path
+              class="active-track"
+              v-bind="strokeAttrs"
+              :d="flatArcs.right.path"
+            />
+          </svg>
+        </div>
       </div>
       <svg v-else :viewBox="circular.active.viewBox">
         <template v-if="wavyInd">
-          <path class="spinner active-track" v-bind="strokeAttrsJoin" :d="circular.active.path" pathLength="100" stroke-dasharray="10 90" style="transform-origin: center" /><path class="spinner track" v-bind="strokeAttrsJoin" />
+          <path
+            class="spinner active-track"
+            v-bind="strokeAttrsJoin"
+            :d="circular.active.path"
+            pathLength="100"
+            stroke-dasharray="10 90"
+            style="transform-origin: center"
+          />
+          <path class="spinner track" v-bind="strokeAttrsJoin" />
         </template>
         <template v-else>
-          <g v-if="circular.degrees > 0" class="active-track"><path v-bind="strokeAttrsJoin" :class="{ wave: isWavy && circular.amplitude > 0 }" :style="{ '--_circular-wave-duration': waveDuration }" :d="circular.active.path" pathLength="100" :stroke-dasharray="circular.dash" /></g><path v-if="360 - circular.degrees >= circular.minDegrees" class="track" v-bind="strokeAttrs" :d="circular.inactive.path" />
+          <g v-if="circular.degrees > 0" class="active-track">
+            <path
+              v-bind="strokeAttrsJoin"
+              :class="{ wave: isWavy && circular.amplitude > 0 }"
+              :style="{ '--_circular-wave-duration': waveDuration }"
+              :d="circular.active.path"
+              pathLength="100"
+              :stroke-dasharray="circular.dash"
+            />
+          </g>
+          <path
+            v-if="360 - circular.degrees >= circular.minDegrees"
+            class="track"
+            v-bind="strokeAttrs"
+            :d="circular.inactive.path"
+          />
         </template>
       </svg>
-      <div ref="diameterProbe" class="diameter-and-stroke" aria-hidden="true"></div><div ref="amplitudeProbe" class="amplitude-and-wavelength" aria-hidden="true"></div>
+      <div
+        ref="diameterProbe"
+        class="diameter-and-stroke"
+        aria-hidden="true"
+      ></div>
+      <div
+        ref="amplitudeProbe"
+        class="amplitude-and-wavelength"
+        aria-hidden="true"
+      ></div>
     </div>
-    <div v-if="showValue || !isCircular" class="content" aria-hidden="true"><slot></slot></div>
-    <span v-if="isLoading" ref="containerRef" class="kima-progress__loading" :class="{ 'kima-progress__loading--animate': !pulling, 'kima-progress__loading--pull': pulling }" aria-hidden="true"><span class="kima-progress__loading-wrapper"><span class="kima-progress__loading-active" /></span></span>
+    <div v-if="showValue || !isCircular" class="content" aria-hidden="true">
+      <slot></slot>
+    </div>
+    <span
+      v-if="isLoading"
+      ref="containerRef"
+      class="kima-progress__loading"
+      :class="{
+        'kima-progress__loading--animate': !pulling,
+        'kima-progress__loading--pull': pulling,
+      }"
+      aria-hidden="true"
+    >
+      <span class="kima-progress__loading-wrapper">
+        <span class="kima-progress__loading-active" />
+      </span>
+    </span>
   </div>
 </template>
+
+<style scoped lang="scss">
+/* M3E ProgressElementIndicatorBase + Linear + Circular + LoadingIndicator 逐行翻译。 */
+.kima-progress[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .kima-progress .progress {
+    --kima-progress-track-color: GrayText;
+    --kima-progress-color: CanvasText;
+  }
+}
+
+/* ---- 线形 ---- */
+.kima-progress--linear {
+  display: block;
+  width: 100%;
+  position: relative;
+
+  .progress {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    align-items: center;
+    border-radius: 4px;
+  }
+
+  .stroke,
+  .amplitude-and-wavelength {
+    visibility: hidden;
+    position: absolute;
+  }
+
+  .stroke {
+    width: 100%;
+    height: 4px;
+  }
+
+  .amplitude-and-wavelength {
+    height: 3px;
+    width: var(--_linear-wavy-wavelength, 40px);
+  }
+
+  .primary,
+  .secondary,
+  .stop {
+    height: 4px;
+    border-radius: inherit;
+  }
+
+  .stop {
+    aspect-ratio: 1;
+    flex: none;
+  }
+
+  .wave {
+    position: absolute;
+    display: block;
+  }
+
+  .primary .wave,
+  .secondary .wave {
+    margin-inline-start: calc(0px - var(--_linear-wavy-wavelength, 40px));
+  }
+
+  &.kima-progress--flat {
+    height: 4px;
+  }
+
+  /* wavy 高度 = 厚度 + 波幅×2；不定态波长 24px。 */
+  &.kima-progress--wavy {
+    --_linear-wavy-wavelength: 40px;
+    height: calc(4px + calc(var(--_linear-wavy-amplitude, 3px) * 2));
+
+    .primary,
+    .secondary {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .secondary {
+      height: 4px;
+    }
+
+    .wave-path {
+      animation: wave-slide 1s linear infinite;
+    }
+
+    .complete {
+      position: absolute;
+      margin: auto;
+      top: calc(50% - 2px);
+      left: 0;
+      right: 0;
+      height: 4px;
+      border-radius: inherit;
+    }
+
+    &.kima-progress--indeterminate,
+    &.kima-progress--query {
+      --_linear-wavy-wavelength: 24px;
+    }
+  }
+
+  /* determinate/buffer 排布；值过渡是 KIMA 适配：过渡挂在活段尺寸上，不走 scaleX；260ms 标准曲线，初值不播，连点补间。 */
+  &.kima-progress--determinate,
+  &.kima-progress--buffer {
+    .progress {
+      display: flex;
+      overflow: hidden;
+    }
+
+    .primary {
+      inline-size: var(--_value, 0px);
+      flex: none;
+    }
+
+    .gap {
+      flex-basis: 4px;
+      flex-shrink: 1;
+    }
+  }
+
+  &.kima-progress--determinate .primary,
+  &.kima-progress--buffer .primary,
+  &.kima-progress--buffer .secondary {
+    transition: inline-size var(--kima-duration-plate, 260ms)
+      var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+  }
+
+  &.kima-progress--determinate .secondary,
+  &.kima-progress--buffer .buffer {
+    flex: 1 1 auto;
+  }
+
+  /* buffer 打点 mask + 250ms 平移一个点距。 */
+  &.kima-progress--buffer .buffer {
+    flex-shrink: 5;
+    height: 100%;
+    width: 100%;
+    background-color: var(--kima-secondary-container);
+    -webkit-mask-image: radial-gradient(
+      circle,
+      black 0,
+      black calc(4px / 2),
+      transparent calc(4px / 2)
+    );
+    mask-image: radial-gradient(
+      circle,
+      black 0,
+      black calc(4px / 2),
+      transparent calc(4px / 2)
+    );
+    mask-size: calc(4px * 2) 100%;
+    mask-repeat: repeat;
+    animation: buffer 250ms linear infinite;
+  }
+
+  &.kima-progress--buffer .buffer:dir(rtl) {
+    transform: scaleX(-1);
+  }
+
+  &.kima-progress--buffer .secondary {
+    inline-size: var(--_buffer-value, 0px);
+    flex: none;
+  }
+
+  /* indeterminate/query：主段绝对定位 + keyframes；secondary delay 1.15s 同曲线相位平移。 */
+  &.kima-progress--indeterminate .primary,
+  &.kima-progress--query .primary {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: inherit;
+    animation: indeterminate-primary 2.1s infinite linear;
+  }
+
+  &.kima-progress--wavy.kima-progress--indeterminate .primary,
+  &.kima-progress--wavy.kima-progress--query .primary {
+    animation-name: wavy-indeterminate-primary;
+  }
+
+  &.kima-progress--indeterminate .secondary,
+  &.kima-progress--query .secondary {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: inherit;
+    animation: indeterminate-secondary 2.1s infinite linear;
+    animation-delay: 1.15s;
+    animation-fill-mode: backwards;
+  }
+
+  &.kima-progress--wavy.kima-progress--indeterminate .secondary,
+  &.kima-progress--wavy.kima-progress--query .secondary {
+    animation-name: wavy-indeterminate-secondary;
+  }
+
+  &.kima-progress--indeterminate .progress,
+  &.kima-progress--query .progress {
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 镜像：官方是「LTR 的 query」与「RTL 的 indeterminate」各镜像一次。 */
+  &.kima-progress--query:dir(ltr) .progress,
+  &.kima-progress--indeterminate:dir(rtl) .progress {
+    transform: scaleX(-1);
+  }
+
+  &.kima-progress--flat .primary,
+  &.kima-progress--flat.kima-progress--indeterminate .secondary,
+  &.kima-progress--flat.kima-progress--query .secondary,
+  &.kima-progress--wavy .complete,
+  .stop {
+    background-color: var(--kima-primary);
+  }
+
+  &.kima-progress--wavy .progress {
+    color: var(--kima-primary);
+  }
+
+  &.kima-progress--determinate .secondary,
+  &.kima-progress--buffer .secondary,
+  &.kima-progress--flat.kima-progress--indeterminate .track,
+  &.kima-progress--flat.kima-progress--query .track {
+    background-color: var(--kima-secondary-container);
+  }
+
+  &.kima-progress--wavy.kima-progress--indeterminate .track,
+  &.kima-progress--wavy.kima-progress--query .track {
+    color: var(--kima-secondary-container);
+    y: calc(50% - 2px);
+    border-radius: inherit;
+  }
+
+  &.kima-progress--flat.kima-progress--indeterminate .track,
+  &.kima-progress--flat.kima-progress--query .track {
+    position: absolute;
+    margin: auto;
+    top: calc(50% - 2px);
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: inherit;
+  }
+}
+
+@keyframes wave-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(0px - var(--_linear-wavy-wavelength, 40px)));
+  }
+}
+
+@keyframes buffer {
+  from {
+    mask-position: 0 0;
+  }
+  to {
+    mask-position: calc(-1 * calc(4px * 2)) 0;
+  }
+}
+
+@keyframes indeterminate-primary {
+  0% {
+    left: -145.167%;
+    width: 8%;
+  }
+  20% {
+    left: -113.333%;
+    width: 48%;
+  }
+  60% {
+    left: 56.333%;
+    width: 78%;
+  }
+  100% {
+    left: 100%;
+    width: 8%;
+  }
+}
+
+@keyframes indeterminate-secondary {
+  0% {
+    left: -54.888%;
+    width: 8%;
+  }
+  20% {
+    left: -20%;
+    width: 48%;
+  }
+  60% {
+    left: 60%;
+    width: 78%;
+  }
+  100% {
+    left: 160%;
+    width: 8%;
+  }
+}
+
+@keyframes wavy-indeterminate-primary {
+  0% {
+    transform: translateX(-145.167%);
+    width: 8%;
+  }
+  20% {
+    transform: translateX(-113.333%);
+    width: 48%;
+  }
+  60% {
+    transform: translateX(56.333%);
+    width: 78%;
+  }
+  100% {
+    transform: translateX(100%);
+    width: 8%;
+  }
+}
+
+@keyframes wavy-indeterminate-secondary {
+  0% {
+    transform: translateX(-54.888%);
+    width: 8%;
+  }
+  20% {
+    transform: translateX(-20%);
+    width: 48%;
+  }
+  60% {
+    transform: translateX(60%);
+    width: 78%;
+  }
+  100% {
+    transform: translateX(160%);
+    width: 8%;
+  }
+}
+
+/* ---- 圆环 ---- */
+.kima-progress--circular {
+  display: inline-flex;
+  vertical-align: middle;
+  aspect-ratio: 1;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+
+  .progress {
+    --_arc-duration: 1333ms;
+    --_cycle-duration: calc(4 * var(--_arc-duration));
+    --_linear-rotate-duration: calc(var(--_arc-duration) * 360 / 306);
+    --_indeterminate-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .progress,
+  .spinner,
+  .left,
+  .right,
+  .circle {
+    position: absolute;
+    inset: 0;
+  }
+
+  .progress > svg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .active-track {
+    transition: stroke-dashoffset 500ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .track {
+    color: var(--kima-secondary-container);
+  }
+
+  .active-track {
+    color: var(--kima-primary);
+  }
+
+  .diameter-and-stroke,
+  .amplitude-and-wavelength {
+    visibility: hidden;
+    position: absolute;
+  }
+
+  .diameter-and-stroke {
+    width: 100%;
+    height: var(--kima-progress-circular-thickness, 4px);
+  }
+
+  .amplitude-and-wavelength {
+    width: 1.6px;
+    height: 15px;
+  }
+
+  .wave {
+    animation: spin-reverse var(--_circular-wave-duration, 8s) linear infinite;
+    transform-origin: 50% 50%;
+  }
+
+  &.kima-progress--flat {
+    width: 40px;
+
+    .progress {
+      flex: 1;
+      align-self: stretch;
+      pointer-events: none;
+    }
+  }
+
+  /* flat 不定态三层旋转（1333ms 弧 / 5333ms 周）。 */
+  &.kima-progress--flat.kima-progress--indeterminate {
+    .progress {
+      animation: linear infinite linear-rotate;
+      animation-duration: var(--_linear-rotate-duration);
+    }
+
+    .spinner {
+      animation: infinite both rotate-arc;
+      animation-duration: var(--_cycle-duration);
+      animation-timing-function: var(--_indeterminate-easing);
+    }
+  }
+
+  &.kima-progress--wavy {
+    width: 48px;
+  }
+
+  &.kima-progress--wavy.kima-progress--indeterminate {
+    .progress > svg {
+      transform-origin: center;
+    }
+
+    .active-track {
+      transition: none;
+    }
+  }
+
+  .left {
+    clip-path: inset(0);
+    inset: 0 50% 0 0;
+  }
+
+  .right {
+    clip-path: inset(0);
+    inset: 0 0 0 50%;
+  }
+
+  .circle {
+    animation: expand-arc;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+    animation-duration: var(--_arc-duration), var(--_cycle-duration);
+    animation-timing-function: var(--_indeterminate-easing);
+  }
+
+  .left .circle {
+    rotate: 135deg;
+    inset: 0 -100% 0 0;
+  }
+
+  .right .circle {
+    rotate: 100deg;
+    inset: 0 0 0 -100%;
+    animation-delay: calc(-0.5 * var(--_arc-duration)), 0ms;
+  }
+}
+
+@keyframes expand-arc {
+  0% {
+    transform: rotate(265deg);
+  }
+  50% {
+    transform: rotate(130deg);
+  }
+  100% {
+    transform: rotate(265deg);
+  }
+}
+
+@keyframes rotate-arc {
+  12.5% {
+    transform: rotate(135deg);
+  }
+  25% {
+    transform: rotate(270deg);
+  }
+  37.5% {
+    transform: rotate(405deg);
+  }
+  50% {
+    transform: rotate(540deg);
+  }
+  62.5% {
+    transform: rotate(675deg);
+  }
+  75% {
+    transform: rotate(810deg);
+  }
+  87.5% {
+    transform: rotate(945deg);
+  }
+  100% {
+    transform: rotate(1080deg);
+  }
+}
+
+@keyframes linear-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-reverse {
+  from {
+    transform: rotate(360deg);
+    stroke-dashoffset: 0;
+  }
+  to {
+    transform: rotate(0deg);
+    stroke-dashoffset: -100;
+  }
+}
+
+@media (forced-colors: active) {
+  .kima-progress--circular.kima-progress--flat circle {
+    fill: Canvas;
+  }
+
+  .kima-progress--circular.kima-progress--flat .circle {
+    border-color: var(--kima-primary) var(--kima-primary) Canvas Canvas;
+  }
+}
+
+/* 中心内容：circular 圆心数值（字号 = 内径一半，跟环走）；linear 叠在条上。 */
+.kima-progress .content {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kima-progress--circular .content {
+  font-size: calc(var(--_circular-inner, 32px) / 2);
+}
+
+/* ---- loading（uncontained = activeIndicatorSize 38；contained = 容器 48 + 对比色活动件） ---- */
+.kima-progress--loading {
+  --kima-progress-loading-active-size: 38px;
+  --kima-progress-loading-container-size: 48px;
+  display: inline-block;
+  aspect-ratio: 1 / 1;
+  contain: layout paint style;
+  vertical-align: middle;
+  width: var(--kima-progress-loading-active-size);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.kima-progress--loading.kima-progress--contained {
+  width: var(--kima-progress-loading-container-size);
+}
+
+.kima-progress__loading {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.kima-progress__loading-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center;
+}
+
+.kima-progress__loading--animate .kima-progress__loading-wrapper {
+  animation: kima-progress-loading-rotate-outer 4666ms linear infinite;
+  will-change: transform;
+}
+
+.kima-progress__loading--animate .kima-progress__loading-active {
+  animation: kima-progress-loading-rotate-inner 4666ms
+    cubic-bezier(0.34, 0.88, 0.34, 1) infinite;
+}
+
+.kima-progress__loading--pull .kima-progress__loading-wrapper {
+  transform: rotate(var(--_kima-pull-rotation, 0deg));
+  will-change: transform;
+}
+
+.kima-progress__loading--pull .kima-progress__loading-active {
+  clip-path: polygon(var(--kima-loading-shape-soft-burst));
+}
+
+/* 活动件颜色 = 官方 uncontained primary；300ms 过渡是官方弹簧的 linear() 采样串。 */
+.kima-progress__loading-active {
+  margin: auto;
+  aspect-ratio: 1 / 1;
+  width: calc(var(--kima-progress-loading-active-size) * 0.842);
+  transform-origin: center;
+  transition: clip-path 300ms
+    linear(
+      0 0%,
+      0.0048 1.2%,
+      0.0196 2.5%,
+      0.0461 4%,
+      0.0828 5.6%,
+      0.1171 6.9%,
+      0.1603 8.4%,
+      0.3635 15%,
+      0.4569 18.2%,
+      0.5058 20%,
+      0.5493 21.7%,
+      0.5901 23.4%,
+      0.628 25.1%,
+      0.6631 26.8%,
+      0.6955 28.5%,
+      0.7253 30.2%,
+      0.7541 32%,
+      0.7803 33.8%,
+      0.8039 35.6%,
+      0.8264 37.4%,
+      0.8466 39.4%,
+      0.8681 41.7%,
+      0.8868 44%,
+      0.9037 46.4%,
+      0.9193 49%,
+      0.9448 54.5%,
+      0.9644 60.7%,
+      0.9781 67.5%,
+      0.9877 75.4%,
+      0.9943 85.9%,
+      0.998 99.9%,
+      1 100%
+    );
+  will-change: transform, clip-path;
+  background-color: var(--kima-primary);
+}
+
+.kima-progress--loading.kima-progress--contained
+  .kima-progress__loading-active {
+  background-color: var(--kima-on-surface);
+}
+
+.kima-progress--loading.kima-progress--contained .kima-progress__loading {
+  background-color: var(--kima-surface-container-high);
+}
+
+@keyframes kima-progress-loading-rotate-outer {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kima-progress-loading-rotate-inner {
+  0% {
+    clip-path: polygon(var(--kima-loading-shape-soft-burst));
+    transform: rotate(0deg) scale(1);
+  }
+  14% {
+    clip-path: polygon(var(--kima-loading-shape-9-sided-cookie));
+    transform: rotate(154deg) scale(1);
+  }
+  29% {
+    clip-path: polygon(var(--kima-loading-shape-pentagon));
+    transform: rotate(309deg) scale(1);
+  }
+  43% {
+    clip-path: polygon(var(--kima-loading-shape-pill));
+    transform: rotate(463deg) scale(1);
+  }
+  57% {
+    clip-path: polygon(var(--kima-loading-shape-sunny));
+    transform: rotate(617deg) scale(1);
+  }
+  71% {
+    clip-path: polygon(var(--kima-loading-shape-4-sided-cookie));
+    transform: rotate(771deg) scale(1);
+  }
+  83% {
+    clip-path: polygon(var(--kima-loading-shape-oval));
+    transform: rotate(926deg) scale(1);
+  }
+  100% {
+    clip-path: polygon(var(--kima-loading-shape-soft-burst));
+    transform: rotate(1080deg) scale(1);
+  }
+}
+
+@media (forced-colors: active) {
+  .kima-progress__loading-active {
+    background-color: CanvasText !important;
+  }
+}
+
+/* ---- reduced-motion：useRafFn 侧自停；CSS 侧同步兜底 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .kima-progress--linear .wave-path,
+  .kima-progress--linear.kima-progress--wavy .wave-path,
+  .kima-progress--linear.kima-progress--buffer .buffer,
+  .kima-progress--linear.kima-progress--indeterminate .primary,
+  .kima-progress--linear.kima-progress--indeterminate .secondary,
+  .kima-progress--linear.kima-progress--query .primary,
+  .kima-progress--linear.kima-progress--query .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate
+    .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate
+    .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query .secondary,
+  .kima-progress--circular .wave,
+  .kima-progress--circular .circle,
+  .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate
+    .progress,
+  .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate
+    .spinner {
+    animation: none;
+  }
+
+  /* 不定态降级成静止的 36% 段：轨道还在，进度语义没丢。 */
+  .kima-progress--linear.kima-progress--indeterminate .primary,
+  .kima-progress--linear.kima-progress--query .primary {
+    left: 32%;
+    width: 36%;
+    transform: none;
+  }
+
+  .kima-progress--linear.kima-progress--indeterminate .secondary,
+  .kima-progress--linear.kima-progress--query .secondary {
+    display: none;
+  }
+
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate
+    mask
+    .primary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query
+    mask
+    .primary {
+    left: auto;
+    width: 36%;
+    transform: translateX(32%);
+  }
+
+  .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate
+    mask
+    .secondary,
+  .kima-progress--linear.kima-progress--wavy.kima-progress--query
+    mask
+    .secondary {
+    width: 0;
+  }
+
+  .kima-progress--linear.kima-progress--determinate .primary,
+  .kima-progress--linear.kima-progress--buffer .primary,
+  .kima-progress--linear.kima-progress--buffer .secondary {
+    transition-duration: 0s;
+  }
+}
+</style>
