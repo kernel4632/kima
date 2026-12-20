@@ -52,10 +52,9 @@ function placePanel() {
 
 function onOpen() {
   restoreFocus = document.activeElement as HTMLElement | null;
-  nextTick(() => {
-    placePanel();
-    panelRef.value?.querySelector<HTMLElement>("input, button")?.focus();
-  });
+  /* 定位同步做：入场动画起播前面板就在正确位置，不会中途一跳。 */
+  placePanel();
+  nextTick(() => panelRef.value?.querySelector<HTMLElement>("input, button")?.focus());
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("keydown", onKeydown);
 }
@@ -96,8 +95,25 @@ function toggle() {
 
 defineExpose({ close, toggle });
 
-watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
+/* 退场也播完再收（m3e AnimatePresence exit 同时长 160ms）：关闭先播退场动画，
+ * 播完才切 visibility 收起。 */
+const exiting = ref(false);
+let closeTimer = 0;
+
+watch(openModel, (isOpen) => {
+  window.clearTimeout(closeTimer);
+  if (isOpen) {
+    exiting.value = false;
+    onOpen();
+    return;
+  }
+  exiting.value = true;
+  closeTimer = window.setTimeout(() => (exiting.value = false), 160);
+  onClose();
+});
+
 onBeforeUnmount(() => {
+  window.clearTimeout(closeTimer);
   document.removeEventListener("pointerdown", onPointerDown);
   document.removeEventListener("keydown", onKeydown);
 });
@@ -120,7 +136,11 @@ onBeforeUnmount(() => {
     <div
       ref="panelRef"
       class="kima-popover__panel"
-      :class="{ 'kima-popover__panel--closed': !openModel, 'kima-popover__panel--open': openModel }"
+      :class="{
+        'kima-popover__panel--closed': !openModel && !exiting,
+        'kima-popover__panel--open': openModel,
+        'kima-popover__panel--exiting': exiting,
+      }"
     >
       <slot />
     </div>
@@ -139,17 +159,21 @@ onBeforeUnmount(() => {
 
 /* 弹面：圆角实色 + 投影；fixed 跟触发件走、跳出文档流不受父级裁切。底色与 choice 壳同档
  * （surface-container-high）：宿主塞进来的 tabs 竖排行壳色自然融合。 */
+/* 弹面照 m3e Popover：圆角 18、内边距 6、surfaceContainerLow 底、双层投影；
+ * fixed 跟触发件走、跳出文档流不受父级裁切。 */
 .kima-popover__panel {
   position: fixed;
   z-index: 1000;
+  /* 缩放原点取锚定角：面板左对齐触发件下沿，故 top left。 */
+  transform-origin: top left;
   box-sizing: border-box;
   width: max-content;
   min-width: 160px;
   max-width: calc(100vw - 24px);
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--kima-surface-container-high);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--kima-surface-container-low);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.04);
 }
 
 /* 面板里的 tabs 竖排行是弹层行不是壳：去掉行自带的壳底与内边距——面板底（high）和行壳底
@@ -165,20 +189,32 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
-/* 入场动画：打开时淡入 + 微缩放上浮（从触发件方向）；关闭瞬时收起。 */
+/* 进/退场照 m3e Popover：160ms、隐藏态 opacity 0 + y -6 + scale 0.96、ease standard。 */
 .kima-popover__panel--open {
-  animation: kima-popover-in var(--kima-duration-fast) var(--kima-ease-standard);
+  animation: kima-popover-in 160ms var(--kima-ease-standard);
+}
+
+.kima-popover__panel--exiting {
+  animation: kima-popover-out 160ms var(--kima-ease-standard);
 }
 
 @keyframes kima-popover-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.96);
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes kima-popover-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kima-popover__panel--open {
+  .kima-popover__panel--open,
+  .kima-popover__panel--exiting {
     animation: none;
   }
 }
