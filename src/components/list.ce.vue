@@ -12,27 +12,24 @@
      tone 属性给图标块上色：图标用该色实色，块底用同色半透明（color-mix 22%）叠在卡片上，
      深浅色都自然适配；不设 tone 走默认 secondary-container 紫。
      行自带涟漪（触点即整行）。
+     属性 doc：icon 前置图标名（画在行首圆角图标块）/ label 主标题 / supporting 副文本 /
+     arrow 右箭头 / tone 图标块颜色（图标实色 + 块底同色半透明）/ disabled 禁用 /
+     static 强制静态行 / radius 圆角覆盖。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
 import { computed, onMounted, ref, useAttrs } from "vue";
 import KimaIcon from "./icon.ce.vue";
 import { useRadius } from "../utils/radius.ts";
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 前置图标名：「图标库:图标名」，画在行首的圆角图标块里。 */
   icon?: string;
-  /** 主标题。 */
   label?: string;
-  /** 副文本（标题下方的小字）。 */
   supporting?: string;
-  /** 右侧箭头：行是可进入的下一级。 */
   arrow?: boolean;
-  /** 图标块颜色：任意 CSS 颜色（主题角色、色值都行），图标实色 + 块底同色半透明。 */
   tone?: string;
   disabled?: boolean;
-  /** 强制静态行：无 pointer/涟漪/悬停底；不传时按是否绑定点击自动切换。 */
   static?: boolean;
-  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
 }>(), {
   icon: "",
@@ -106,15 +103,12 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
-/* 行高自动：内容（图标块 40 / 两行文字）加 padding；图标块 40 圆角 12。 */
+/* 行高自动：内容（图标块 40 / 两行文字）加 padding；图标块 40 圆角 12。
+ * box-sizing 归全局基线；行内容一层（line）+ 行下控件块一层（control）纵排。 */
 .kima-list {
-  position: relative;
-  /* 行内容一层（line）+ 行下控件块一层（control）纵排；没控件时只剩 line 一层。 */
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-sizing: border-box;
-  /* 上下左右 16 对称。 */
   padding: 16px;
   color: var(--kima-on-surface);
   cursor: pointer;
@@ -136,18 +130,10 @@ onMounted(() => {
   }
 
   /* 行内容横排一层：图标块、文字列、trailing。 */
-  &__line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  &__line { display: flex; align-items: center; gap: 8px; }
 
   /* 行下控件块：独占全宽；空槽不占位。 */
-  &__control {
-    &:empty {
-      display: none;
-    }
-  }
+  &__control { &:empty { display: none; } }
 
   &__leading {
     display: grid;
@@ -166,59 +152,27 @@ onMounted(() => {
     }
   }
 
-  &__content {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
+  &__content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
   &__trailing {
     display: inline-flex;
     flex: 0 0 auto;
     color: var(--kima-on-surface-variant);
 
-    &:empty {
-      display: none;
-    }
+    &:empty { display: none; }
   }
 
   /* 标题/副文本层级同 main 官方档：字号、字重、颜色三处拉开。 */
   /* M3 list 规格 can wrap or be truncated：换行优先，窄容器折行不截断。 */
-  &__headline {
-    font-size: 14px;
-    line-height: 20px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
+  &__headline { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 
-  &__supporting {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--kima-on-surface-variant);
-    overflow-wrap: anywhere;
-  }
+  &__supporting { font-size: 12px; line-height: 16px; color: var(--kima-on-surface-variant); overflow-wrap: anywhere; }
 }
 
 /* 自动成组外观：挂载时检测到兄弟行才加 grouped 类；
  * 卡片底 + 整组首尾圆角 + 行间分隔线（首行没有）。裸行无卡片底。 */
-.kima-list--grouped {
-  background: var(--kima-surface-container-high);
-  overflow: hidden;
-}
-
-.kima-list--group-first {
-  border-start-start-radius: 16px;
-  border-start-end-radius: 16px;
-}
-
-.kima-list--group-last {
-  border-end-start-radius: 16px;
-  border-end-end-radius: 16px;
-}
-
-.kima-list--grouped + .kima-list--grouped {
-  border-top: 1px solid var(--kima-outline-variant);
-}
+.kima-list--grouped { background: var(--kima-surface-container-high); overflow: hidden; }
+.kima-list--group-first { border-start-start-radius: 16px; border-start-end-radius: 16px; }
+.kima-list--group-last { border-end-start-radius: 16px; border-end-end-radius: 16px; }
+.kima-list--grouped + .kima-list--grouped { border-top: 1px solid var(--kima-outline-variant); }
 </style>
