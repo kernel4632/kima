@@ -302,7 +302,7 @@ const fieldBindings = computed(() => ({
     <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
       :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
   </div>
-</>
+</template>
 
 <style scoped lang="scss">
 /* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
