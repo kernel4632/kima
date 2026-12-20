@@ -312,22 +312,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     max-height: var(--kima-input-max, none);
   }
 
+  /* UA 默认重置归 _tokens.scss 全局基线；这里只写组件自己的度量与过渡。 */
   &__field {
     flex: 1;
     min-width: 0;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
     font-size: 14px;
     --kima-input-line: 1.55;
     line-height: var(--kima-input-line);
-    resize: none;
-    appearance: none;
     transition: color $motion;
 
     &::placeholder {
