@@ -16,11 +16,6 @@
   /* M3E 开关球的三槽分速：非按压用带过冲的空间弹簧，按压中切更快的效果弹簧。 */
   --kima-spring-spatial: 350ms cubic-bezier(0.27, 1.06, 0.18, 1);
   --kima-spring-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
-
-  /* ---- Slider（M3E Slider 全量 token，SliderElement/ThumbElement/FocusRing 源码逐行）----
-   * 官方名 --m3e-slider-* → --kima-slider-*；默认值 = M3E 源码编译值，不发明。 */
-  /* 动效（MotionToken 编译值）：spring.fastEffects = 150ms cubic-bezier(0.31,0.94,0.34,1)。 */
-  /* 焦点环：dev 与 input 的聚焦环同源（种子主色），官方 accent 蓝 alpha 处理不带入。 */
 }
 
 /* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。

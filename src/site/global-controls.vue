@@ -4,9 +4,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { applyKimaTheme } from "../utils/theme.ts";
-import KimaSlider from "../components/slider.ce.vue";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
+/* KIMA slider 已删：lab 直接用 m3e 官方滑杆（thumb 独立元素，input/change 手同步）。 */
+import "@m3e/web/slider";
 
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
@@ -65,6 +66,15 @@ function applyDuration() {
     `${durationBase.value}ms`,
   );
   save();
+}
+
+/* m3e 滑杆是 thumb 独立元素：input 时从 thumb 读回值喂标签与母体变量。 */
+function onDurationInput(event: Event) {
+  const thumb = (event.currentTarget as HTMLElement).querySelector(
+    "m3e-slider-thumb",
+  );
+  const value = (thumb as unknown as { value?: number } | null)?.value;
+  if (typeof value === "number") durationBase.value = value;
 }
 
 /* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
@@ -173,13 +183,19 @@ try {
     <div class="gc-row">
       <span class="gc-row__label">动效基准 {{ durationBase }}ms</span>
       <div class="gc-row__control">
-        <KimaSlider
-          v-model="durationBase"
-          :min="100"
-          :max="400"
-          :step="10"
+        <m3e-slider
+          min="100"
+          max="400"
+          step="10"
+          labelled
+          @input="onDurationInput"
           @change="applyDuration"
-        />
+        >
+          <m3e-slider-thumb
+            .value="durationBase"
+            aria-label="动效基准"
+          ></m3e-slider-thumb>
+        </m3e-slider>
       </div>
     </div>
     <div class="gc-row gc-row--trailing">
