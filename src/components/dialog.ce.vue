@@ -254,8 +254,8 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   gap: 8px;
 
-  /* 拉满：取消、确定均分整行宽度。 */
-  :deep(.kima-button) {
+  /* 拉满：插槽孩子均分整行宽度——容器管自己孩子的布局，不伸进 button 的类。 */
+  > * {
     flex: 1;
   }
 }
