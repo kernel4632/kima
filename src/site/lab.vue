@@ -6,6 +6,7 @@ import { catalog, groups } from "./catalog.ts";
 import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
+import GlobalControls from "./global-controls.vue";
 
 const themeMode = ref<ThemeMode>("auto");
 function cycleTheme(event: MouseEvent) {
@@ -52,6 +53,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 <template>
   <div class="kima-lab">
+    <GlobalControls />
     <header class="kima-lab__top">
       <div class="kima-lab__brand">
         <span class="kima-lab__title">KIMA</span>

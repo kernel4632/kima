@@ -1,0 +1,138 @@
+<!-- 全局母体值面板（lab 站 chrome）：种子色 / 错误种子色 / 动效基准时长。
+     控件直接改 :root 母体变量：种子触发 theme.ts 重算配色；
+     基准时长走 calc 派生子变量连续跟随，全组件实时跟。 -->
+<script setup lang="ts">
+import { ref } from "vue";
+import { applyKimaTheme } from "../utils/theme.ts";
+import KimaSlider from "../components/slider.ce.vue";
+import KimaButton from "../components/button.ce.vue";
+
+const seed = ref("#6750a4");
+const errorSeed = ref("#b3261e");
+const durationBase = ref(200);
+const open = ref(true);
+
+/* 母体值持久化：改时写 localStorage，加载时读回应用——刷新不丢。 */
+const LS_KEY = "kima-global-controls";
+
+interface Stored {
+  seed?: string;
+  errorSeed?: string;
+  durationBase?: number;
+}
+
+function save() {
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    seed: seed.value,
+    errorSeed: errorSeed.value,
+    durationBase: durationBase.value,
+  } satisfies Stored));
+}
+
+function applySeed() {
+  document.documentElement.style.setProperty("--kima-seed", seed.value);
+  applyKimaTheme();
+  save();
+}
+
+function applyErrorSeed() {
+  document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
+  applyKimaTheme();
+  save();
+}
+
+function applyDuration() {
+  document.documentElement.style.setProperty("--kima-duration-base", `${durationBase.value}ms`);
+  save();
+}
+
+try {
+  const stored: Stored = JSON.parse(localStorage.getItem(LS_KEY) ?? "{}");
+  if (stored.seed) {
+    seed.value = stored.seed;
+    document.documentElement.style.setProperty("--kima-seed", stored.seed);
+  }
+  if (stored.errorSeed) {
+    errorSeed.value = stored.errorSeed;
+    document.documentElement.style.setProperty("--kima-error-seed", stored.errorSeed);
+  }
+  if (stored.durationBase) {
+    durationBase.value = stored.durationBase;
+    document.documentElement.style.setProperty("--kima-duration-base", `${stored.durationBase}ms`);
+  }
+  if (stored.seed || stored.errorSeed) applyKimaTheme();
+} catch {
+  /* 存量坏 JSON：忽略用默认。 */
+}
+</script>
+
+<template>
+  <aside class="global-controls" :class="{ 'global-controls--open': open }">
+    <KimaButton variant="text" @click="open = !open">{{ open ? "收起母体值" : "母体值" }}</KimaButton>
+    <div v-if="open" class="global-controls__body">
+      <label>
+        种子色
+        <input
+          type="color"
+          :value="seed"
+          @input="seed = ($event.target as HTMLInputElement).value; applySeed()"
+        />
+      </label>
+      <label>
+        错误种子
+        <input
+          type="color"
+          :value="errorSeed"
+          @input="errorSeed = ($event.target as HTMLInputElement).value; applyErrorSeed()"
+        />
+      </label>
+      <label class="global-controls__slider">
+        动效基准 {{ durationBase }}ms
+        <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
+      </label>
+    </div>
+  </aside>
+</template>
+
+<style scoped lang="scss">
+.global-controls {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--kima-surface-container-high);
+  color: var(--kima-on-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.global-controls__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.global-controls__body label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.global-controls__slider {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.global-controls__body input[type="color"] {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+</style>
