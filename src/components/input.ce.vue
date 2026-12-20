@@ -1,6 +1,7 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
      骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
      带 items 就是下拉字段：字段旁出箭头、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     尾簇 = 眼睛 / 清除 / 箭头 / #action 插槽；多行有 action 内容时尾簇沉到容器右下成胶囊。
      弹层不在组件里：宿主自己挂 KimaPopover（v-model:open + anchor 指字段），选项行绑 exposed 件：
      <KimaPopover v-model:open="open" :anchor="inputRef.fieldEl">
        <div :id="inputRef.listboxId" role="listbox">
@@ -12,7 +13,6 @@
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
      原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
-     多行 action 插槽的内容沉到容器右下成胶囊（.kima-input__end 绝对定位），fade 渐变遮罩垫底。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
@@ -491,7 +491,6 @@ const fieldBindings = computed(() => ({
       <textarea v-else ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
       <slot name="leading" />
       <span class="kima-input__end">
-        <slot name="trailing" />
         <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :padding="0"
           :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'"
           @click="revealed = !revealed" />
@@ -503,7 +502,6 @@ const fieldBindings = computed(() => ({
           icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
         <slot name="action" />
       </span>
-      <div class="kima-input__fade" aria-hidden="true" />
       <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
         :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
   </div>
@@ -620,10 +618,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
         border-radius: 15px;
       }
 
-      .kima-input__fade {
-        display: block;
-      }
-
       .kima-input__field {
         padding-bottom: var(--kima-input-bottom);
       }
@@ -697,18 +691,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
   &--open .kima-input__toggle:deep(.kima-button__icon) {
     transform: rotate(180deg);
-  }
-
-  &__fade {
-    display: none;
-    position: absolute;
-    left: 2px;
-    right: 2px;
-    bottom: 2px;
-    height: 40px;
-    border-radius: 0 0 16px 16px;
-    background: linear-gradient(to top, var(--kima-surface-container-highest), transparent);
-    pointer-events: none;
   }
 
   /* 原生提交件：视觉隐藏但留在表单里。 */
