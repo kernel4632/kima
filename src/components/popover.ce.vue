@@ -45,22 +45,27 @@ const { radiusStyle } = useRadius(() => props.radius);
 /** 打开前的焦点元素：关闭后还回去，键盘焦点不丢。 */
 let restoreFocus: HTMLElement | null = null;
 
-/* 面板定位：fixed 跟触发件下沿（间隙 4），下方装不下翻到上方；打开后量面板高度再定 top。 */
+/* 面板定位：absolute 挂 .kima-popover（relative）下跟触发件下沿（间隙 4），下方装不下翻到上方；
+   打开后量面板高度再定 top。不用 fixed：fixed 面板开关时跳位置，m3e 滑杆等锚点缓存组件
+   的 clientStart 会停在旧位置，值与拖拽全错；absolute 下面板视口位置开关前后不变。 */
 function placePanel() {
   const anchorEl = props.anchor ?? triggerRef.value;
   const panel = panelRef.value;
-  if (!anchorEl || !panel) return;
+  const root = rootRef.value;
+  if (!anchorEl || !panel || !root) return;
   const rect = anchorEl.getBoundingClientRect();
+  const rootRect = root.getBoundingClientRect();
   const gap = 4;
   const margin = 12;
   /* 给了锚点：面板宽不小于锚点宽（下拉字段选项列表跟字段同宽）。 */
   if (props.anchor) panel.style.minWidth = `${rect.width}px`;
-  panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin))}px`;
+  panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin)) - rootRect.left}px`;
   const below = rect.bottom + gap;
   const fitsBelow = below + panel.offsetHeight <= window.innerHeight - margin;
-  panel.style.top = fitsBelow
-    ? `${below}px`
-    : `${Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
+  const topViewport = fitsBelow
+    ? below
+    : Math.max(margin, rect.top - panel.offsetHeight - gap);
+  panel.style.top = `${topViewport - rootRect.top}px`;
   /* 缩放原点取朝触发件的那边（m3e menu：--bottom → top、--top → bottom）。 */
   panel.style.transformOrigin = fitsBelow ? "top" : "bottom";
 }
@@ -179,7 +184,7 @@ onBeforeUnmount(() => {
 /* 弹面照 m3e Popover：圆角 18、内边距 6、surfaceContainerLow 底、双层投影；
  * fixed 跟触发件走、跳出文档流不受父级裁切。 */
 .kima-popover__panel {
-  position: fixed;
+  position: absolute;
   z-index: 1000;
   width: max-content;
   min-width: 160px;
