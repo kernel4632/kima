@@ -2,6 +2,10 @@
      骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
      尾簇 = 眼睛 / 清除 / #action 插槽；多行尾簇贴第一行右侧，要浮压宿主自己定位。
      值语义：模型值就是文字，null 为空；v-model  suffice，不发 change。
+     属性 doc：type 原生类型 / radius 圆角（px/full/none，默认归一公式）/ icon 前置图标名 /
+     multiline 多行 / rows 行数 / grow 自动增高 / maxHeight 增高限高 / height 单行高度 /
+     clearable 可清除 / focusRing 聚焦环 / invalid 错误 / passwordToggle 密码眼睛可关；
+     原生表单属性 name/maxlength/required/autocomplete/describedBy 直接绑字段。
      原生表单：字段自身就是提交件（name / maxlength / required 直接绑字段）。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
      多行自动增高平滑补间：field-sizing: content 瞬跟内容，容器 motion-v 补间高度并裁剪溢出。
@@ -32,38 +36,27 @@ defineOptions({ inheritAttrs: false });
 
 const model = defineModel<string | number | boolean | null>({ default: null });
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 原生 input 类型，如 text / password / email。 */
   type?: string;
-  /** 字段盒圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
   placeholder?: string;
-  /** 左侧图标名：「图标库:图标名」。 */
   icon?: string;
-  /** 多行文本框。 */
   multiline?: boolean;
-  /** 多行时显示的行数。 */
   rows?: number;
-  /** 多行时随内容自动增高。 */
   grow?: boolean;
-  /** 自动增高的最大高度（像素），0 为不限。 */
   maxHeight?: number;
-  /** 单行高度（像素）。 */
   height?: number;
-  /** 有内容时显示清除按钮。 */
   clearable?: boolean;
-  /** 聚焦时外圈高亮。 */
   focusRing?: boolean;
   disabled?: boolean;
   readonly?: boolean;
-  /** 错误状态。 */
   invalid?: boolean;
   describedBy?: string;
   name?: string;
   maxlength?: number;
   required?: boolean;
   autocomplete?: string;
-  /** type=password 时尾部加显隐切换眼睛按钮（M3 web 惯例）；可关。 */
   passwordToggle?: boolean;
 }>(), {
   type: "text",
@@ -87,7 +80,7 @@ const props = withDefaults(defineProps<{
   passwordToggle: true,
 });
 
-/* 密码显隐：内部切换 type（明文态浏览器原生眼睛自动消失，KIMA 眼睛保留）。 */
+/* ---- 状态：密码显隐（明文态浏览器原生眼睛自动消失，KIMA 眼睛保留） ---- */
 const revealed = ref(false);
 const effectiveType = computed(() => (props.type === "password" && revealed.value ? "text" : props.type));
 
@@ -102,7 +95,7 @@ const rootRef = ref<HTMLElement | null>(null);
 const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
-/* 单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
+/* ---- 几何：单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行交给 CSS 变量 ---- */
 const rootStyle = computed(() => (props.multiline
   ? {
       "--kima-input-rows": props.rows,
@@ -110,7 +103,8 @@ const rootStyle = computed(() => (props.multiline
     }
   : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }));
 
-/* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
+/* ---- 增高动画 ---- */
+/* field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
  * 外层容器用 motion-v 过渡高度并裁剪溢出，视觉上就是内容从旧高度平滑长到新高度。
  * 起点 = 上次记录的高度；若上次动画还没跑完（容器带内联高度），起点 = 当前过渡中的高度。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
@@ -145,12 +139,14 @@ watch(
 );
 onBeforeUnmount(() => heightAnimation?.stop());
 
+/* ---- 状态层计算 ---- */
 const textOf = (value: string | number | boolean | null) => (value === null || value === undefined ? "" : String(value));
 const canClear = computed(() => props.clearable && !props.disabled && !props.readonly && textOf(model.value).length > 0);
 
 /* 字段显示的文字：模型值直接。 */
 const fieldValue = computed(() => textOf(model.value));
 
+/* ---- 事件 ---- */
 const onInput = (event: Event) => { model.value = (event.target as HTMLInputElement | HTMLTextAreaElement).value; };
 const onFocus = (event: FocusEvent) => emit("focus", event);
 const onBlur = (event: FocusEvent) => emit("blur", event);
@@ -158,11 +154,12 @@ const onClear = () => { model.value = ""; emit("clear"); fieldRef.value?.focus()
 // 单行回车是提交；多行回车是换行，不发 enter。
 const onKeydown = (event: KeyboardEvent) => { if (event.key === "Enter" && !props.multiline) emit("enter", event); };
 
+/* ---- 暴露 ---- */
 const focus = () => fieldRef.value?.focus();
 const blur = () => fieldRef.value?.blur();
 defineExpose({ focus, blur });
 
-/* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
+/* ---- 字段绑定：单行多行共用一份属性与事件，两个元素只差 rows / type / autocomplete ---- */
 const fieldBindings = computed(() => ({
   class: "kima-input__field",
   value: fieldValue.value,
@@ -225,6 +222,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   border-radius: 18px;
   background: var(--kima-surface-container-highest);
   color: var(--kima-on-surface);
+  font-size: 14px;
+  --kima-input-line: 1.55;
+  line-height: var(--kima-input-line);
 
   /* 状态层共用骨架：强调色（聚焦环/错误共用，错误态翻 error）、环几何、
    * 悬停洗百分比、禁用半透档、状态过渡清单。加新状态 = 一条规则引变量。 */
@@ -287,13 +287,11 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     max-height: var(--kima-input-max, none);
   }
 
-  /* UA 默认重置归 _tokens.scss 全局基线；这里只写组件自己的度量与过渡。 */
+  /* UA 默认重置归 _tokens.scss 全局基线；这里只写组件自己的度量与过渡。
+   * 字号/行高挂容器继承，字段白拿。 */
   &__field {
     flex: 1;
     min-width: 0;
-    font-size: 14px;
-    --kima-input-line: 1.55;
-    line-height: var(--kima-input-line);
     transition: color $motion;
 
     &::placeholder {
