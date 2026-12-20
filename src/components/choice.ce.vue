@@ -16,7 +16,10 @@
      （竖排拼竖条、横排拼横条，首尾圆角）；图标在胶囊里（56×32 圆角 16）、文字在图标下，选中图标垫 secondaryContainer
      胶囊、文字加重；横排是导航栏均分、竖排是轨道；塞进 menu 弹层就是下拉菜单，单选即 menuitemradio。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
-     芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
+     芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。
+     属性 doc：type 控件形态（checkbox/radio/switch）/ name 单选组名（同名互斥）/
+     variant 样式（control/chip/tabs/nav）/ direction 横竖 / icon 前置图标 /
+     disabled 禁用 / radius 圆角覆盖。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRadius } from "../utils/radius.ts";
@@ -24,20 +27,14 @@ import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 控件形态：checkbox 勾选框、radio 单选框、switch 开关。 */
   type?: "checkbox" | "radio" | "switch";
-  /** 单选组名：同名的单选框互斥，只能选一个。 */
   name?: string;
-  /** 样式：control 控件+文字左右排；chip 整行色块芯片；tabs 标签栏/分段控制/侧边列表（标签=胶囊面，横竖通用）；
-   *  nav 导航栏（图标在胶囊里、文字在图标下，横竖通用，塞进 menu 弹层即下拉菜单）。 */
   variant?: "control" | "chip" | "tabs" | "nav";
-  /** tabs / nav 的排列方向：horizontal 横排（标签栏、导航栏）、vertical 竖排（侧边列表、导航轨道）。 */
   direction?: "horizontal" | "vertical";
-  /** 前置图标（tabs 加在标签里、nav 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
   icon?: string;
   disabled?: boolean;
-  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
 }>(), {
   type: "checkbox",
@@ -52,6 +49,7 @@ const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
+/* ---- tabs/nav 轨道排布：等宽自算 + 溢出滑动 ---- */
 /* 分段等宽自算：每段宽 = 最宽那段的 content 宽（iOS 分段控件同规则），
  * 整条 = n × 最宽，贴内容不溢出；最长标签也不会溢出自己的等宽段。
  * flex 容器里 float 被忽略、宽度照挂；块级容器里 float 平铺成一条。
@@ -160,6 +158,7 @@ function enableSegScroll(parent: HTMLElement): void {
   parent.addEventListener("pointercancel", end);
 }
 
+/* ---- 生命周期与状态同步 ---- */
 onMounted(() => {
   document.addEventListener("change", onDocumentChange);
   layoutTabs();
@@ -258,17 +257,11 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   cursor: pointer;
 
   /* 开关行轨道在前、标签在后（main 同款）；标签小一号（body-medium）。 */
-  &--switch {
-    gap: 8px;
-  }
+  &--switch { gap: 8px; }
 
-  &--switch &__label {
-    font-size: 14px;
-  }
+  &--switch &__label { font-size: 14px; }
 
-  &--disabled {
-    cursor: default;
-  }
+  &--disabled { cursor: default; }
 
   /* 禁用半透只给勾选框/单选/芯片；开关的禁用另走轨道 12% 档（main 同款）。 */
   &--disabled:not(&--switch) {
@@ -295,23 +288,13 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     display: none;
   }
 
-  &--chip.kima-choice--checked {
-    background: var(--kima-primary);
-    color: var(--kima-on-primary);
-    font-weight: 600;
-  }
+  &--chip.kima-choice--checked { background: var(--kima-primary); color: var(--kima-on-primary); font-weight: 600; }
 
   /* 连排的首尾药丸角：行首左角、行尾右角放大到高度一半，中间保持 8；
    * 独芯片既首又尾，整块药丸。 */
-  &--chip:first-child {
-    border-start-start-radius: 20px;
-    border-end-start-radius: 20px;
-  }
+  &--chip:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
 
-  &--chip:last-child {
-    border-start-end-radius: 20px;
-    border-end-end-radius: 20px;
-  }
+  &--chip:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
 
   /* 芯片/分段没有控件挂聚焦环，环挂色块自身。 */
   &--chip:has(&__input:focus-visible),
@@ -324,7 +307,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
    * 并排拼成一条壳；首尾段根靠 JS 标记的类给圆角、中间直角，拼起来整条壳圆角一致。
    * 控件隐藏，标签 = 胶囊面（可带前置图标）；选中/悬停色在标签上。 */
   &--tabs {
-    box-sizing: border-box;
     /* 壳高 48 = 胶囊 40（与芯片同高）+ 上下内边距 8；芯片的 40 来自基础 min-height 触点高。 */
     min-height: 48px;
     /* 宽度由 layoutTabs 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
@@ -340,47 +322,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 壳圆角在段根：:first-child/:last-child 认首尾（段是容器唯一孩子时成立，芯片同款规则；
    * 不用 JS 加类——切换选项时 Vue patch class 绑定会整块覆写 className，命令式类会被抹掉）。
    * 横排首圆左/尾圆右，竖排首圆上/尾圆下，中间直角；单段既首又尾整块圆。 */
-  &--tabs:first-child {
-    border-start-start-radius: 24px;
-    border-end-start-radius: 24px;
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  &--tabs:last-child {
-    border-start-end-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  &--tabs:first-child:last-child {
-    border-start-start-radius: 24px;
-    border-end-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-end-radius: 24px;
-  }
-
-  &--tabs-vertical:first-child {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  &--tabs-vertical:last-child {
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
-
-  &--tabs-vertical:first-child:last-child {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-  }
+  &--tabs:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 0; border-end-end-radius: 0; }
+  &--tabs:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-end-start-radius: 0; }
+  &--tabs:first-child:last-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 24px; border-end-end-radius: 24px; }
+  &--tabs-vertical:first-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 0; border-end-end-radius: 0; }
+  &--tabs-vertical:last-child { border-end-start-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-start-end-radius: 0; }
+  &--tabs-vertical:first-child:last-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 24px; border-end-end-radius: 24px; }
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层、选中 primary-container 底色（见下选中规则）。胶囊高 40 与芯片同高。 */
@@ -392,7 +339,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     align-items: center;
     justify-content: center;
     gap: 8px;
-    box-sizing: border-box;
     min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
@@ -433,7 +379,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    box-sizing: border-box;
     padding: 8px 10px;
     /* 壳底色在段根自己身上：相邻段根表面色并排拼成连续条。 */
     background: var(--kima-surface-container);
@@ -442,52 +387,15 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 壳圆角在段根：:first-child/:last-child 认首尾（同 tabs，防 Vue patch 覆写）。 */
-  &--nav:first-child {
-    border-start-start-radius: 24px;
-    border-end-start-radius: 24px;
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  &--nav:last-child {
-    border-start-end-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
-  }
-
-  &--nav:first-child:last-child {
-    border-start-start-radius: 24px;
-    border-end-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-end-radius: 24px;
-  }
-
-  &--nav-vertical:first-child {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-
-  &--nav-vertical:last-child {
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
-
-  &--nav-vertical:first-child:last-child {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-  }
+  &--nav:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 0; border-end-end-radius: 0; }
+  &--nav:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-end-start-radius: 0; }
+  &--nav:first-child:last-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 24px; border-end-end-radius: 24px; }
+  &--nav-vertical:first-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 0; border-end-end-radius: 0; }
+  &--nav-vertical:last-child { border-end-start-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-start-end-radius: 0; }
+  &--nav-vertical:first-child:last-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 24px; border-end-end-radius: 24px; }
 
   /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
-  &--nav-vertical {
-    width: 100%;
-  }
+  &--nav-vertical { width: 100%; }
 
   /* 横排 bar：选项均分铺成连续横条；条的底色与圆角归最外层容器。 */
   &--nav:not(&--nav-vertical) {
@@ -504,29 +412,14 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: background $motion-fast, color $motion-fast;
   }
 
-  &--nav.kima-choice--checked &__control {
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
-  }
+  &--nav.kima-choice--checked &__control { background: var(--kima-secondary-container); color: var(--kima-on-secondary-container); }
 
-  &--nav &__label {
-    font-size: 12px;
-    color: var(--kima-on-surface-variant);
-    transition: color $motion-fast;
-  }
+  &--nav &__label { font-size: 12px; color: var(--kima-on-surface-variant); transition: color $motion-fast; }
 
-  &--nav.kima-choice--checked &__label {
-    color: var(--kima-on-surface);
-    font-weight: 600;
-  }
+  &--nav.kima-choice--checked &__label { color: var(--kima-on-surface); font-weight: 600; }
 
-  /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发。 */
-  &__input {
-    position: absolute;
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
+  /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发；margin 归全局基线。 */
+  &__input { position: absolute; opacity: 0; pointer-events: none; }
 
   &__input:focus-visible ~ &__control {
     outline: 2px solid var(--kima-primary);
@@ -685,13 +578,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     color: var(--kima-on-surface-variant);
   }
 
-  &--checkbox.kima-choice--checked &__box {
-    color: var(--kima-primary);
-  }
+  &--checkbox.kima-choice--checked &__box { color: var(--kima-primary); }
 
-  &--checkbox:hover:not(.kima-choice--disabled) &__box {
-    color: var(--kima-on-surface);
-  }
+  &--checkbox:hover:not(.kima-choice--disabled) &__box { color: var(--kima-on-surface); }
 
   /* 两个图标叠在一格：默认空框在、勾缩到 0；选中时空框缩走、勾弹入。 */
   &__mark {
@@ -708,13 +597,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 空框的 scale(1) 由 --empty 规则恒给（同优先级靠后），选中态靠这条翻回 0。 */
-  &--checked &__mark--empty {
-    transform: translate(-50%, -50%) scale(0);
-  }
+  &--checked &__mark--empty { transform: translate(-50%, -50%) scale(0); }
 
-  &--checked &__mark--tick {
-    transform: translate(-50%, -50%) scale(1);
-  }
+  &--checked &__mark--tick { transform: translate(-50%, -50%) scale(1); }
 
   /* 单选：20 圆圈 2px 边框，选中边框换 primary，内点 10。 */
   &--radio &__box {
@@ -724,9 +609,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-radius: 50%;
   }
 
-  &--radio.kima-choice--checked &__box {
-    border-color: var(--kima-primary);
-  }
+  &--radio.kima-choice--checked &__box { border-color: var(--kima-primary); }
 
   /* 单选内点跟勾选框的勾同一套算法：常在 DOM 里，scale 弹出切换。 */
   &__dot {
@@ -738,9 +621,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: transform var(--kima-duration-standard) var(--kima-ease-spring);
   }
 
-  &--checked &__dot {
-    transform: scale(1);
-  }
+  &--checked &__dot { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
