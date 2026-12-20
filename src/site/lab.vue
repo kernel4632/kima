@@ -4,6 +4,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { catalog, groups } from "./catalog.ts";
 import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
+import { applyKimaTheme } from "../utils/theme.ts";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
 import GlobalControls from "./global-controls.vue";
@@ -14,6 +15,8 @@ function cycleTheme(event: MouseEvent) {
   switchTheme(async () => {
     themeMode.value = next;
     applyThemeMode(next);
+    /* 统一计算：模式变了根上纯 hex 重算一次。 */
+    applyKimaTheme();
     await nextTick();
   }, event.currentTarget as Element);
 }

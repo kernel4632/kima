@@ -26,6 +26,21 @@ const STYLE_ID = "kima-tokens";
 const SURFACE_LIGHT = { low: 97, container: 94, high: 90, highest: 84 };
 const SURFACE_DARK = { low: 9, container: 14, high: 19, highest: 26 };
 
+/** 当前模式：显式 color-scheme（lab 切换写入）> 系统偏好。 */
+function currentScheme(): "light" | "dark" {
+  const explicit = document.documentElement.style.colorScheme;
+  if (explicit === "light" || explicit === "dark") return explicit;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+let schemeBound = false;
+/** 系统亮暗变化（auto 模式）时重算一次重写根。 */
+function bindSchemeListener(): void {
+  if (schemeBound || typeof window === "undefined") return;
+  schemeBound = true;
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyKimaTheme());
+}
+
 /** 读取种子色：CSS --kima-seed > 默认紫色。 */
 export function resolveKimaSeed(): string {
   if (typeof window === "undefined") return DEFAULT_KIMA_SEED;
@@ -73,9 +88,13 @@ export function applyKimaTheme(seed?: string): void {
     "on-error-container": [errorPalette.tone(10), errorPalette.tone(90)],
   };
 
+  /* 统一计算：库算亮暗两套 hex（上面 roles 里成对存着），根上只挂当前模式那一套纯 hex。
+   * 元素取值只换 token 不解析 light-dark 公式；切模式/系统亮暗变时重算一次重写根。 */
+  const scheme = currentScheme();
   const vars = Object.entries(roles)
-    .map(([role, [lightArgb, darkArgb]]) => `  --kima-${role}: light-dark(${hexFromArgb(lightArgb)}, ${hexFromArgb(darkArgb)});`)
+    .map(([role, [lightArgb, darkArgb]]) => `  --kima-${role}: ${hexFromArgb(scheme === "light" ? lightArgb : darkArgb)};`)
     .join("\n");
+  bindSchemeListener();
   let node = document.getElementById(STYLE_ID);
   if (!node) {
     node = document.createElement("style");

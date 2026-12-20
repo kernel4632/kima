@@ -1,5 +1,6 @@
-/* 站点外壳的亮暗切换：主题状态只写 documentElement 的 color-scheme，
- * 全部颜色继续由 light-dark() 解析，View Transition 只负责把这次变化包成一层圆形揭示。 */
+/* 站点外壳的亮暗切换：主题状态写 documentElement 的 color-scheme；
+ * 统一计算下根上挂当前模式纯 hex（lab 切模式时重跑 applyKimaTheme 重写），
+ * View Transition 只负责把这次变化包成一层圆形揭示。 */
 export type ThemeMode = "auto" | "light" | "dark";
 export const THEME_CYCLE: Record<ThemeMode, ThemeMode> = { auto: "light", light: "dark", dark: "auto" };
 
