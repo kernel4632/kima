@@ -233,9 +233,12 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   --ring-s: solid;
   --wash-pct: 8%;
   --disabled-op: 0.5;
-  --state-trans: background-color $motion-fast, box-shadow $motion,
-    outline-color $motion-fast, opacity $motion;
-  transition: var(--state-trans);
+  /* 状态过渡清单写字面量：var() 塞进 transition 简写 Chrome 不认（computed 掉回 all）。 */
+  transition:
+    background-color $motion-fast,
+    box-shadow $motion,
+    outline-color $motion-fast,
+    opacity $motion;
 
   /* 悬停轻洗（M3 填充字段同款）。 */
   &:hover { background: color-mix(in srgb, var(--kima-on-surface) var(--wash-pct), var(--kima-surface-container-highest)); }
@@ -312,6 +315,12 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   /* 清除钮进出：Vue Transition 类落在 input 自己的 wrapper span 上，KimaButton 根零触碰。 */
   .kima-input__clear-wrap {
     display: inline-flex;
+  }
+
+  /* 前置图标强调色跟聚焦环走（KimaIcon 根继承本 scope id，scoped 直接命中）。 */
+  .kima-icon {
+    color: var(--accent);
+    transition: color $motion;
   }
 
   /* 尾簇默认隐藏，有眼睛 / 清除 / action 任一项才出现。 */
