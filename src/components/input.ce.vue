@@ -197,8 +197,10 @@ const fieldBindings = computed(() => ({
         :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'"
         @click="revealed = !revealed" />
       <Transition name="kima-input-clear">
-        <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0"
-          icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+        <span v-if="canClear" class="kima-input__clear-wrap">
+          <KimaButton class="kima-input__clear" variant="text" :padding="0"
+            icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+        </span>
       </Transition>
       <slot name="action" />
     </span>
@@ -206,7 +208,7 @@ const fieldBindings = computed(() => ({
 </template>
 
 <style scoped lang="scss">
-/* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
+/* 缓动 token 收在一处，组件里只写过渡哪个属性（悬停/过渡/聚焦环共用）。 */
 $motion: var(--kima-duration-standard) var(--kima-ease-standard);
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
@@ -238,19 +240,11 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
   &--single {
     border-radius: 999px;
+    /* 单行侧项光学居中：容器改垂直居中（图标 20、尾簇钮 20、字段撑满都居中）。 */
+    align-items: center;
 
     .kima-input__field {
       height: 100%;
-    }
-
-    /* 容器顶部对齐，侧项光学居中挂高度变量：margin-top = (盒高 − 自身高) / 2。
-     * 前置图标 20；尾簇纯图标钮自动贴合图标 = 20。 */
-    .kima-icon {
-      margin-top: calc((var(--kima-input-h, 44px) - 20px) / 2);
-    }
-
-    .kima-input__end {
-      margin-top: calc((var(--kima-input-h, 44px) - 20px) / 2);
     }
   }
 
@@ -283,10 +277,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   &--multiline {
     --kima-input-pad: 12px;
     --kima-input-bottom: var(--kima-input-pad);
-
-    .kima-icon {
-      margin-top: var(--kima-input-pad);
-    }
 
     .kima-input__end {
       margin-top: 15px;
@@ -355,11 +345,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     }
   }
 
-  /* 前置图标（KimaIcon 根继承本 scope id）：强调色跟聚焦环走。 */
-  .kima-icon {
-    flex: 0 0 auto;
-    color: var(--accent);
-    transition: color $motion;
+  /* 清除钮进出：Vue Transition 类落在 input 自己的 wrapper span 上，KimaButton 根零触碰。 */
+  .kima-input__clear-wrap {
+    display: inline-flex;
   }
 
   /* 尾簇默认隐藏，有眼睛 / 清除 / action 任一项才出现。 */
