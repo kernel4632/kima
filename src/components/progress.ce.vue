@@ -104,14 +104,10 @@ const circularThickness = computed(
       circularDiameter.value / 2,
     ),
 );
-/* thickness 统一入口：写进 m3e 的线形/圆环厚度 token；圆心数值字号基准 = 内径。 */
+/* thickness 统一入口：写进 m3e 的线形/圆环厚度 token；圆环不传时走自动厚度 #34（直径 15%）；圆心数值字号基准 = 内径。 */
 const hostStyle = computed(() => ({
-  ...(props.thickness == null
-    ? {}
-    : {
-        "--m3e-linear-progress-indicator-thickness": `${props.thickness}px`,
-        "--m3e-circular-progress-indicator-thickness": `${props.thickness}px`,
-      }),
+  "--m3e-linear-progress-indicator-thickness": `${props.thickness ?? 4}px`,
+  "--m3e-circular-progress-indicator-thickness": `${props.thickness ?? circularThickness.value}px`,
   "--_circular-inner": `${circularDiameter.value - 2 * circularThickness.value}px`,
 }));
 
