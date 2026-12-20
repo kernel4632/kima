@@ -194,14 +194,9 @@ const rootClass = computed(() => [
 }
 
 /* 中心内容：circular 圆心数值（字号 = 内径一半，跟环走）；linear 叠在条上。 */
-/* m3e 线形 host 默认只有厚度尺寸（4×4），宽度交还给宿主行。 */
+/* 线形根在 lab 的 flex 布局里会缩成内容宽，交还整行；m3e host 自身 display:block 填满父级、高度按 state 自设，不覆盖。 */
 .kima-progress--linear {
   width: 100%;
-}
-
-.kima-progress--linear m3e-linear-progress-indicator {
-  width: 100%;
-  height: auto;
 }
 
 .kima-progress .content {
