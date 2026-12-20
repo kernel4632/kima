@@ -106,6 +106,22 @@ function toggleTrigger() {
   openModel.value = !openModel.value;
 }
 
+/* 面板内任意按钮（动作行：重复/删除/移动这类条目）激活即收面板——M3 menu 的 menuitem 语义。 */
+function onPanelClick(event: MouseEvent) {
+  if ((event.target as Element).closest("button")) openModel.value = false;
+}
+
+/* 命令式 API：宿主不开 v-model 也能直接收/翻面板（#33）。 */
+function close() {
+  openModel.value = false;
+}
+
+function toggle() {
+  openModel.value = !openModel.value;
+}
+
+defineExpose({ close, toggle });
+
 /* 鼠标/触摸按下 radio 行即激活：面板当场收起（pointerdown 先于 change）。
  * 键盘方向键/空格不产生 pointerdown，不会误收；键盘选中靠 change 收。 */
 function onPanelPointerDown(event: PointerEvent) {
@@ -140,6 +156,7 @@ onBeforeUnmount(() => {
       :class="{ 'kima-menu__panel--closed': !openModel }"
       @change="onPanelChange"
       @pointerdown="onPanelPointerDown"
+      @click="onPanelClick"
       @keydown="onPanelKeydown"
     >
       <slot />

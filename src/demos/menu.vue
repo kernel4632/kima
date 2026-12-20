@@ -5,6 +5,7 @@
 import { ref } from "vue";
 import KimaMenu from "../components/menu.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
+import KimaButton from "../components/button.ce.vue";
 
 const open = ref(false);
 const modelA = ref(true);
@@ -23,6 +24,10 @@ const deleteRow = ref(false);
       <div class="menu-demo__group">操作</div>
       <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:archive-01" v-model="keepHistory">保留历史</KimaChoice>
       <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:multiplication-sign" class="menu-demo__danger" v-model="deleteRow">删除服务</KimaChoice>
+      <div class="menu-demo__divider" />
+      <div class="menu-demo__group">动作</div>
+      <KimaButton variant="text" class="menu-demo__action">重复</KimaButton>
+      <KimaButton variant="text" class="menu-demo__action">移动</KimaButton>
     </KimaMenu>
   </div>
 </template>
@@ -49,5 +54,11 @@ const deleteRow = ref(false);
 /* 破坏性行：红字语义，与 button 的 danger 同源。 */
 .menu-demo__danger {
   color: var(--kima-error);
+}
+
+/* 动作行：按钮条目独占一行，文字左对齐跟菜单行观感一致。 */
+.menu-demo__action {
+  width: 100%;
+  justify-content: flex-start;
 }
 </style>
