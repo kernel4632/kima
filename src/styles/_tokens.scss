@@ -1,10 +1,12 @@
-/* KIMA 设计 token —— 颜色不写死：运行时由 src/utils/theme.ts 用 culori 从种子色自动生成。
- * 这里只放种子色和非颜色基础（动效）。宿主覆盖 --kima-seed 即可换整套配色。 */
+/* KIMA 设计 token —— 颜色不写死：运行时 src/utils/theme.ts 用 M3 官方库
+ * （@material/material-color-utilities）从种子色生成亮暗角色色写进 --kima-* 变量。
+ * 这里放种子色和非颜色基础（动效）。宿主覆盖 --kima-seed 后重跑 applyKimaTheme() 换整套配色。 */
 
 :root {
   color-scheme: light dark;
 
   --kima-seed: #6750a4;
+
   --kima-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* 带回弹过冲的曲线：勾选弹出、按下缩放松开共用。 */
   --kima-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -91,10 +93,6 @@
   --kima-slider-focus-ring-inward-offset: 0px;
   --kima-slider-focus-ring-visibility: visible;
   --kima-slider-focus-ring-growth-factor: 2;
-
-  /* 反色角色（main 映射 inverseSurface → primary）：slider 数值气泡等共用。 */
-  --kima-inverse-surface: var(--kima-primary);
-  --kima-inverse-on-surface: var(--kima-on-primary);
 }
 
 /* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。
