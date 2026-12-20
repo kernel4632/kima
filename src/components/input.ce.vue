@@ -173,33 +173,17 @@ const nativeValue = computed(() => textOf(model.value));
 const baseId = `kima-input-${useId()}`;
 const listboxId = `${baseId}-listbox`;
 
-function isSelected(item: SelectItem) {
-  return Object.is(item.value, model.value);
-}
-
-function textOf(value: string | number | boolean | null) {
-  return value === null || value === undefined ? "" : String(value);
-}
+const isSelected = (item: SelectItem) => Object.is(item.value, model.value);
+const textOf = (value: string | number | boolean | null) => (value === null || value === undefined ? "" : String(value));
 
 const canClear = computed(() => props.clearable && !props.disabled && !props.readonly && textOf(model.value).length > 0);
 
 /* 字段显示的文字：模型值直接（下拉打字也写模型）。 */
 const fieldValue = computed(() => textOf(model.value));
 
-function openSelect() {
-  if (props.disabled || open.value) return;
-  openModel.value = true;
-}
-
-function closeSelect() {
-  if (!open.value) return;
-  openModel.value = false;
-}
-
-function toggleSelect() {
-  if (open.value) closeSelect();
-  else openSelect();
-}
+const openSelect = () => { if (props.disabled || open.value) return; openModel.value = true; };
+const closeSelect = () => { if (!open.value) return; openModel.value = false; };
+const toggleSelect = () => (open.value ? closeSelect() : openSelect());
 
 function selectItem(item: SelectItem) {
   if (props.disabled || item.disabled) return;
@@ -215,13 +199,8 @@ function onInput(event: Event) {
   if (hasItems.value) emit("change", text);
 }
 
-function onFocus(event: FocusEvent) {
-  emit("focus", event);
-}
-
-function onBlur(event: FocusEvent) {
-  emit("blur", event);
-}
+const onFocus = (event: FocusEvent) => emit("focus", event);
+const onBlur = (event: FocusEvent) => emit("blur", event);
 
 function onClear() {
   model.value = hasItems.value ? null : "";
@@ -233,22 +212,15 @@ function onClear() {
   fieldRef.value?.focus();
 }
 
-function onKeydown(event: KeyboardEvent) {
-  // 单行回车是提交；多行回车是换行，不发 enter。
-  if (event.key === "Enter" && !props.multiline) emit("enter", event);
-}
+// 单行回车是提交；多行回车是换行，不发 enter。
+const onKeydown = (event: KeyboardEvent) => { if (event.key === "Enter" && !props.multiline) emit("enter", event); };
 
 watch(() => props.disabled, (disabled) => {
   if (disabled && openModel.value) openModel.value = false;
 });
 
-function focus() {
-  fieldRef.value?.focus();
-}
-
-function blur() {
-  fieldRef.value?.blur();
-}
+const focus = () => fieldRef.value?.focus();
+const blur = () => fieldRef.value?.blur();
 
 /* 宿主搭配下拉弹层要的件：字段 ref 当 anchor、listboxId 给行挂 id、
  * visibleItems/selectItem 绑选项行；open 走 v-model:open。 */
