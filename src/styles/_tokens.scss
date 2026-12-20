@@ -1,98 +1,33 @@
 /* KIMA 设计 token —— 颜色不写死：运行时 src/utils/theme.ts 用 M3 官方库
  * （@material/material-color-utilities）从种子色生成亮暗角色色写进 --kima-* 变量。
- * 这里放种子色和非颜色基础（动效）。宿主覆盖 --kima-seed 后重跑 applyKimaTheme() 换整套配色。 */
+ * 这里放非颜色基础（动效/圆角/组件 token）。种子色不在这里：theme.ts 读 --kima-seed
+ * （读不到用默认紫常量），宿主运行时设 --kima-seed 即换种。 */
 
 :root {
   color-scheme: light dark;
 
-  --kima-seed: #6750a4;
-
+  /* 全局动效数值定义：唯一输入 base + 四条曲线。
+   * 子变量（fast/standard/settle/plate）由 motion.ts 运行时按 base × 系数派生，
+   * 不手写在这里；组件只读子变量。 */
+  --kima-duration-base: 200ms;
   --kima-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* 带回弹过冲的曲线：勾选弹出、按下缩放松开共用。 */
   --kima-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   /* M3E 开关球的三槽分速：非按压用带过冲的空间弹簧，按压中切更快的效果弹簧。 */
   --kima-spring-spatial: 350ms cubic-bezier(0.27, 1.06, 0.18, 1);
   --kima-spring-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
-  --kima-duration-fast: 120ms;
-  --kima-duration-standard: 220ms;
-  --kima-duration-settle: 340ms;
-  /* 确定值进度条的值过渡档（main 实测结论：260ms + 标准曲线，步进数值落在减速尾段更久）。 */
-  --kima-duration-plate: 260ms;
-
-  /* ---- 感知圆角（归一模型：参考短边 40px，实际 = clamp(min, ratio × 短边, max)）----
-   * 只保留 progress/loading 在用的两档 + 归一套；后续合并 main 其他组件时再按需补。 */
-  --kima-radius-xs: 4px;
-  --kima-radius-full: 999px;
-  --kima-radius-ref: 40px;
-  --kima-radius-min: 2px;
-  --kima-radius-max: 22px;
-  --kima-radius-ratio-xs: 0.1; /* 4 / 40 */
-  --kima-radius-ratio-sm: 0.15; /* 6 / 40 */
-  --kima-radius-ratio-s: 0.15;
-  --kima-radius-ratio-md: 0.2; /* 8 / 40 */
-  --kima-radius-ratio-m: 0.2;
-  --kima-radius-ratio-control: 0.25; /* 10 / 40 */
-  --kima-radius-ratio-lg: 0.3; /* 12 / 40 */
-  --kima-radius-ratio-l: 0.3;
-  --kima-radius-ratio-alert: 0.35; /* 14 / 40 */
-  --kima-radius-ratio-panel: 0.4; /* 16 / 40 */
-  --kima-radius-ratio-card: 0.45; /* 18 / 40 */
-  --kima-radius-ratio-overlay: 0.5; /* 20 / 40 */
-  --kima-radius-ratio-xl: 0.5;
-  --kima-radius-ratio-island: 0.55; /* 22 / 40 */
 
   /* ---- Progress（M3E progress-indicator 官方 cssprop 编译值，2026-11-27 官网实测）----
    * 官方 --m3e-* → KIMA --kima-progress-*（重命名，值照抄）；
    * 颜色走主题角色映射：indicator = primary、track = secondaryContainer。 */
-  --kima-progress-linear-thickness: 4px;
-  --kima-progress-linear-shape: var(--kima-radius-xs);
-  --kima-progress-linear-wavy-amplitude: 3px;
-  --kima-progress-linear-wavy-wavelength: 40px;
-  --kima-progress-linear-wavy-indeterminate-wavelength: 24px;
   /* 圆环厚度 token 故意不给默认值：组件的自动厚度（直径×ratio，保底 1.5px）
    * 以「token 没显式设」为生效条件——这里给 4px 默认会把自动逻辑堵死成定厚。
    * 宿主想要定厚时自己设这个 token；CSS 侧的 var(..., 4px) 兜底不受影响。 */
-  --kima-progress-circular-flat-diameter: 40px;
-  --kima-progress-circular-wavy-diameter: 48px;
-  --kima-progress-circular-wavy-amplitude: 1.6px;
-  --kima-progress-circular-wavy-wavelength: 15px;
-  --kima-progress-color: var(--kima-primary);
-  --kima-progress-track-color: var(--kima-secondary-container);
 
   /* ---- Slider（M3E Slider 全量 token，SliderElement/ThumbElement/FocusRing 源码逐行）----
    * 官方名 --m3e-slider-* → --kima-slider-*；默认值 = M3E 源码编译值，不发明。 */
-  --kima-slider-min-width: 200px;
-  --kima-slider-small-height: 44px;
-  --kima-slider-medium-height: 52px;
-  --kima-slider-large-height: 68px;
-  --kima-slider-extra-large-height: 108px;
-  --kima-slider-extra-small-track-height: 16px;
-  --kima-slider-small-track-height: 24px;
-  --kima-slider-medium-track-height: 40px;
-  --kima-slider-large-track-height: 56px;
-  --kima-slider-extra-large-track-height: 96px;
-  --kima-slider-tick-size: 4px;
-  --kima-slider-tick-shape: var(--kima-radius-full);
-  --kima-slider-thumb-width: 4px;
-  --kima-slider-thumb-padding: 6px;
-  --kima-slider-thumb-pressed-width: 2px;
-  --kima-slider-thumb-shape: var(--kima-radius-full);
-  --kima-slider-corner-small: 8px;
-  --kima-slider-corner-medium: 12px;
-  --kima-slider-corner-large: 16px;
-  --kima-slider-corner-extra-large: 28px;
   /* 动效（MotionToken 编译值）：spring.fastEffects = 150ms cubic-bezier(0.31,0.94,0.34,1)。 */
-  --kima-slider-motion-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
-  --kima-slider-motion-short2: 100ms;
-  --kima-slider-motion-short3: 150ms;
   /* 焦点环：dev 与 input 的聚焦环同源（种子主色），官方 accent 蓝 alpha 处理不带入。 */
-  --kima-slider-focus-ring-color: var(--kima-primary);
-  --kima-slider-focus-ring-duration: 500ms;
-  --kima-slider-focus-ring-thickness: 3px;
-  --kima-slider-focus-ring-outward-offset: 2px;
-  --kima-slider-focus-ring-inward-offset: 0px;
-  --kima-slider-focus-ring-visibility: visible;
-  --kima-slider-focus-ring-growth-factor: 2;
 }
 
 /* 全局滚动条：细条、圆头、随主题配色，一次定义全部组件受益。

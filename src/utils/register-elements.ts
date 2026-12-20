@@ -2,6 +2,7 @@
 import { defineCustomElement, type Component } from "vue";
 import tokens from "../styles/_tokens.scss?inline";
 import { applyKimaTheme } from "./theme.ts";
+import { applyMotion } from "./motion.ts";
 import "./ripple.ts";
 
 const STYLE_ID = "kima-component-styles";
@@ -37,6 +38,7 @@ const canDefine = () => typeof document !== "undefined" && typeof customElements
 export function defineKimaElement(tagName: string, component: KimaComponent): void {
   if (!canDefine()) return;
   applyKimaTheme();
+  applyMotion();
   if (customElements.get(tagName)) return;
   injectStyles([component]);
   defineElement(tagName, component, `${tagName}-0`);
@@ -47,6 +49,7 @@ export function defineKimaElements(bySlug: Record<string, KimaComponent>): Recor
   const elements = Object.fromEntries(Object.entries(bySlug).map(([slug, component]) => [`kima-${slug}`, component]));
   if (!canDefine()) return elements;
   applyKimaTheme();
+  applyMotion();
   const pending = Object.entries(elements).filter(([tagName]) => !customElements.get(tagName));
   injectStyles(pending.map(([, component]) => component));
   pending.forEach(([tagName, component], index) => defineElement(tagName, component, `${tagName}-${index}`));

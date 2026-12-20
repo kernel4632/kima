@@ -4,11 +4,14 @@
  * 样式随组件模块自动注入，不需要单独引入 CSS。
  */
 import { applyKimaTheme } from "./utils/theme.ts";
+import { applyMotion } from "./utils/motion.ts";
 import "./styles/_tokens.scss";
 import "./utils/ripple.ts";
 
 applyKimaTheme();
+applyMotion();
 export { applyKimaTheme };
+export { applyMotion };
 
 export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaChoice } from "./components/choice.ce.vue";

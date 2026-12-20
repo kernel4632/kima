@@ -566,6 +566,7 @@ function circularWavyMotion(elapsed: number, waveCount: number) {
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
 import { loadingShapePolygons } from "../utils/loading-shapes.ts";
+import { useRadius } from "../utils/radius.ts";
 
 defineOptions({ inheritAttrs: false });
 
@@ -592,6 +593,8 @@ const props = withDefaults(defineProps<{
   showValue?: boolean;
   /** 厚度（像素）：线形条粗 / 圆环环粗统一入口。不传时线形 4px、圆环 flat 直径 15%、wavy 官方 4px。 */
   thickness?: number;
+  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。loading 承载容器固定药丸。 */
+  radius?: string | number | null;
 }>(), {
   value: 0,
   max: 100,
@@ -678,6 +681,7 @@ const wavyProgressValue = computed(() => wavyProgress(clampedValue.value, safeMa
 /* ============ 量测缓存（官方私有字段 + ResizeController） ============
  * 官方探针是架构决策：cssprop 只能通过 DOM 布局读像素。 */
 const root = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 /* loading 的承载容器（全圆固定造型）单独一个 ref：量测探针挂它身上。 */
 const containerRef = ref<HTMLElement | null>(null);
 const amplitudeProbe = ref<HTMLElement | null>(null);
@@ -1121,7 +1125,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     :aria-valuemax="safeMax"
     :aria-label="ariaLabel"
     v-bind="forwardedAttrs"
-    :style="rootStyle"
+    :style="[radiusStyle, rootStyle]"
   >
     <!-- ============ 线形（官方 LinearProgressIndicatorElement render 同构）============ -->
     <div v-if="!isCircular && !isLoading" class="progress" aria-hidden="true" :style="progressVars">
@@ -1382,7 +1386,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   position: relative;
   align-items: center;
   /* 线形轨道圆角固定走 token（满圆角档）；子段用 inherit 跟随。 */
-  border-radius: var(--kima-progress-linear-shape, var(--kima-radius-xs));
+  border-radius: 4px;
 }
 .kima-progress--linear .stroke,
 .kima-progress--linear .amplitude-and-wavelength {
@@ -1391,19 +1395,19 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 }
 .kima-progress--linear .stroke {
   width: 100%;
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
 }
 .kima-progress--linear .amplitude-and-wavelength {
-  height: var(--kima-progress-linear-wavy-amplitude, 3px);
+  height: 3px;
   width: var(
     --_linear-wavy-wavelength,
-    var(--kima-progress-linear-wavy-wavelength, 40px)
+    40px
   );
 }
 .kima-progress--linear .primary,
 .kima-progress--linear .secondary,
 .kima-progress--linear .stop {
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
   border-radius: inherit;
 }
 .kima-progress--linear .stop {
@@ -1413,20 +1417,20 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 
 /* flat 高度 = 厚度（119-121）。 */
 .kima-progress--linear.kima-progress--flat {
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
 }
 /* wavy 高度 = 厚度 + 波幅×2（122-128）。 */
 .kima-progress--linear.kima-progress--wavy {
-  --_linear-wavy-wavelength: var(--kima-progress-linear-wavy-wavelength, 40px);
+  --_linear-wavy-wavelength: 40px;
   height: calc(
-    var(--kima-progress-linear-thickness, 4px) +
-      calc(var(--_linear-wavy-amplitude, var(--kima-progress-linear-wavy-amplitude, 3px)) * 2)
+    4px +
+      calc(var(--_linear-wavy-amplitude, 3px) * 2)
   );
 }
 /* wavy 不定态波长 24px（129-132）。 */
 .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate,
 .kima-progress--linear.kima-progress--wavy.kima-progress--query {
-  --_linear-wavy-wavelength: var(--kima-progress-linear-wavy-indeterminate-wavelength, 24px);
+  --_linear-wavy-wavelength: 24px;
 }
 .kima-progress--linear.kima-progress--wavy .primary,
 .kima-progress--linear.kima-progress--wavy .secondary {
@@ -1437,14 +1441,14 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 .kima-progress--linear.kima-progress--wavy .complete {
   position: absolute;
   margin: auto;
-  top: calc(50% - calc(var(--kima-progress-linear-thickness, 4px) / 2));
+  top: calc(50% - calc(4px / 2));
   left: 0;
   right: 0;
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
   border-radius: inherit;
 }
 .kima-progress--linear.kima-progress--wavy .secondary {
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
 }
 .kima-progress--linear .wave {
   position: absolute;
@@ -1506,7 +1510,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 }
 .kima-progress--linear.kima-progress--determinate .gap,
 .kima-progress--linear.kima-progress--buffer .gap {
-  flex-basis: var(--kima-progress-linear-thickness, 4px);
+  flex-basis: 4px;
   flex-shrink: 1;
 }
 .kima-progress--linear.kima-progress--determinate .secondary,
@@ -1519,21 +1523,21 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   flex-shrink: 5;
   height: 100%;
   width: 100%;
-  background-color: var(--kima-progress-track-color, var(--kima-secondary-container));
+  background-color: var(--kima-secondary-container);
   -webkit-mask-image: radial-gradient(
     circle,
     black 0,
-    black calc(var(--kima-progress-linear-thickness, 4px) / 2),
-    transparent calc(var(--kima-progress-linear-thickness, 4px) / 2)
+    black calc(4px / 2),
+    transparent calc(4px / 2)
   );
   mask-image: radial-gradient(
     circle,
     black 0,
-    black calc(var(--kima-progress-linear-thickness, 4px) / 2),
-    transparent calc(var(--kima-progress-linear-thickness, 4px) / 2)
+    black calc(4px / 2),
+    transparent calc(4px / 2)
   );
-  -webkit-mask-size: calc(var(--kima-progress-linear-thickness, 4px) * 2) 100%;
-  mask-size: calc(var(--kima-progress-linear-thickness, 4px) * 2) 100%;
+  -webkit-mask-size: calc(4px * 2) 100%;
+  mask-size: calc(4px * 2) 100%;
   mask-repeat: repeat;
   animation: buffer 250ms linear infinite;
 }
@@ -1545,7 +1549,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     mask-position: 0 0;
   }
   to {
-    mask-position: calc(-1 * calc(var(--kima-progress-linear-thickness, 4px) * 2)) 0;
+    mask-position: calc(-1 * calc(4px * 2)) 0;
   }
 }
 .kima-progress--linear.kima-progress--buffer .secondary {
@@ -1598,31 +1602,31 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 .kima-progress--linear.kima-progress--flat.kima-progress--query .secondary,
 .kima-progress--linear.kima-progress--wavy .complete,
 .kima-progress--linear .stop {
-  background-color: var(--kima-progress-color, var(--kima-primary));
+  background-color: var(--kima-primary);
 }
 .kima-progress--linear.kima-progress--wavy .progress {
-  color: var(--kima-progress-color, var(--kima-primary));
+  color: var(--kima-primary);
 }
 .kima-progress--linear.kima-progress--determinate .secondary,
 .kima-progress--linear.kima-progress--buffer .secondary,
 .kima-progress--linear.kima-progress--flat.kima-progress--indeterminate .track,
 .kima-progress--linear.kima-progress--flat.kima-progress--query .track {
-  background-color: var(--kima-progress-track-color, var(--kima-secondary-container));
+  background-color: var(--kima-secondary-container);
 }
 .kima-progress--linear.kima-progress--wavy.kima-progress--indeterminate .track,
 .kima-progress--linear.kima-progress--wavy.kima-progress--query .track {
-  color: var(--kima-progress-track-color, var(--kima-secondary-container));
-  y: calc(50% - calc(var(--kima-progress-linear-thickness, 4px) / 2));
+  color: var(--kima-secondary-container);
+  y: calc(50% - calc(4px / 2));
   border-radius: inherit;
 }
 .kima-progress--linear.kima-progress--flat.kima-progress--indeterminate .track,
 .kima-progress--linear.kima-progress--flat.kima-progress--query .track {
   position: absolute;
   margin: auto;
-  top: calc(50% - calc(var(--kima-progress-linear-thickness, 4px) / 2));
+  top: calc(50% - calc(4px / 2));
   left: 0;
   right: 0;
-  height: var(--kima-progress-linear-thickness, 4px);
+  height: 4px;
   border-radius: inherit;
 }
 
@@ -1758,15 +1762,15 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   height: var(--kima-progress-circular-thickness, 4px);
 }
 .kima-progress--circular .amplitude-and-wavelength {
-  width: var(--kima-progress-circular-wavy-amplitude, 1.6px);
-  height: var(--kima-progress-circular-wavy-wavelength, 15px);
+  width: 1.6px;
+  height: 15px;
 }
 /* 直径：默认填满容器宽（#34 自动宽高，方形由 svg 宽高撑）；token 或 size 属性给显式直径。 */
 .kima-progress--circular.kima-progress--flat {
-  width: var(--kima-progress-circular-flat-diameter, 100%);
+  width: 40px;
 }
 .kima-progress--circular.kima-progress--wavy {
-  width: var(--kima-progress-circular-wavy-diameter, 100%);
+  width: 48px;
 }
 /* flat indeterminate 三层旋转（137-145）。 */
 .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .progress {
@@ -1811,10 +1815,10 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 }
 /* 轨道/前景配色（176-181）。 */
 .kima-progress--circular .track {
-  color: var(--kima-progress-track-color, var(--kima-secondary-container));
+  color: var(--kima-secondary-container);
 }
 .kima-progress--circular .active-track {
-  color: var(--kima-progress-color, var(--kima-primary));
+  color: var(--kima-primary);
 }
 /* wavy determinate 波动（182-185）：每波 8s/波数。 */
 .kima-progress--circular .wave {
@@ -1881,8 +1885,8 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     fill: Canvas;
   }
   .kima-progress--circular.kima-progress--flat .circle {
-    border-color: var(--kima-progress-color, var(--kima-primary))
-      var(--kima-progress-color, var(--kima-primary)) Canvas Canvas;
+    border-color: var(--kima-primary)
+      var(--kima-primary) Canvas Canvas;
   }
 }
 
@@ -1925,7 +1929,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   justify-content: center;
   overflow: hidden;
   /* 圆形承载容器；固定全圆造型。 */
-  border-radius: var(--kima-radius-full);
+  border-radius: 999px;
 
   /* 官方 .container.animate / .container.pull 类分支。 */
   &--animate {

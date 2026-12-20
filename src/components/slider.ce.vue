@@ -46,7 +46,7 @@
 -->
 <script setup lang="ts">
 import { computed, getCurrentInstance, markRaw, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
-import { useNormalizedRadius } from "../utils/radius.ts";
+import { useRadius } from "../utils/radius.ts";
 
 defineOptions({ inheritAttrs: false });
 
@@ -195,8 +195,8 @@ function syncThumbsFromModel(model: number | number[]): void {
 const root = ref<HTMLElement | null>(null); /* .kima-slider = 官方 :host */
 /* 圆角归一到拇指（thumb 的 handle 是造型件）：测量第一个 thumb，
  * 数据写在根上让两个 thumb 共用同一个值。 */
-const firstThumb = ref<HTMLElement | null>(null);
-const { radiusAttrs, radiusStyle } = useNormalizedRadius(firstThumb, () => props.radius, { writeTo: root });
+
+const { radiusStyle } = useRadius(() => props.radius);
 
 /* 轴量测（官方 #updateCachedDimensions）：RO 与 pointerdown 刷新；
  * 刻度重叠隐藏要像素 span，所以只留这一处量测。 */
@@ -511,7 +511,7 @@ function changeThumb(thumb: ThumbState, value: number, animate = false): void {
         },
         { once: true },
       );
-      thumb.el!.style.transition = `${vertical.value ? "bottom" : "inset-inline-start"} var(--kima-slider-motion-fast-effects)`;
+      thumb.el!.style.transition = `${vertical.value ? "bottom" : "inset-inline-start"} 150ms cubic-bezier(0.31, 0.94, 0.34, 1)`;
     }
     changedThumbs.add(thumb);
     thumb.value = value;
@@ -545,7 +545,6 @@ function thumbLabelText(thumb: ThumbState): string {
 function setThumbEl(thumb: ThumbState, el: unknown): void {
   const node = (el as HTMLElement | null) ?? null;
   thumb.el = node ? markRaw(node) : null;
-  if (thumb === thumbs.value[0]) firstThumb.value = node;
 }
 
 /* ============ 生命周期（connectedCallback / disconnectedCallback / updated） ============ */
@@ -608,8 +607,8 @@ axis.value = measureAxis();
 <template>
   <div
     ref="root"
-    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
-    :style="[radiusStyle, ratioStyle]"
+    v-bind="forwardedAttrs"
+    :style="ratioStyle"
     class="kima-slider"
     :class="[
       `kima-slider--${size}`,
@@ -668,7 +667,7 @@ axis.value = measureAxis();
         :aria-label="label || undefined"
         :data-dirty="thumb.dirty ? '' : undefined"
         :data-touched="thumb.touched ? '' : undefined"
-        :style="{ '--_thumb-ratio': thumbRatioOf(thumb) }"
+        :style="[radiusStyle, { '--_thumb-ratio': thumbRatioOf(thumb) }]"
         @focusout="thumb.touched = true"
       >
         <div class="label" aria-hidden="true">{{ thumbLabelText(thumb) }}</div>
@@ -692,7 +691,6 @@ axis.value = measureAxis();
 
 <style scoped lang="scss">
 @use "sass:map";
-@use "../styles/mixins" as *;
 
 /* ============ M3E SliderElement.ts / SliderThumbElement.ts / FocusRingElement.ts 逐行照抄 ============
  * :host → .kima-slider；:state(--x) → .kima-slider--x；
@@ -704,14 +702,12 @@ axis.value = measureAxis();
 .kima-slider {
   display: inline-block;
   vertical-align: middle;
-  min-inline-size: var(--kima-slider-min-width, 200px);
+  min-inline-size: 200px;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   line-height: 0;
-  /* 圆角数据挂在根上（测量对象是拇指），拇指取 --kima-radius-resolved。 */
-  @include kima-radius-vars;
 }
 .kima-slider[hidden] {
   display: none;
@@ -782,8 +778,8 @@ $slider-shape-groups: (
 .kima-slider--animating .track-inactive.start,
 .kima-slider--animating .track-inactive.end {
   transition:
-    margin-inline-start var(--kima-slider-motion-fast-effects),
-    width var(--kima-slider-motion-fast-effects);
+    margin-inline-start 150ms cubic-bezier(0.31, 0.94, 0.34, 1),
+    width 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
 }
 
 /* ---- .base / .track / 轨道三段（330-367）---- */
@@ -798,7 +794,7 @@ $slider-shape-groups: (
   outline: none;
   touch-action: none;
   /* 拇指包裹宽（4+6×2）与可移动跨度：轨道三段 / thumb / 刻度位置全由 ratio × span 推导。 */
-  --_slider-thumb-size: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
+  --_slider-thumb-size: calc(4px + calc(6px * 2));
   --_slider-span: calc(100% - var(--_slider-thumb-size));
 }
 .kima-slider .track {
@@ -854,7 +850,7 @@ $slider-shape-groups: (
 .kima-slider .ticks {
   position: absolute;
   width: 100%;
-  height: var(--kima-slider-tick-size, 4px);
+  height: 4px;
   overflow: visible;
   touch-action: none;
 }
@@ -863,12 +859,12 @@ $slider-shape-groups: (
   top: 0;
   touch-action: none;
   inset-inline-start: calc(
-    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
+    4px + calc(4px / 2) +
       var(--_tick-ratio, 0) * var(--_slider-span)
   );
-  width: var(--kima-slider-tick-size, 4px);
-  height: var(--kima-slider-tick-size, 4px);
-  border-radius: var(--kima-slider-tick-shape, var(--kima-radius-full));
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
 }
 .kima-slider .tick.hidden {
   visibility: hidden;
@@ -965,7 +961,7 @@ $slider-shape-groups: (
  * 保持官方的覆盖方向（vertical 覆盖横向，而不是反过来）。 */
 .kima-slider.kima-slider--vertical {
   min-inline-size: auto;
-  min-block-size: var(--kima-slider-min-width, 200px);
+  min-block-size: 200px;
   /* 根是 .base 的包含块。 */
   position: relative;
 }
@@ -1050,20 +1046,20 @@ $slider-shape-groups: (
 .kima-slider.kima-slider--vertical.kima-slider--animating .track-inactive.start,
 .kima-slider.kima-slider--vertical.kima-slider--animating .track-inactive.end {
   transition:
-    bottom var(--kima-slider-motion-fast-effects),
-    height var(--kima-slider-motion-fast-effects);
+    bottom 150ms cubic-bezier(0.31, 0.94, 0.34, 1),
+    height 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
 }
 .kima-slider.kima-slider--vertical .ticks {
-  width: var(--kima-slider-tick-size, 4px);
+  width: 4px;
   height: 100%;
   /* 刻度列居中到轨道列（根 44 宽、轨道 16 居中），圆点不再悬在左缘空白。 */
-  inset-inline-start: calc(50% - var(--kima-slider-tick-size, 4px) / 2);
+  inset-inline-start: calc(50% - 4px / 2);
 }
 .kima-slider.kima-slider--vertical .tick {
   top: auto;
   inset-inline-start: 0;
   bottom: calc(
-    var(--kima-slider-tick-size, 4px) + calc(var(--kima-slider-tick-size, 4px) / 2) +
+    4px + calc(4px / 2) +
       var(--_tick-ratio, 0) * var(--_slider-span)
   );
 }
@@ -1084,7 +1080,7 @@ $slider-shape-groups: (
    * 归一值在根上算出（测量对象就是这个拇指），用 var 兜底读。
    * 胶囊拇指豁免 squircle：full 档保持圆弧。内部 base/touch/focus-ring 全部
    * border-radius/corner-shape: inherit，一处覆写全链生效。 */
-  border-radius: var(--kima-radius-resolved, var(--kima-slider-thumb-shape, var(--kima-radius-full)));
+  border-radius: 999px;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -1123,7 +1119,7 @@ $slider-shape-groups: (
   justify-content: center;
   height: 100%;
   border-radius: inherit;
-  width: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
+  width: calc(4px + calc(6px * 2));
 }
 
 /* ---- FocusRingElement.ts（焦点环原语，官方逐行）----
@@ -1132,10 +1128,10 @@ $slider-shape-groups: (
 .kima-slider-thumb .focus-ring {
   display: block;
   position: absolute;
-  top: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  bottom: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  left: var(--kima-slider-focus-ring-thickness, 3px);
-  right: var(--kima-slider-focus-ring-thickness, 3px);
+  top: calc(0px - 3px);
+  bottom: calc(0px - 3px);
+  left: 3px;
+  right: 3px;
   pointer-events: none;
   border-radius: inherit;
   corner-shape: inherit;
@@ -1155,15 +1151,15 @@ $slider-shape-groups: (
   border-radius: inherit;
   corner-shape: inherit;
   z-index: 1;
-  outline-color: var(--kima-slider-focus-ring-color, var(--kima-primary));
-  outline-width: var(--kima-slider-focus-ring-thickness, 3px);
-  visibility: var(--kima-slider-focus-ring-visibility, visible);
+  outline-color: var(--kima-primary);
+  outline-width: 3px;
+  visibility: visible;
 }
 .kima-slider-thumb .focus-ring:not([inward]) .outline {
-  outline-offset: var(--kima-slider-focus-ring-outward-offset, 2px);
+  outline-offset: 2px;
 }
 .kima-slider-thumb .focus-ring[inward] .outline {
-  outline-offset: calc(var(--kima-slider-focus-ring-inward-offset, 0px) - var(--kima-slider-focus-ring-thickness, 3px));
+  outline-offset: calc(0px - 3px);
 }
 
 /* .outline.visible：官方由 FocusController 驱动（键盘触发）；thumb 内等价 :focus-visible。 */
@@ -1171,23 +1167,23 @@ $slider-shape-groups: (
   outline-style: solid;
 }
 .kima-slider-thumb:focus-visible .focus-ring:not([inward]) .outline {
-  animation: kima-slider-ring-grow-shrink var(--kima-slider-focus-ring-duration, 500ms);
+  animation: kima-slider-ring-grow-shrink 500ms;
 }
 .kima-slider-thumb:focus-visible .focus-ring[inward] .outline {
-  animation: kima-slider-ring-shrink-grow var(--kima-slider-focus-ring-duration, 500ms);
+  animation: kima-slider-ring-shrink-grow 500ms;
 }
 @keyframes kima-slider-ring-grow-shrink {
   50% {
-    outline-width: calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2));
+    outline-width: calc(3px * 2);
   }
 }
 @keyframes kima-slider-ring-shrink-grow {
   50% {
     outline-offset: calc(
-      var(--kima-slider-focus-ring-inward-offset, 0px) -
-        calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2))
+      0px -
+        calc(3px * 2)
     );
-    outline-width: calc(var(--kima-slider-focus-ring-thickness, 3px) * var(--kima-slider-focus-ring-growth-factor, 2));
+    outline-width: calc(3px * 2);
   }
 }
 @media (prefers-reduced-motion) {
@@ -1213,14 +1209,14 @@ $slider-shape-groups: (
   opacity: var(--_slider-label-opacity, 0);
   transform: var(--_slider-label-transform, scale(0));
   transition:
-    opacity var(--kima-slider-motion-short3, 150ms) var(--kima-ease-standard),
-    transform var(--kima-slider-motion-short3, 150ms) var(--kima-ease-standard),
-    visibility var(--kima-slider-motion-short3, 150ms) var(--kima-ease-standard) allow-discrete;
+    opacity 150ms var(--kima-ease-standard),
+    transform 150ms var(--kima-ease-standard),
+    visibility 150ms var(--kima-ease-standard) allow-discrete;
   width: var(--kima-slider-label-width, 48px);
   height: var(--kima-slider-label-height, 44px);
   top: calc(0px - var(--kima-slider-label-height, 44px) - var(--kima-slider-label-margin, 4px));
   inset-inline-start: calc(0px - 100%);
-  border-radius: var(--kima-slider-label-shape, var(--kima-radius-full));
+  border-radius: 999px;
   background-color: var(--kima-slider-label-container-color, var(--kima-inverse-surface, var(--kima-primary)));
   color: var(--kima-slider-label-color, var(--kima-inverse-on-surface, var(--kima-on-primary)));
   font-size: var(--kima-slider-label-font-size, 12px);
@@ -1238,14 +1234,14 @@ $slider-shape-groups: (
 /* .handle（158-163）：4px 竖条，宽度 short2 过渡。 */
 .kima-slider-thumb .handle {
   height: 100%;
-  width: var(--kima-slider-thumb-width, 4px);
+  width: 4px;
   border-radius: inherit;
-  transition: width var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
+  transition: width 100ms var(--kima-ease-standard);
 }
 
 /* 按压/聚焦/拖动态 → 2px（164-166）。 */
 .kima-slider-thumb:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"]) .handle {
-  width: var(--kima-slider-thumb-pressed-width, 2px);
+  width: 2px;
 }
 
 /* handle 配色（167-173）。 */
@@ -1284,7 +1280,7 @@ $slider-shape-groups: (
   /* 垂直定位：自底向上 ratio × span。 */
   bottom: calc(var(--_thumb-ratio, 0) * var(--_slider-span));
   inset-inline: 0;
-  height: calc(var(--kima-slider-thumb-width, 4px) + calc(var(--kima-slider-thumb-padding, 6px) * 2));
+  height: calc(4px + calc(6px * 2));
 }
 .kima-slider-thumb--vertical .touch {
   height: auto;
@@ -1301,19 +1297,19 @@ $slider-shape-groups: (
 }
 .kima-slider-thumb--vertical .handle {
   width: 100%;
-  height: var(--kima-slider-thumb-width, 4px);
-  transition: height var(--kima-slider-motion-short2, 100ms) var(--kima-ease-standard);
+  height: 4px;
+  transition: height 100ms var(--kima-ease-standard);
 }
 .kima-slider-thumb--vertical:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"])
   .handle {
   width: 100%;
-  height: var(--kima-slider-thumb-pressed-width, 2px);
+  height: 2px;
 }
 .kima-slider-thumb--vertical .focus-ring {
-  top: var(--kima-slider-focus-ring-thickness, 3px);
-  bottom: var(--kima-slider-focus-ring-thickness, 3px);
-  left: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
-  right: calc(0px - var(--kima-slider-focus-ring-thickness, 3px));
+  top: 3px;
+  bottom: 3px;
+  left: calc(0px - 3px);
+  right: calc(0px - 3px);
 }
 .kima-slider-thumb--vertical .label {
   top: calc(50% - calc(var(--kima-slider-label-height, 44px) / 2));

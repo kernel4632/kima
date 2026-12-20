@@ -14,6 +14,12 @@ import {
 
 export const DEFAULT_KIMA_SEED = "#6750a4";
 export const KIMA_ERROR_SEED = "#b3261e";
+
+/** 错误种子：CSS --kima-error-seed > 常量兜底（lab 母体值面板可改）。 */
+function resolveErrorSeed(): string {
+  if (typeof window === "undefined") return KIMA_ERROR_SEED;
+  return getComputedStyle(document.documentElement).getPropertyValue("--kima-error-seed").trim() || KIMA_ERROR_SEED;
+}
 const STYLE_ID = "kima-tokens";
 
 /* 表面阶梯 tonal：surface 走 Scheme.surface，四档容器走 neutral tonal。 */
@@ -31,7 +37,7 @@ export function applyKimaTheme(seed?: string): void {
   if (typeof window === "undefined") return;
   const value = seed || resolveKimaSeed();
   const theme = themeFromSourceColor(argbFromHex(value));
-  const errorTheme = themeFromSourceColor(argbFromHex(KIMA_ERROR_SEED));
+  const errorTheme = themeFromSourceColor(argbFromHex(resolveErrorSeed()));
   const light = theme.schemes.light;
   const dark = theme.schemes.dark;
   const errorLight = errorTheme.schemes.light;
