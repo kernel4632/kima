@@ -55,6 +55,18 @@ function applyDuration() {
   save();
 }
 
+/* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
+function resetAll() {
+  seed.value = "#6750a4";
+  errorSeed.value = "#b3261e";
+  durationBase.value = 200;
+  localStorage.removeItem(LS_KEY);
+  document.documentElement.style.setProperty("--kima-seed", seed.value);
+  document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
+  document.documentElement.style.setProperty("--kima-duration-base", "200ms");
+  applyKimaTheme();
+}
+
 try {
   const stored: Stored = JSON.parse(localStorage.getItem(LS_KEY) ?? "{}");
   if (stored.seed) {
@@ -77,7 +89,10 @@ try {
 
 <template>
   <aside class="global-controls" :class="{ 'global-controls--open': open }">
-    <KimaButton variant="text" @click="open = !open">{{ open ? "收起母体值" : "母体值" }}</KimaButton>
+    <div class="global-controls__head">
+      <KimaButton variant="text" @click="open = !open">{{ open ? "收起母体值" : "母体值" }}</KimaButton>
+      <KimaButton variant="text" @click="resetAll">重置</KimaButton>
+    </div>
     <div v-if="open" class="global-controls__body">
       <label>
         种子色
@@ -117,6 +132,11 @@ try {
   background: var(--kima-surface-container-high);
   color: var(--kima-on-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.global-controls__head {
+  display: flex;
+  gap: 4px;
 }
 
 .global-controls__body {
