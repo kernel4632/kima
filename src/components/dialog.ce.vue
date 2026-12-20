@@ -6,7 +6,9 @@
      打开时焦点移入卡片、关闭后还给触发元素；正文可用默认插槽换成任意内容（如列表），
      底部操作用 actions 插槽覆盖；不要底部按钮用 :actions="false"——Vue 编译器会把空模板插槽
      直接丢掉，「插槽传空」在 Vue 宿主里不可靠（#26）。
-     调用示例：<kima-dialog open label="确认" supporting="此操作无法撤销"></kima-dialog> -->
+     调用示例：<kima-dialog open label="确认" supporting="此操作无法撤销"></kima-dialog>
+     属性 doc：icon 前置大图标 / label 标题 / supporting 正文 / width 卡片宽 /
+     closable 右上角关闭 / placement 居中或底部抽屉 / actions 底部操作区显隐 / radius 圆角。 -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
@@ -15,22 +17,15 @@ import KimaButton from "./button.ce.vue";
 
 const openModel = defineModel<boolean>("open", { default: false });
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 前置图标名：「图标库:图标名」，画在标题上方的居中大图标（主色）。 */
   icon?: string;
-  /** 标题。 */
   label?: string;
-  /** 正文（标题下的说明文字）；有默认插槽时被插槽内容替代。 */
   supporting?: string;
-  /** 卡片宽度（像素），M3 默认 312。 */
   width?: number;
-  /** 右上角显示关闭按钮。 */
   closable?: boolean;
-  /** 位置：center 居中卡片、bottom 底部抽屉（贴底、顶部圆角、自下而上进场）。 */
   placement?: "center" | "bottom";
-  /** 底部操作区显隐：false 时取消/确定与 actions 插槽都不渲染（原生宿主用 el.actions = false）。 */
   actions?: boolean;
-  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
 }>(), {
   icon: "",
@@ -54,19 +49,10 @@ const { radiusStyle } = useRadius(() => props.radius);
 /** 打开前的焦点元素：关闭后还回去，键盘焦点不丢。 */
 let restoreFocus: HTMLElement | null = null;
 
-function close() {
-  openModel.value = false;
-  emit("cancel");
-}
-
-function confirm() {
-  openModel.value = false;
-  emit("ok");
-}
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape") close();
-}
+/* ---- 开关与焦点 ---- */
+const close = () => { openModel.value = false; emit("cancel"); };
+const confirm = () => { openModel.value = false; emit("ok"); };
+const onKeydown = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
 
 watch(openModel, (isOpen) => {
   if (isOpen) {
@@ -174,7 +160,6 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-sizing: border-box;
   width: var(--kima-dialog-w, 312px);
   max-width: 100%;
   max-height: 100%;
@@ -221,19 +206,9 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   }
 }
 
-.kima-dialog__icon {
-  display: flex;
-  justify-content: center;
-  color: var(--kima-primary);
-}
+.kima-dialog__icon { display: flex; justify-content: center; color: var(--kima-primary); }
 
-.kima-dialog__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 32px;
-  color: var(--kima-on-surface);
-}
+.kima-dialog__title { margin: 0; font-size: 24px; font-weight: 400; line-height: 32px; color: var(--kima-on-surface); }
 
 /* 有图标时整体居中（M3 规格：icon/headline/supporting 皆居中）；无图标左对齐。 */
 .kima-dialog__card--with-icon {
@@ -243,12 +218,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
   }
 }
 
-.kima-dialog__supporting {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--kima-on-surface-variant);
-}
+.kima-dialog__supporting { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kima-on-surface-variant); }
 
 .kima-dialog__actions {
   display: flex;
