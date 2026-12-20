@@ -5,14 +5,17 @@
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
      行不带底色和圆角：多行叠放即拼成一张连续卡片（无缝），卡片底色 surface-container-high
      与 16 圆角由行容器（kima-list-card 类）给，组内行之间出细分隔线；
+     静态行：没绑点击自动静态（无 pointer/涟漪/悬停底），或 static 属性强制——设置页的行多数不可点；
+     标题/副文本窄容器允许换行（M3 list 规格 can wrap or be truncated，换行优先）；
      tone 属性给图标块上色：图标用该色实色，块底用同色半透明（color-mix 22%）叠在卡片上，
      深浅色都自然适配；不设 tone 走默认 secondary-container 紫。
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
+import { computed, useAttrs } from "vue";
 import KimaIcon from "./icon.ce.vue";
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** 前置图标名：「图标库:图标名」，画在行首的圆角图标块里。 */
   icon?: string;
   /** 主标题。 */
@@ -24,6 +27,8 @@ withDefaults(defineProps<{
   /** 图标块颜色：任意 CSS 颜色（主题角色、色值都行），图标实色 + 块底同色半透明。 */
   tone?: string;
   disabled?: boolean;
+  /** 强制静态行：无 pointer/涟漪/悬停底；不传时按是否绑定点击自动切换。 */
+  static?: boolean;
 }>(), {
   icon: "",
   label: "",
@@ -31,19 +36,24 @@ withDefaults(defineProps<{
   arrow: false,
   tone: "",
   disabled: false,
+  static: false,
 });
+
+const attrs = useAttrs();
+/* 静态判定：绑了点击才 interactive（宿主 v-on:click 落在 attrs.onClick）；static 属性强制静态。 */
+const interactive = computed(() => !props.static && attrs.onClick !== undefined);
 </script>
 
 <template>
   <div
     class="kima-list"
-    :class="{ 'kima-list--disabled': disabled }"
+    :class="{ 'kima-list--disabled': disabled, 'kima-list--static': !interactive }"
     :style="tone ? {
       '--kima-list-icon-bg': `color-mix(in srgb, ${tone} 22%, transparent)`,
       '--kima-list-icon-color': tone,
     } : undefined"
     role="listitem"
-    ripple
+    :ripple="interactive ? '' : null"
     :aria-disabled="disabled || undefined"
   >
     <div class="kima-list__line">
@@ -79,7 +89,12 @@ withDefaults(defineProps<{
   user-select: none;
   transition: background var(--kima-duration-fast) var(--kima-ease-standard);
 
-  &:hover:not(.kima-list--disabled) {
+  /* 静态行（没绑点击或 static）：无 pointer、无悬停底。 */
+  &--static {
+    cursor: default;
+  }
+
+  &:hover:not(.kima-list--static):not(.kima-list--disabled) {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
@@ -138,22 +153,19 @@ withDefaults(defineProps<{
   }
 
   /* 标题/副文本层级同 main 官方档：字号、字重、颜色三处拉开。 */
+  /* M3 list 规格 can wrap or be truncated：换行优先，窄容器折行不截断。 */
   &__headline {
     font-size: 14px;
     line-height: 20px;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   &__supporting {
     font-size: 12px;
     line-height: 16px;
     color: var(--kima-on-surface-variant);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }
 

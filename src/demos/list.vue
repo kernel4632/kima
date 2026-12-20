@@ -20,7 +20,7 @@ const prompt = ref("");
     <section class="list-demo__group">
       <h4>通用设置</h4>
       <div class="kima-list-card">
-        <KimaList icon="hugeicons:settings-01" label="通用" supporting="主题、强调色、界面偏好和工具过程" arrow tone="var(--kima-primary)" />
+        <KimaList icon="hugeicons:settings-01" label="通用" supporting="主题、强调色、界面偏好和工具过程" arrow tone="var(--kima-primary)" @click="() => {}" />
       </div>
     </section>
 
@@ -39,10 +39,10 @@ const prompt = ref("");
     <section class="list-demo__group">
       <h4>设置行 · 行 + 行下控件</h4>
       <div class="kima-list-card">
-        <KimaList icon="hugeicons:chart" label="采样温度" supporting="越低越稳、越高越发散" tone="var(--kima-accent-blue)">
+        <KimaList icon="hugeicons:chart" label="采样温度" supporting="越低越稳、越高越发散" tone="var(--kima-accent-blue)" static>
           <template #control><KimaSlider v-model="temp" label="温度" /></template>
         </KimaList>
-        <KimaList icon="hugeicons:globe" label="回复格式" supporting="模型输出的组织方式" tone="var(--kima-accent-green)">
+        <KimaList icon="hugeicons:globe" label="回复格式" supporting="模型输出的组织方式" tone="var(--kima-accent-green)" static>
           <template #control>
             <div class="list-demo__chips">
               <KimaChoice variant="chip" type="radio" name="demo-fmt" v-model="fmtJson">JSON</KimaChoice>
@@ -51,7 +51,7 @@ const prompt = ref("");
             </div>
           </template>
         </KimaList>
-        <KimaList icon="hugeicons:file-edit" label="系统提示词" supporting="全局助手行为和回复风格" tone="var(--kima-primary)">
+        <KimaList icon="hugeicons:file-edit" label="系统提示词" supporting="全局助手行为和回复风格" tone="var(--kima-primary)" static>
           <template #control><KimaInput v-model="prompt" multiline :rows="2" placeholder="写点系统提示词…" /></template>
         </KimaList>
       </div>
