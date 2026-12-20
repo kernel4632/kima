@@ -1,6 +1,6 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
      骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
-     带 items 就是下拉字段：字段旁出箭头、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     带 items 就是下拉字段：箭头开关列表、鼠标点选项选中；打字直接改值；change 每键发。
      尾簇 = 眼睛 / 清除 / 箭头 / #action 插槽；多行有 action 内容时尾簇沉到容器右下成胶囊。
      弹层不在组件里：宿主自己挂 KimaPopover（v-model:open + anchor 指字段），选项行绑 exposed 件：
      <KimaPopover v-model:open="open" :anchor="inputRef.fieldEl">
@@ -9,9 +9,8 @@
            :label="item.label" :supporting="item.description" static @click="inputRef.selectItem(item)" />
        </div>
      </KimaPopover>
-     值语义：不带 items 时是纯文本；带 items 时是选中项的 value（或 freeSolo 的自由文本），null 为空。
-     键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
-     原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
+     值语义：不带 items 时是纯文本；带 items 时打字是文字、点选项是选项值，null 为空。
+     原生表单：下拉模式用隐藏 input 提交 String(value)；input / change 都每键发文字。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
 效果：
 {
@@ -29,7 +28,7 @@
 }
 -->
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
 import { animate } from "motion-v";
 import { readStandardMotion } from "../utils/motion.ts";
@@ -75,8 +74,6 @@ const props = withDefaults(defineProps<{
   autocomplete?: string;
   /** 下拉选项：{ value, label, disabled, description }；给了就是下拉字段。 */
   items?: SelectItem[];
-  /** 下拉模式下打的字直接成为值（不受列表限制）。 */
-  freeSolo?: boolean;
   required?: boolean;
   /** type=password 时尾部加显隐切换眼睛按钮（M3 web 惯例）；可关。 */
   passwordToggle?: boolean;
@@ -99,7 +96,6 @@ const props = withDefaults(defineProps<{
   maxlength: 0,
   autocomplete: "",
   items: undefined,
-  freeSolo: false,
   required: false,
   passwordToggle: true,
 });
@@ -166,29 +162,16 @@ watch(
 );
 onBeforeUnmount(() => heightAnimation?.stop());
 
-/* --- 下拉机器（带 items 才活） --- */
+/* --- 下拉机器（带 items 才活）：箭头开关、鼠标点选、打字改值；过滤/键盘/展开时机/去重全删 --- */
 const hasItems = computed(() => Array.isArray(props.items) && !props.multiline);
 const itemList = computed<SelectItem[]>(() => (Array.isArray(props.items) ? props.items : []));
 const open = computed(() => openModel.value && !props.disabled && hasItems.value);
-const selectedItem = computed(() => itemList.value.find((item) => Object.is(item.value, model.value)) ?? null);
-const visibleItems = computed(() => {
-  const text = typed.value ? query.value.trim().toLocaleLowerCase() : "";
-  if (!text) return itemList.value;
-  return itemList.value.filter((item) => `${item.label} ${item.description ?? ""}`.toLocaleLowerCase().includes(text));
-});
-const enabledIndexes = computed(() => visibleItems.value.flatMap((item, index) => (item.disabled ? [] : [index])));
-const activeId = computed(() => (open.value && activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined));
+/* 暴露给宿主 popover 选项行：列表全量，不过滤。 */
+const visibleItems = itemList;
 const nativeValue = computed(() => textOf(model.value));
 
 const baseId = `kima-input-${useId()}`;
 const listboxId = `${baseId}-listbox`;
-const query = ref("");
-/* 展开时字段文字是选中项的标签，不能当过滤条件；用户真打过字才开始过滤。 */
-const typed = ref(false);
-const activeIndex = ref(-1);
-/* change 的去重基准：打字（update）不算确认，确认过才发 change。 */
-const committed = ref(model.value);
-let restoreFocus = true;
 
 function isSelected(item: SelectItem) {
   return Object.is(item.value, model.value);
@@ -198,121 +181,42 @@ function textOf(value: string | number | boolean | null) {
   return value === null || value === undefined ? "" : String(value);
 }
 
-const canClear = computed(() => props.clearable && !props.disabled && !props.readonly
-  && (textOf(model.value).length > 0 || (hasItems.value && query.value.length > 0)));
+const canClear = computed(() => props.clearable && !props.disabled && !props.readonly && textOf(model.value).length > 0);
 
-/* 字段显示的文字：纯模式就是模型值；下拉模式开着时是用户打的字，关着时是选中项的文字。 */
-const fieldValue = computed(() => (hasItems.value ? query.value : textOf(model.value)));
-
-/* 高亮移动：aria-activedescendant 指选项，焦点留在字段上；滚进可视区。 */
-function highlight(index: number) {
-  activeIndex.value = index;
-  nextTick(() => document.getElementById(`${listboxId}-option-${index}`)?.scrollIntoView({ block: "nearest" }));
-}
-
-function firstEnabled() {
-  return enabledIndexes.value[0] ?? -1;
-}
-
-function lastEnabled() {
-  const indexes = enabledIndexes.value;
-  return indexes[indexes.length - 1] ?? -1;
-}
-
-function selectedVisibleIndex() {
-  const index = visibleItems.value.findIndex((item) => isSelected(item) && !item.disabled);
-  return index >= 0 ? index : firstEnabled();
-}
-
-function moveActive(step: number) {
-  const indexes = enabledIndexes.value;
-  if (!indexes.length) return;
-  const current = indexes.indexOf(activeIndex.value);
-  const next = current < 0 ? (step > 0 ? 0 : indexes.length - 1) : (current + step + indexes.length) % indexes.length;
-  highlight(indexes[next]);
-}
-
-function selectedText() {
-  return selectedItem.value?.label ?? "";
-}
-
-/* 字段文字的基准：选中项的标签；freeSolo 没命中列表时退回值本身。 */
-function restoredQuery() {
-  return selectedText() || (props.freeSolo && model.value != null ? String(model.value) : "");
-}
-
-/* 字段文字复位到基准并停止过滤：展开、提交收尾、外部改值、挂载共用这一个入口。 */
-function syncFieldText() {
-  query.value = restoredQuery();
-  typed.value = false;
-}
-
-/* 关弹层时把焦点还给字段，而字段聚焦即展开——还原焦点那一下要压住展开，否则清完值弹层又弹开。 */
-let suppressFocusOpen = false;
-function focusField() {
-  suppressFocusOpen = true;
-  fieldRef.value?.focus();
-  suppressFocusOpen = false;
-}
+/* 字段显示的文字：模型值直接（下拉打字也写模型）。 */
+const fieldValue = computed(() => textOf(model.value));
 
 function openSelect() {
   if (props.disabled || open.value) return;
-  syncFieldText();
   openModel.value = true;
 }
 
-function closeSelect(returnToField = true) {
+function closeSelect() {
   if (!open.value) return;
-  restoreFocus = returnToField;
   openModel.value = false;
 }
 
 function toggleSelect() {
-  if (open.value) closeSelect(true);
+  if (open.value) closeSelect();
   else openSelect();
-}
-
-function setModelValue(value: string | number | boolean | null, commit = false) {
-  if (!Object.is(value, model.value)) model.value = value;
-  if (commit) emitCommitted(value);
-}
-
-function emitCommitted(value: string | number | boolean | null) {
-  if (Object.is(value, committed.value)) return;
-  committed.value = value;
-  emit("change", value);
-}
-
-/* 关闭前收尾输入文字：freeSolo 把打的字定为值；否则字段文字复位到选中项。 */
-function commitInput() {
-  if (props.freeSolo) setModelValue(query.value === "" ? null : query.value, true);
-  else syncFieldText();
 }
 
 function selectItem(item: SelectItem) {
   if (props.disabled || item.disabled) return;
-  query.value = item.label;
-  setModelValue(item.value, true);
-  closeSelect(true);
+  model.value = item.value;
+  emit("change", item.value);
+  closeSelect();
 }
 
 function onInput(event: Event) {
   const text = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
-  if (hasItems.value) {
-    query.value = text;
-    typed.value = true;
-    emit("input", text);
-    if (!open.value) openModel.value = true;
-    if (props.freeSolo) setModelValue(text === "" ? null : text);
-    return;
-  }
   model.value = text;
+  emit("input", text);
+  if (hasItems.value) emit("change", text);
 }
 
 function onFocus(event: FocusEvent) {
   emit("focus", event);
-  /* 下拉模式聚焦即展开（combobox 同款）；纯模式聚焦只管光标。 */
-  if (hasItems.value && !open.value && !suppressFocusOpen) openSelect();
 }
 
 function onBlur(event: FocusEvent) {
@@ -320,127 +224,22 @@ function onBlur(event: FocusEvent) {
 }
 
 function onClear() {
-  query.value = "";
+  model.value = hasItems.value ? null : "";
   if (hasItems.value) {
-    setModelValue(null, true);
-    closeSelect(true);
-  } else {
-    model.value = "";
+    emit("change", null);
+    closeSelect();
   }
   emit("clear");
-  focusField();
-}
-
-/* 下拉模式键盘：方向键/Home/End 移高亮、Enter 挑选、Escape 还原关闭、Tab 关闭并提交。 */
-function dropdownKeydown(event: KeyboardEvent) {
-  if (props.disabled || event.isComposing) return;
-  if (event.key === "Tab") {
-    commitInput();
-    closeSelect(false);
-    return;
-  }
-  if (event.key === "Escape") {
-    query.value = selectedText();
-    typed.value = false;
-    closeSelect(true);
-    return;
-  }
-  /* 空格是打字，不抢。 */
-  if (event.key === " ") return;
-  if (!["ArrowDown", "ArrowUp", "Home", "End", "Enter"].includes(event.key)) return;
-  event.preventDefault();
-
-  if (!open.value) {
-    openSelect();
-    if (event.key === "ArrowUp" || event.key === "End") highlight(lastEnabled());
-    else if (event.key === "Home") highlight(firstEnabled());
-    return;
-  }
-  if (event.key === "ArrowDown") moveActive(1);
-  else if (event.key === "ArrowUp") moveActive(-1);
-  else if (event.key === "Home") highlight(firstEnabled());
-  else if (event.key === "End") highlight(lastEnabled());
-  else {
-    const item = visibleItems.value[activeIndex.value];
-    if (item) selectItem(item);
-    else if (props.freeSolo) {
-      commitInput();
-      closeSelect(true);
-    }
-  }
+  fieldRef.value?.focus();
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (hasItems.value) {
-    dropdownKeydown(event);
-    return;
-  }
   // 单行回车是提交；多行回车是换行，不发 enter。
   if (event.key === "Enter" && !props.multiline) emit("enter", event);
 }
 
-/* 点字段切换展开收起：关着时按下即展开，开着时按下提交收尾并收起。
- * 用 mousedown 不用 click：click 在聚焦展开之后才到，一次点击会开了又关。 */
-function onFieldMouseDown() {
-  if (!hasItems.value) return;
-  if (open.value) {
-    commitInput();
-    closeSelect(true);
-  } else {
-    openSelect();
-  }
-}
-
-/* 外点关闭：弹层面板在 KimaPopover 里（fixed 跳出容器），外点豁免面板与字段自身。 */
-function onPointerDown(event: PointerEvent) {
-  if (!open.value) return;
-  const path = event.composedPath();
-  if (rootRef.value && path.includes(rootRef.value)) return;
-  commitInput();
-  closeSelect(false);
-}
-
-watch(open, (isOpen, wasOpen) => {
-  if (isOpen) {
-    highlight(selectedVisibleIndex());
-    /* 展开即全选文字：接着打字直接替换（combobox 同款）。
-     * 用宏任务等点击序列（mousedown 的默认聚焦/落光标）走完再全选，否则会被光标位置盖掉。 */
-    nextTick(() => {
-      focusField();
-      window.setTimeout(() => (fieldRef.value as HTMLInputElement | null)?.select?.(), 0);
-    });
-    return;
-  }
-  if (wasOpen && restoreFocus) nextTick(focusField);
-  restoreFocus = true;
-});
-
-/* 过滤结果变了，高亮不能指着另一条过期结果。 */
-watch(visibleItems, () => {
-  if (open.value) highlight(selectedVisibleIndex());
-});
-
-/* 外部改值（含表单回填）：确认基准跟上；下拉模式关着时字段文字跟着选中项走。 */
-watch(model, (value) => {
-  committed.value = value;
-});
-watch(selectedItem, () => {
-  if (hasItems.value && !open.value) syncFieldText();
-});
 watch(() => props.disabled, (disabled) => {
-  if (disabled && openModel.value) {
-    restoreFocus = false;
-    openModel.value = false;
-  }
-});
-
-onMounted(() => {
-  if (hasItems.value) syncFieldText();
-  document.addEventListener("pointerdown", onPointerDown);
-});
-
-onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", onPointerDown);
+  if (disabled && openModel.value) openModel.value = false;
 });
 
 function focus() {
@@ -451,9 +250,9 @@ function blur() {
   fieldRef.value?.blur();
 }
 
-/* 宿主搭配下拉弹层要的件：字段 ref 当 anchor、listboxId 给行挂 id（高亮滚动靠它）、
+/* 宿主搭配下拉弹层要的件：字段 ref 当 anchor、listboxId 给行挂 id、
  * visibleItems/selectItem 绑选项行；open 走 v-model:open。 */
-defineExpose({ focus, blur, fieldEl: fieldRef, visibleItems, selectItem, listboxId, activeIndex });
+defineExpose({ focus, blur, fieldEl: fieldRef, visibleItems, selectItem, listboxId });
 
 /* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
 const fieldBindings = computed(() => ({
@@ -470,8 +269,6 @@ const fieldBindings = computed(() => ({
   "aria-expanded": hasItems.value ? open.value : undefined,
   "aria-controls": hasItems.value ? listboxId : undefined,
   "aria-haspopup": hasItems.value ? ("listbox" as const) : undefined,
-  "aria-autocomplete": hasItems.value ? ("list" as const) : undefined,
-  "aria-activedescendant": hasItems.value ? activeId.value : undefined,
   onInput,
   onFocus,
   onBlur,
@@ -481,31 +278,31 @@ const fieldBindings = computed(() => ({
 
 <template>
   <div ref="rootRef" v-bind="$attrs" class="kima-input"
-      :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]"
-      :style="[radiusStyle, rootStyle]">
-      <slot name="icon">
-        <KimaIcon v-if="icon" :icon="icon" :size="20" />
-      </slot>
-      <input v-if="!multiline" ref="fieldRef" v-bind="fieldBindings" :type="effectiveType"
-        :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
-      <textarea v-else ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
-      <slot name="leading" />
-      <span class="kima-input__end">
-        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :padding="0"
-          :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'"
-          @click="revealed = !revealed" />
-        <Transition name="kima-input-clear">
-          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0"
-            icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
-        </Transition>
-        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :padding="0"
-          icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
-        <slot name="action" />
-      </span>
-      <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
-        :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
+    :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]"
+    :style="[radiusStyle, rootStyle]">
+    <slot name="icon">
+      <KimaIcon v-if="icon" :icon="icon" :size="20" />
+    </slot>
+    <input v-if="!multiline" ref="fieldRef" v-bind="fieldBindings" :type="effectiveType"
+      :autocomplete="autocomplete || undefined" />
+    <textarea v-else ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
+    <slot name="leading" />
+    <span class="kima-input__end">
+      <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :padding="0"
+        :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'"
+        @click="revealed = !revealed" />
+      <Transition name="kima-input-clear">
+        <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0"
+          icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+      </Transition>
+      <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :padding="0" icon="hugeicons:arrow-down-01"
+        aria-label="显示选项" @click="toggleSelect" />
+      <slot name="action" />
+    </span>
+    <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
+      :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
   </div>
-</template>
+</>
 
 <style scoped lang="scss">
 /* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
