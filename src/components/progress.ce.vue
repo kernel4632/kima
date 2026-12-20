@@ -2,7 +2,7 @@
      mode：determinate/indeterminate/buffer/query = 官方线形四模式；circular = 圆环；loading = M3 LoadingIndicator 七形旋转件；variant 跟 mode 走（线形/圆环 flat/wavy，loading contained/uncontained）。
      实现：三个形态全用 @m3e/web 原生 Web Component（wavy 星形 morph、波幅包络、buffer 打点、indeterminate keyframes、七形 clip-path、pull-progress、reduced-motion 全官方原生）；本组件只做 KIMA 属性映射与主题 token 桥接。
      值语义：value/max 管确定进度；pullProgress（loading）管下拉刷新逆转（null = 动画，数值 = 停转并逆时针转圈数）。
-     KIMA 适配：indeterminate 布尔是 linear 的 mode="indeterminate" 等价糖（显式 mode 优先）；label → aria-label；默认插槽 = .content（圆心文本 / 线形数值标签）；showValue 开圆心数值（字号 = 内径一半）；thickness 厚度统一入口（圆环自动厚度 #34：未传时按直径 15% 缩放）；radius 归一圆角。
+     KIMA 适配：indeterminate 布尔是 linear 的 mode="indeterminate" 等价糖（显式 mode 优先）；label → aria-label；默认插槽 = .content（圆心文本 / 线形数值标签）；showValue 开圆心数值（字号 = 内径一半）；thickness 厚度统一入口（线形默认 6px、圆环自动厚度 = 直径 10%）；radius 归一圆角。
      属性 doc：size 显式直径 / value・max 当前值与最大值 / mode 五形态 / indeterminate 圆环不定态 / buffer 缓冲值 / variant 样式变体 / pullProgress 下拉刷新进度 / label 可访问名 / showValue 圆心数值开关 / thickness 厚度统一入口 / radius 圆角。
      效果：
      {
@@ -100,13 +100,13 @@ const circularThickness = computed(
   () =>
     props.thickness ??
     Math.min(
-      Math.max(1.5, circularDiameter.value * 0.15),
+      Math.max(1.5, circularDiameter.value * 0.1),
       circularDiameter.value / 2,
     ),
 );
-/* thickness 统一入口：写进 m3e 的线形/圆环厚度 token；圆环不传时走自动厚度 #34（直径 15%）；圆心数值字号基准 = 内径。 */
+/* thickness 统一入口：写进 m3e 的线形/圆环厚度 token；线形默认 6px（KIMA 调粗）、圆环默认自动厚度（直径 10%）；圆心数值字号基准 = 内径。 */
 const hostStyle = computed(() => ({
-  "--m3e-linear-progress-indicator-thickness": `${props.thickness ?? 4}px`,
+  "--m3e-linear-progress-indicator-thickness": `${props.thickness ?? 6}px`,
   "--m3e-circular-progress-indicator-thickness": `${props.thickness ?? circularThickness.value}px`,
   "--_circular-inner": `${circularDiameter.value - 2 * circularThickness.value}px`,
 }));
