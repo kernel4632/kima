@@ -47,7 +47,9 @@
   --kima-progress-linear-wavy-amplitude: 3px;
   --kima-progress-linear-wavy-wavelength: 40px;
   --kima-progress-linear-wavy-indeterminate-wavelength: 24px;
-  --kima-progress-circular-thickness: 4px;
+  /* 圆环厚度 token 故意不给默认值：组件的自动厚度（直径×ratio，保底 1.5px）
+   * 以「token 没显式设」为生效条件——这里给 4px 默认会把自动逻辑堵死成定厚。
+   * 宿主想要定厚时自己设这个 token；CSS 侧的 var(..., 4px) 兜底不受影响。 */
   --kima-progress-circular-flat-diameter: 40px;
   --kima-progress-circular-wavy-diameter: 48px;
   --kima-progress-circular-wavy-amplitude: 1.6px;

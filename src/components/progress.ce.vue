@@ -19,7 +19,7 @@
      KIMA API 适配（对官方机制的包装，不改行为）：
        mode：'determinate'（默认）| 'indeterminate' | 'buffer' | 'query' | 'circular' | 'loading'
          前四个 = 官方 linear mode 透传；'circular' = 官方 m3e-circular-progress-indicator；
-        circular 自动厚度：thickness token 没显式设时按直径比例缩放（ratio token 默认 0.1、保底 1.5px）；
+        circular 自动厚度：thickness token 没显式设时按直径比例缩放（ratio token 默认 0.15、保底 1.5px）；
         circular 自动宽高：默认填满容器宽（方形由 svg 宽高撑），size 属性给显式直径；
          'loading' = 官方 m3e-loading-indicator。
        indeterminate：circular 官方布尔；linear 的 indeterminate 由 mode 表达
@@ -28,6 +28,8 @@
        label → aria-label（组件不画可见标签，同文本框约定）。
        默认插槽收成一个 .content 入口：circular 是圆心数值文本（官方语义照抄），
        linear 叠在条上当数值标签（KIMA 扩展，官方 linear 无插槽）。
+       showValue：circular 圆心数值开关，默认关（同 slider 的 showValue 约定）；
+         开了才渲染圆心文本，字号 = 环内径的一半，跟直径自动缩放。
        值过渡：官方 updated() 把 --_value/% 一帧写完，KIMA 给 determinate 的活段与
          buffer 的两段加 inline-size 过渡（260ms 标准曲线），宿主只改 value 即平滑。
          初值不播（无旧值可插值）；连点从当前帧接上（补间不重启动画）；
@@ -109,7 +111,7 @@
        <kima-progress :value="downloaded" label="下载进度"></kima-progress>
        <kima-progress indeterminate label="正在连接"></kima-progress>
        <kima-progress mode="buffer" :value="10" :buffer-value="25" label="缓冲"></kima-progress>
-       <kima-progress mode="circular" :value="25" label="完成度">25</kima-progress>
+       <kima-progress mode="circular" :value="25" label="完成度" show-value>25</kima-progress>
        <kima-progress mode="circular" indeterminate label="加载中"></kima-progress>
        <kima-progress mode="loading" label="加载中"></kima-progress>
        <kima-progress mode="loading" variant="contained" label="刷新中"></kima-progress>
@@ -121,9 +123,9 @@
    "缓冲": { "mode": "buffer", "value": 10, "bufferValue": 25, "label": "缓冲" },
    "查询": { "mode": "query", "label": "正在查询" },
    "波浪": { "value": 60, "variant": "wavy", "label": "波浪进度" },
-   "圆环确定": { "mode": "circular", "value": 25, "label": "完成度", "size": 40, "slots": { "default": "25" } },
-   "圆环小环自动厚度": { "mode": "circular", "value": 60, "label": "顶栏上下文", "size": 16, "slots": { "default": "60" } },
-   "圆环大环": { "mode": "circular", "value": 75, "label": "完成度", "size": 92, "slots": { "default": "75" } },
+   "圆环确定": { "mode": "circular", "value": 25, "label": "完成度", "size": 40, "showValue": true, "slots": { "default": "25" } },
+   "圆环小环自动厚度": { "mode": "circular", "value": 60, "label": "顶栏上下文", "size": 16, "showValue": true, "slots": { "default": "60" } },
+   "圆环大环": { "mode": "circular", "value": 75, "label": "完成度", "size": 92, "showValue": true, "slots": { "default": "75" } },
    "圆环不定": { "mode": "circular", "indeterminate": true, "label": "加载中" },
    "圆环波浪": { "mode": "circular", "variant": "wavy", "indeterminate": true, "label": "加载中" },
    "加载": { "mode": "loading", "label": "加载中" },
@@ -585,6 +587,8 @@ const props = withDefaults(defineProps<{
   pullProgress?: number | null;
   /** 可访问名（组件不画可见标签）。 */
   label?: string;
+  /** circular 圆心数值开关：默认关（插槽文字不渲染）；开了才画圆心文本，字号随直径缩放。 */
+  showValue?: boolean;
   /** 感知圆角：作用在线形轨道（圆环弧度由 SVG stroke 决定）与 loading 承载容器上；不传时保持原值。 */
   radius?: string | number | null;
 }>(), {
@@ -596,6 +600,7 @@ const props = withDefaults(defineProps<{
   variant: "flat",
   pullProgress: null,
   label: "",
+  showValue: false,
   radius: null,
 });
 
@@ -622,6 +627,13 @@ const rootStyle = computed(() => ({
     ? {
         "--kima-progress-circular-flat-diameter": `${props.size}px`,
         "--kima-progress-circular-wavy-diameter": `${props.size}px`,
+      }
+    : {}),
+  /* 圆心数值字号的基准：内径 = 直径 - 2×厚度（厚度自动或宿主定厚都算进来）。
+   * measured 是响应式 ref，computed 求值时（渲染期）已有值。 */
+  ...(isCircular.value && measured.value.diameter > 0
+    ? {
+        "--_circular-inner": `${Math.max(0, measured.value.diameter - measured.value.strokeWidth * 2)}px`,
       }
     : {}),
 }));
@@ -746,12 +758,12 @@ function readProbes() {
   }
 
   /* 自动厚度（#34）：thickness token 没显式设时按直径比例缩放
-   * （--kima-progress-circular-thickness-ratio，默认 0.1，保底 1.5px、封顶半直径）；
+   * （--kima-progress-circular-thickness-ratio，默认 0.15，保底 1.5px、封顶半直径）；
    * 显式 thickness token 仍优先。 */
   if (isCircular.value && next.diameter > 0 && root.value) {
     const styles = getComputedStyle(root.value);
     if (!styles.getPropertyValue("--kima-progress-circular-thickness").trim()) {
-      const ratio = Number.parseFloat(styles.getPropertyValue("--kima-progress-circular-thickness-ratio")) || 0.1;
+      const ratio = Number.parseFloat(styles.getPropertyValue("--kima-progress-circular-thickness-ratio")) || 0.15;
       next.strokeWidth = Math.min(Math.max(1.5, next.diameter * ratio), next.diameter / 2);
     }
   }
@@ -1301,8 +1313,9 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
       </svg>
     </template>
 
-    <!-- 中心内容：全模式一个插槽入口（circular 圆心文本 / linear 条上数值标签）。 -->
-    <div class="content" aria-hidden="true"><slot></slot></div>
+    <!-- 中心内容：全模式一个插槽入口（circular 圆心文本 / linear 条上数值标签）。
+         circular 圆心数值默认关（show-value 开才渲染）；linear 标签不受开关影响。 -->
+    <div v-if="showValue || !isCircular" class="content" aria-hidden="true"><slot></slot></div>
 
     <!-- ============ loading（mode="loading"，官方 LoadingIndicatorElement render 同构）============ -->
     <template v-if="isLoading">
@@ -1730,6 +1743,12 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* 圆心数值字号跟环走：内径的一半（内径由根变量 --_circular-inner 量测写入）。
+ * 自动厚度下内径 = 0.7×直径 → 字号 0.35×直径：40px 环 14px、92px 环 32.2px；
+ * 宿主定厚时内径变小、字号跟着收，数字永远装得进环里。 */
+.kima-progress--circular .content {
+  font-size: calc(var(--_circular-inner, 32px) / 2);
 }
 .kima-progress--circular .diameter-and-stroke,
 .kima-progress--circular .amplitude-and-wavelength {

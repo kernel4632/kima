@@ -59,11 +59,17 @@ function onOpen() {
   nextTick(() => panelRef.value?.querySelector<HTMLElement>("input, button")?.focus());
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("keydown", onKeydown);
+  /* 自动跟随（m3e positionAnchor 同款语义）：滚动/窗口变化时锚点 moved，面板重定位。
+   * scroll 用捕获层：内层容器滚动也收得到。 */
+  window.addEventListener("scroll", placePanel, true);
+  window.addEventListener("resize", placePanel);
 }
 
 function onClose() {
   document.removeEventListener("pointerdown", onPointerDown);
   document.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("scroll", placePanel, true);
+  window.removeEventListener("resize", placePanel);
   /* 还焦点推迟到下一个宏任务：外点关闭时 pointerdown 先收面板，随后的 click 会把焦点
    * 抢去 body；等 click 派完再还，触发件才留得住焦点。 */
   const restore = restoreFocus;
@@ -102,6 +108,8 @@ watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onPointerDown);
   document.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("scroll", placePanel, true);
+  window.removeEventListener("resize", placePanel);
 });
 </script>
 
