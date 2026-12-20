@@ -6,10 +6,8 @@ import { ref } from "vue";
 import { applyKimaTheme } from "../utils/theme.ts";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
-/* m3e 官方滑杆：随弹层开关联挂（fixed 弹层里锚点缓存脏，重挂载让缓存生于定位完成后）。 */
-import "@m3e/web/slider";
 
-const props = defineProps<{ mode: "auto" | "light" | "dark"; open?: boolean }>();
+const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
 
 const seed = ref("#6750a4");
@@ -69,47 +67,11 @@ function applyDuration() {
 }
 
 /* m3e 滑杆是 thumb 独立元素：input 时从 thumb 读回值喂标签与母体变量。 */
-/* m3e 滑杆是 thumb 独立元素：弹层里它的指针数学缓存是脏的（值与坐标映射全错），
-   故宿主 capture 阶段截下指针事件、stopPropagation 掉 m3e 的 .base 处理器，
-   用真实 rect 自算值写进 thumb；外观（气泡/按压变细/聚焦环/轨道分段）仍是 m3e 的。 */
-const dragging = ref(false);
-
-function sliderValueFromPoint(e: PointerEvent): number {
-  const s = sliderRef.value;
-  const thumb = s?.querySelector("m3e-slider-thumb") as HTMLElement | null;
-  if (!s || !thumb) return durationBase.value;
-  const rect = s.getBoundingClientRect();
-  const thumbSize = thumb.clientWidth;
-  const ratio = rect.width ? thumbSize / rect.width : 0;
-  const pos = e.clientX - rect.left;
-  const percentage = (pos / rect.width - ratio / 2) / (1 - ratio || 1);
-  const numSteps = Math.floor((400 - 100) / 10);
-  const fixed = Math.round(percentage * numSteps) / numSteps;
-  const value = fixed * (400 - 100) + 100;
-  return Math.min(400, Math.max(100, Math.round(value / 10) * 10));
+/* m3e 滑杆是 thumb 独立元素：input 时读原生 range 的值喂标签与母体变量。 */
+function onDurationInput(event: Event) {
+  const value = (event.target as HTMLInputElement).valueAsNumber;
+  if (!Number.isNaN(value)) durationBase.value = value;
 }
-
-function onSliderDown(e: PointerEvent) {
-  e.stopPropagation();
-  dragging.value = true;
-  sliderRef.value?.setPointerCapture(e.pointerId);
-  durationBase.value = sliderValueFromPoint(e);
-}
-
-function onSliderMove(e: PointerEvent) {
-  if (!dragging.value) return;
-  e.stopPropagation();
-  durationBase.value = sliderValueFromPoint(e);
-}
-
-function onSliderUp(e: PointerEvent) {
-  if (!dragging.value) return;
-  dragging.value = false;
-  sliderRef.value?.releasePointerCapture(e.pointerId);
-  applyDuration();
-}
-
-const sliderRef = ref<HTMLElement | null>(null);
 
 /* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
 function resetAll() {
@@ -219,22 +181,20 @@ try {
       <div class="gc-row__control">
         <!-- 原生 range：m3e 滑杆在 fixed 弹层里锚点缓存脏（值与拖拽轨迹全错），
              控件面板用原生滑杆最稳，accent-color 跟主题。 -->
-        <m3e-slider
-          v-if="props.open !== false"
-          ref="sliderRef"
+        <!-- 原生 range 画 m3e extra-small 外观：16 粗圆角轨道（活动段 primary /
+             未选段 secondary-container，--gc-pos 分界）、4px 竖条拇指、44 高命中区。
+             m3e 组件本体在弹层里指针缓存是脏的（值与坐标映射非单调），原生壳最稳。 -->
+        <input
+          class="gc-range"
+          type="range"
           min="100"
           max="400"
           step="10"
-          labelled
-          @pointerdown.capture="onSliderDown"
-          @pointermove.capture="onSliderMove"
-          @pointerup.capture="onSliderUp"
-        >
-          <m3e-slider-thumb
-            .value="durationBase"
-            aria-label="动效基准"
-          ></m3e-slider-thumb>
-        </m3e-slider>
+          .value="String(durationBase)"
+          :style="{ '--gc-pos': `${(durationBase - 100) / 3}%` }"
+          @input="onDurationInput"
+          @change="applyDuration"
+        />
       </div>
     </div>
     <div class="gc-row gc-row--trailing">
@@ -276,14 +236,52 @@ try {
   justify-content: flex-end;
 }
 
-/* m3e 滑杆配色桥到 KIMA 主题：不桥的话改种子色滑杆还是 m3e 默认紫。 */
-.gc-row m3e-slider {
-  --m3e-slider-active-track-color: var(--kima-primary);
-  --m3e-slider-inactive-track-color: var(--kima-secondary-container);
-  --m3e-slider-thumb-color: var(--kima-primary);
-  --m3e-slider-tick-active-color: var(--kima-on-primary);
-  --m3e-slider-tick-inactive-color: var(--kima-on-secondary-container);
-  --m3e-slider-label-container-color: var(--kima-inverse-surface);
-  --m3e-slider-label-color: var(--kima-inverse-on-surface);
+/* 原生 range 画 m3e extra-small 外观：全局基线重置给所有 input 剥了 appearance:none，
+   轨道拇指自绘；配色跟 KIMA 主题。 */
+.gc-range {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  accent-color: var(--kima-primary);
+}
+
+.gc-range::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(
+    to right,
+    var(--kima-primary) var(--gc-pos, 33%),
+    var(--kima-secondary-container) var(--gc-pos, 33%)
+  );
+}
+
+.gc-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 44px;
+  margin-top: -14px;
+  border-radius: 999px;
+  background: var(--kima-primary);
+}
+
+.gc-range::-moz-range-track {
+  height: 16px;
+  border-radius: 8px;
+  background: var(--kima-secondary-container);
+}
+
+.gc-range::-moz-range-progress {
+  height: 16px;
+  border-radius: 8px;
+  background: var(--kima-primary);
+}
+
+.gc-range::-moz-range-thumb {
+  width: 4px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: var(--kima-primary);
 }
 </style>

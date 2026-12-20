@@ -11,8 +11,6 @@ import GlobalControls from "./global-controls.vue";
 import KimaPopover from "../components/popover.ce.vue";
 
 const themeMode = ref<ThemeMode>("auto");
-/* 母体值面板开关：m3e 滑杆随开关联挂，锚点缓存生于弹层定位完成之后。 */
-const panelOpen = ref(false);
 function setMode(next: ThemeMode) {
   themeMode.value = next;
   applyThemeMode(next);
@@ -64,8 +62,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <span class="kima-lab__badge">LAB</span>
         <span class="kima-lab__hint">全部组件平铺，随便点</span>
       </div>
-      <KimaPopover v-model:open="panelOpen" label="母体值">
-        <GlobalControls :mode="themeMode" :open="panelOpen" @set-mode="setMode" />
+      <KimaPopover label="母体值">
+        <GlobalControls :mode="themeMode" @set-mode="setMode" />
       </KimaPopover>
     </header>
 
@@ -196,7 +194,6 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   gap: 12px;
   padding: 12px 24px;
   background: color-mix(in srgb, var(--kima-surface) 88%, transparent);
-  backdrop-filter: blur(8px);
 }
 
 .kima-lab__brand {

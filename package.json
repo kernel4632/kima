@@ -91,7 +91,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@m3e/web": "^2.15.1",
     "@babel/types": "7.29.8",
     "@playwright/test": "^1.63.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
