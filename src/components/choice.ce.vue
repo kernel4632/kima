@@ -75,12 +75,6 @@ function layoutTabs(): void {
   parent.style.display = "flex";
   parent.style.flexDirection = vertical ? "column" : "row";
 
-  /* 壳圆角：JS 标兄弟段首尾，CSS 给对应侧圆角、中间直角。 */
-  segs.forEach((seg, index) => {
-    seg.classList.toggle("kima-choice__seg-first", index === 0);
-    seg.classList.toggle("kima-choice__seg-last", index === segs.length - 1);
-  });
-
   if (props.variant === "tabs") {
     if (vertical) {
       /* 竖排：行撑满轨道宽，整列叠成一条；比轨道高就纵向滑动查看。 */
@@ -341,33 +335,49 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     font-weight: 500;
   }
 
-  /* 壳圆角在段根：横排首圆左/尾圆右，竖排首圆上/尾圆下，中间直角。 */
-  &--tabs.kima-choice__seg-first {
+  /* 壳圆角在段根：:first-child/:last-child 认首尾（段是容器唯一孩子时成立，芯片同款规则；
+   * 不用 JS 加类——切换选项时 Vue patch class 绑定会整块覆写 className，命令式类会被抹掉）。
+   * 横排首圆左/尾圆右，竖排首圆上/尾圆下，中间直角；单段既首又尾整块圆。 */
+  &--tabs:first-child {
     border-start-start-radius: 24px;
     border-end-start-radius: 24px;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
 
-  &--tabs.kima-choice__seg-last {
+  &--tabs:last-child {
     border-start-end-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }
 
-  &--tabs-vertical.kima-choice__seg-first {
+  &--tabs:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+  }
+
+  &--tabs-vertical:first-child {
     border-start-start-radius: 24px;
     border-start-end-radius: 24px;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
 
-  &--tabs-vertical.kima-choice__seg-last {
+  &--tabs-vertical:last-child {
     border-end-start-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 0;
     border-start-end-radius: 0;
+  }
+
+  &--tabs-vertical:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
   }
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
@@ -429,33 +439,47 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     font-size: 12px;
   }
 
-  /* 壳圆角在段根：横排首圆左/尾圆右，竖排首圆上/尾圆下。 */
-  &--nav.kima-choice__seg-first {
+  /* 壳圆角在段根：:first-child/:last-child 认首尾（同 tabs，防 Vue patch 覆写）。 */
+  &--nav:first-child {
     border-start-start-radius: 24px;
     border-end-start-radius: 24px;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
 
-  &--nav.kima-choice__seg-last {
+  &--nav:last-child {
     border-start-end-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 0;
     border-end-start-radius: 0;
   }
 
-  &--nav-vertical.kima-choice__seg-first {
+  &--nav:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+  }
+
+  &--nav-vertical:first-child {
     border-start-start-radius: 24px;
     border-start-end-radius: 24px;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
 
-  &--nav-vertical.kima-choice__seg-last {
+  &--nav-vertical:last-child {
     border-end-start-radius: 24px;
     border-end-end-radius: 24px;
     border-start-start-radius: 0;
     border-start-end-radius: 0;
+  }
+
+  &--nav-vertical:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
   }
 
   /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
