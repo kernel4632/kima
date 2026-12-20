@@ -1,5 +1,7 @@
 <!-- list：列表行——图标块、标题、副文本、右箭头一行的设置列表项。
      几何：高度自动（内容加 padding，不设死行高）、上下左右 padding 16 对称、列间距 8；
+     #control 槽在行下独占全宽放控件（滑杆/芯片组/textarea），即 M3 设置行形态：
+     铺满控件放行里会挤截标签，M3 官方放行的外面；分隔线由卡片规则自动落在控件之后；
      文字层级取 main 官方档：标题 14/20/600 on-surface，副文本 12/16 on-surface-variant。
      行不带底色和圆角：多行叠放即拼成一张连续卡片（无缝），卡片底色 surface-container-high
      与 16 圆角由行容器（kima-list-card 类）给，组内行之间出细分隔线；
@@ -44,14 +46,20 @@ withDefaults(defineProps<{
     ripple
     :aria-disabled="disabled || undefined"
   >
-    <span class="kima-list__leading"><slot name="leading"><KimaIcon v-if="icon" :icon="icon" :size="20" /></slot></span>
-    <span class="kima-list__content">
-      <slot><span class="kima-list__headline">{{ label }}</span></slot>
-      <span v-if="supporting" class="kima-list__supporting">{{ supporting }}</span>
-    </span>
-    <span class="kima-list__trailing">
-      <slot name="trailing"><KimaIcon v-if="arrow" icon="hugeicons:arrow-right-01" :size="20" /></slot>
-    </span>
+    <div class="kima-list__line">
+      <span class="kima-list__leading"><slot name="leading"><KimaIcon v-if="icon" :icon="icon" :size="20" /></slot></span>
+      <span class="kima-list__content">
+        <slot><span class="kima-list__headline">{{ label }}</span></slot>
+        <span v-if="supporting" class="kima-list__supporting">{{ supporting }}</span>
+      </span>
+      <span class="kima-list__trailing">
+        <slot name="trailing"><KimaIcon v-if="arrow" icon="hugeicons:arrow-right-01" :size="20" /></slot>
+      </span>
+    </div>
+    <!-- 设置行：行下独占全宽的控件块；空槽不占位。 -->
+    <div class="kima-list__control">
+      <slot name="control" />
+    </div>
   </div>
 </template>
 
@@ -59,8 +67,9 @@ withDefaults(defineProps<{
 /* 行高自动：内容（图标块 40 / 两行文字）加 padding；图标块 40 圆角 12。 */
 .kima-list {
   position: relative;
+  /* 行内容一层（line）+ 行下控件块一层（control）纵排；没控件时只剩 line 一层。 */
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   box-sizing: border-box;
   /* 上下左右 16 对称。 */
@@ -77,6 +86,20 @@ withDefaults(defineProps<{
   &--disabled {
     opacity: 0.5;
     cursor: default;
+  }
+
+  /* 行内容横排一层：图标块、文字列、trailing。 */
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 行下控件块：独占全宽；空槽不占位。 */
+  &__control {
+    &:empty {
+      display: none;
+    }
   }
 
   &__leading {
