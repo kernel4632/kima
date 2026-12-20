@@ -37,11 +37,12 @@ export function applyKimaTheme(seed?: string): void {
   if (typeof window === "undefined") return;
   const value = seed || resolveKimaSeed();
   const theme = themeFromSourceColor(argbFromHex(value));
-  const errorTheme = themeFromSourceColor(argbFromHex(resolveErrorSeed()));
   const light = theme.schemes.light;
   const dark = theme.schemes.dark;
-  const errorLight = errorTheme.schemes.light;
-  const errorDark = errorTheme.schemes.dark;
+  /* M3 库的 error 调色板不吃传入种子（固定红源），error 族改显式 TonalPalette：
+   * 色相/彩度跟错误种子走，明度档照 M3（亮 40/100/90/10、暗 80/20/30/90）。 */
+  const errorHct = Hct.fromInt(argbFromHex(resolveErrorSeed()));
+  const errorPalette = TonalPalette.fromHueAndChroma(errorHct.hue, Math.min(errorHct.chroma, 60));
   const hct = Hct.fromInt(argbFromHex(value));
   const neutral = theme.palettes.neutral;
   const accentBlue = TonalPalette.fromHueAndChroma((hct.hue - 70 + 360) % 360, hct.chroma);
@@ -66,10 +67,10 @@ export function applyKimaTheme(seed?: string): void {
     "on-surface-variant": [light.onSurfaceVariant, dark.onSurfaceVariant],
     outline: [light.outline, dark.outline],
     "outline-variant": [light.outlineVariant, dark.outlineVariant],
-    error: [errorLight.error, errorDark.error],
-    "on-error": [errorLight.onError, errorDark.onError],
-    "error-container": [errorLight.errorContainer, errorDark.errorContainer],
-    "on-error-container": [errorLight.onErrorContainer, errorDark.onErrorContainer],
+    error: [errorPalette.tone(40), errorPalette.tone(80)],
+    "on-error": [errorPalette.tone(100), errorPalette.tone(20)],
+    "error-container": [errorPalette.tone(90), errorPalette.tone(30)],
+    "on-error-container": [errorPalette.tone(10), errorPalette.tone(90)],
   };
 
   const vars = Object.entries(roles)
