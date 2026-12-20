@@ -1,6 +1,6 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、尾簇、清除按钮都在一个组件里。纯文本字段，不带下拉。
      骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
-     尾簇 = 眼睛 / 清除 / #action 插槽；多行有 action 内容时尾簇沉到容器右下成胶囊。
+     尾簇 = 眼睛 / 清除 / #action 插槽；多行尾簇贴第一行右侧，要浮压宿主自己定位。
      值语义：模型值就是文字，null 为空；v-model  suffice，不发 change。
      原生表单：字段自身就是提交件（name / maxlength / required 直接绑字段）。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
@@ -215,7 +215,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 /* 容器：flex 横排顶部对齐；图标、字段、尾簇平铺，间距全靠 gap。
  * 块级 div 默认撑满父宽、box-sizing 归全局基线，都不重复写。 */
 .kima-input {
-  position: relative;
   overflow: hidden;
   display: flex;
   align-items: flex-start;
@@ -275,7 +274,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
    * 图标贴 line 顶，32px 控件相对 line 居中。间距全靠容器 gap 8。 */
   &--multiline {
     --kima-input-pad: 12px;
-    --kima-input-bottom: var(--kima-input-pad);
 
     .kima-input__end {
       margin-top: 15px;
@@ -284,30 +282,12 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     .kima-input__field {
       padding: var(--kima-input-pad) 0;
     }
-
-    /* 多行有 action 插槽时，尾簇沉到右下成胶囊。 */
-    &:has(> .kima-input__end > .kima-button, > .kima-input__end > button) {
-      --kima-input-bottom: 40px;
-
-      .kima-input__end {
-        position: absolute;
-        right: 6px;
-        bottom: 6px;
-        margin-top: 0;
-        background: var(--kima-surface-container-highest);
-        border-radius: 15px;
-      }
-
-      .kima-input__field {
-        padding-bottom: var(--kima-input-bottom);
-      }
-    }
   }
 
   /* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
   &--grow .kima-input__field {
     field-sizing: content;
-    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) + var(--kima-input-bottom, 12px));
+    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) * 2);
     max-height: var(--kima-input-max, none);
   }
 
