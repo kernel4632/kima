@@ -1,20 +1,7 @@
 <!-- 按钮：填充/色调/浮起/描边/文字五种样式变体，前置图标、加载、禁用都在一个组件里。
      变体只换背景、文字色和边框；度量（高、内边距、图标、字号）全跟 M3 Expressive 的档位走。
      danger 属性把配色换成 error 角色（破坏性操作，与 input 的 invalid 同源），五种变体通用。
-效果：
-{
-  "填充": { "slots": { "default": "主要操作" } },
-  "色调": { "variant": "tonal", "slots": { "default": "次要操作" } },
-  "浮起": { "variant": "elevated", "slots": { "default": "浮起按钮" } },
-  "描边": { "variant": "outlined", "slots": { "default": "描边按钮" } },
-  "文字": { "variant": "text", "slots": { "default": "文字按钮" } },
-  "破坏性": { "danger": true, "slots": { "default": "删除服务" } },
-  "破坏性描边": { "variant": "outlined", "danger": true, "slots": { "default": "停止任务" } },
-  "带图标": { "icon": "hugeicons:add-01", "slots": { "default": "添加" } },
-  "纯图标": { "icon": "hugeicons:favourite" },
-  "加载中": { "loading": true, "slots": { "default": "加载中" } },
-  "禁用": { "disabled": true, "slots": { "default": "禁用" } }
-}
+     展示走 src/demos/button.vue（每属性一行摆全部取值），头注释不再挂效果 JSON。
 -->
 <script setup lang="ts">
 import { ref } from "vue";
