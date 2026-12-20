@@ -35,7 +35,7 @@ const bottomOpen = ref(false);
       :width="440"
       :actions="false"
     >
-      <div class="kima-list-card dialog-demo__list">
+      <div class="dialog-demo__list">
         <KimaList icon="hugeicons:globe" label="OpenAI 兼容" supporting="OpenAI、DeepSeek 和兼容服务" arrow tone="var(--kima-accent-blue)" @click="pickerOpen = false" />
         <KimaList icon="hugeicons:globe" label="OpenAI Responses" supporting="使用 Responses 接口的服务" arrow tone="var(--kima-accent-blue)" @click="pickerOpen = false" />
         <KimaList icon="hugeicons:globe" label="Anthropic" supporting="Claude 和兼容服务" arrow tone="var(--kima-accent-green)" @click="pickerOpen = false" />
@@ -50,7 +50,7 @@ const bottomOpen = ref(false);
       supporting="底部抽屉形态：贴底、顶部圆角、自下而上进场"
       :width="480"
     >
-      <div class="kima-list-card dialog-demo__list">
+      <div class="dialog-demo__list">
         <KimaList icon="hugeicons:folder-01" label="工作区" supporting="当前项目的默认目录" arrow tone="var(--kima-accent-blue)" @click="bottomOpen = false" />
         <KimaList icon="hugeicons:archive-01" label="回收站" supporting="删除后保留 30 天" arrow tone="var(--kima-accent-green)" @click="bottomOpen = false" />
       </div>
@@ -72,7 +72,7 @@ const bottomOpen = ref(false);
 }
 
 /* 弹窗里的列表卡片比弹窗底色高一档，行才浮得出来。 */
-.dialog-demo__list.kima-list-card {
+.dialog-demo__list .kima-list--grouped {
   background: var(--kima-surface-container-highest);
 }
 </style>

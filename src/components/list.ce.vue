@@ -12,7 +12,7 @@
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
-import { computed, ref, useAttrs } from "vue";
+import { computed, onMounted, ref, useAttrs } from "vue";
 import KimaIcon from "./icon.ce.vue";
 import { useRadius } from "../utils/radius.ts";
 
@@ -47,6 +47,22 @@ const attrs = useAttrs();
 const interactive = computed(() => !props.static && attrs.onClick !== undefined);
 const rootRef = ref<HTMLElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
+
+/* 自动成组：父容器里 kima-list 兄弟 ≥2 行时，每行加 grouped 类、首尾加对应类，
+ * 卡片底/整组圆角/行间分隔线由 CSS 按类给；裸行（单独一行）保持无卡片。 */
+onMounted(() => {
+  const parent = rootRef.value?.parentElement;
+  if (!parent) return;
+  const rows = [...parent.children].filter(
+    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-list"),
+  );
+  if (rows.length < 2) return;
+  rows.forEach((row, index) => {
+    row.classList.add("kima-list--grouped");
+    if (index === 0) row.classList.add("kima-list--group-first");
+    if (index === rows.length - 1) row.classList.add("kima-list--group-last");
+  });
+});
 </script>
 
 <template>
@@ -175,16 +191,24 @@ const { radiusStyle } = useRadius(() => props.radius);
   }
 }
 
-/* 连续卡片：行容器给底色与整组圆角（scoped 属性挂不到容器上，走 :global）；
- * 行自身无圆角无底色，悬停高亮通到行缘，整组首尾由容器裁圆；
- * 组内行之间出细分隔线（首行没有）。 */
-:global(.kima-list-card) {
+/* 自动成组外观：挂载时检测到兄弟行才加 grouped 类；
+ * 卡片底 + 整组首尾圆角 + 行间分隔线（首行没有）。裸行无卡片底。 */
+.kima-list--grouped {
   background: var(--kima-surface-container-high);
-  border-radius: 16px;
   overflow: hidden;
 }
 
-:global(.kima-list-card > .kima-list + .kima-list) {
+.kima-list--group-first {
+  border-start-start-radius: 16px;
+  border-start-end-radius: 16px;
+}
+
+.kima-list--group-last {
+  border-end-start-radius: 16px;
+  border-end-end-radius: 16px;
+}
+
+.kima-list--grouped + .kima-list--grouped {
   border-top: 1px solid var(--kima-outline-variant);
 }
 </style>
