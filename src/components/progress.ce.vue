@@ -19,6 +19,8 @@
      KIMA API 适配（对官方机制的包装，不改行为）：
        mode：'determinate'（默认）| 'indeterminate' | 'buffer' | 'query' | 'circular' | 'loading'
          前四个 = 官方 linear mode 透传；'circular' = 官方 m3e-circular-progress-indicator；
+        circular 自动厚度：thickness token 没显式设时按直径比例缩放（ratio token 默认 0.1、保底 1.5px）；
+        circular 自动宽高：默认填满容器宽（方形由 svg 宽高撑），size 属性给显式直径；
          'loading' = 官方 m3e-loading-indicator。
        indeterminate：circular 官方布尔；linear 的 indeterminate 由 mode 表达
          （写了 indeterminate 布尔不写 mode 时按官方 indeterminate 模式渲染，显式 mode 永远优先）。
@@ -119,7 +121,9 @@
    "缓冲": { "mode": "buffer", "value": 10, "bufferValue": 25, "label": "缓冲" },
    "查询": { "mode": "query", "label": "正在查询" },
    "波浪": { "value": 60, "variant": "wavy", "label": "波浪进度" },
-   "圆环确定": { "mode": "circular", "value": 25, "label": "完成度", "slots": { "default": "25" } },
+   "圆环确定": { "mode": "circular", "value": 25, "label": "完成度", "size": 40, "slots": { "default": "25" } },
+   "圆环小环自动厚度": { "mode": "circular", "value": 60, "label": "顶栏上下文", "size": 16, "slots": { "default": "60" } },
+   "圆环大环": { "mode": "circular", "value": 75, "label": "完成度", "size": 92, "slots": { "default": "75" } },
    "圆环不定": { "mode": "circular", "indeterminate": true, "label": "加载中" },
    "圆环波浪": { "mode": "circular", "variant": "wavy", "indeterminate": true, "label": "加载中" },
    "加载": { "mode": "loading", "label": "加载中" },
@@ -563,6 +567,8 @@ import { loadingShapePolygons } from "../utils/loading-shapes.ts";
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
+  /** circular 显式直径（像素）；不传默认填满容器宽（方形由 svg 宽高撑）。 */
+  size?: number;
   /** 当前值（determinate/buffer/circular 都看它）。 */
   value?: number;
   /** 最大值。 */
@@ -608,6 +614,17 @@ const isLoadingVariant = (v: string) => v === "contained" || v === "uncontained"
 const isFlatVariant = (v: string) => v === "flat" || v === "wavy";
 
 const isCircular = computed(() => props.mode === "circular");
+
+/* 根 style：归一圆角 + circular 显式直径（size 属性写进直径 token，覆盖填满默认）。 */
+const rootStyle = computed(() => ({
+  ...radiusStyle.value,
+  ...(isCircular.value && props.size
+    ? {
+        "--kima-progress-circular-flat-diameter": `${props.size}px`,
+        "--kima-progress-circular-wavy-diameter": `${props.size}px`,
+      }
+    : {}),
+}));
 const isLoading = computed(() => props.mode === "loading");
 const variant = computed(() =>
   isLoading.value
@@ -725,6 +742,17 @@ function readProbes() {
       /* flat 官方走 clientWidth/Height（567-570 行的 else 分支）。 */
       next.diameter = ds.clientWidth;
       next.strokeWidth = ds.clientHeight;
+    }
+  }
+
+  /* 自动厚度（#34）：thickness token 没显式设时按直径比例缩放
+   * （--kima-progress-circular-thickness-ratio，默认 0.1，保底 1.5px、封顶半直径）；
+   * 显式 thickness token 仍优先。 */
+  if (isCircular.value && next.diameter > 0 && root.value) {
+    const styles = getComputedStyle(root.value);
+    if (!styles.getPropertyValue("--kima-progress-circular-thickness").trim()) {
+      const ratio = Number.parseFloat(styles.getPropertyValue("--kima-progress-circular-thickness-ratio")) || 0.1;
+      next.strokeWidth = Math.min(Math.max(1.5, next.diameter * ratio), next.diameter / 2);
     }
   }
 
@@ -1075,7 +1103,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     :aria-valuemax="safeMax"
     :aria-label="ariaLabel"
     v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
-    :style="radiusStyle"
+    :style="rootStyle"
   >
     <!-- ============ 线形（官方 LinearProgressIndicatorElement render 同构）============ -->
     <div v-if="!isCircular && !isLoading" class="progress" aria-hidden="true" :style="progressVars">
@@ -1716,12 +1744,12 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   width: var(--kima-progress-circular-wavy-amplitude, 1.6px);
   height: var(--kima-progress-circular-wavy-wavelength, 15px);
 }
-/* 直径（131-136）：flat 40px / wavy 48px。 */
+/* 直径：默认填满容器宽（#34 自动宽高，方形由 svg 宽高撑）；token 或 size 属性给显式直径。 */
 .kima-progress--circular.kima-progress--flat {
-  width: var(--kima-progress-circular-flat-diameter, 40px);
+  width: var(--kima-progress-circular-flat-diameter, 100%);
 }
 .kima-progress--circular.kima-progress--wavy {
-  width: var(--kima-progress-circular-wavy-diameter, 48px);
+  width: var(--kima-progress-circular-wavy-diameter, 100%);
 }
 /* flat indeterminate 三层旋转（137-145）。 */
 .kima-progress--circular.kima-progress--flat.kima-progress--indeterminate .progress {
