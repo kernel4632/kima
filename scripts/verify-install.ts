@@ -161,8 +161,16 @@ await import('node:fs').then(fs=>fs.writeFileSync('consumer-builds.json',JSON.st
   const origin = `http://127.0.0.1:${(listening.address() as AddressInfo).port}`;
   browser = await chromium.launch();
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  /* Iconify 图标按需从网络下载：网络不通时浏览器记一条资源加载失败，离线环境预期行为
+   * （组件静默空图标），不计入运行时错误。requestfailed 先于同资源的 console error 到达。 */
+  let iconifyOffline = false;
+  page.on('requestfailed', (request) => { if (request.url().includes('iconify')) iconifyOffline = true; });
   page.on('pageerror', (error) => report.errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') report.errors.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    if (iconifyOffline && message.text().includes('Failed to load resource')) return;
+    report.errors.push(message.text());
+  });
 
   await test('TypeScript consumer gets typed props and rejects wrong values', async () => {
     const tsc = resolve(consumerDir, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js');
