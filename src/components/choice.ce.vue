@@ -34,6 +34,9 @@ const props = withDefaults(defineProps<{
   direction?: "horizontal" | "vertical";
   /** 前置图标（tabs 加在标签里、nav 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
   icon?: string;
+  /** 轨道（壳）宽：fit 贴内容（分段控制语义）、fill 跟宿主宽（导航栏、侧边列表语义）；
+   *  不传走默认：横排 tabs fit、其余 fill。 */
+  trackWidth?: "fit" | "fill";
   disabled?: boolean;
   /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
@@ -81,6 +84,10 @@ function layoutTabs(): void {
     `kima-choice__track--${props.variant}`,
     `kima-choice__track--${props.direction}`,
   );
+  /* 轨道宽：track-width 属性优先；不传走默认（横排 tabs 贴内容、其余跟宿主）。 */
+  const fit = props.trackWidth === "fit" ||
+    (props.trackWidth === undefined && props.variant === "tabs" && props.direction === "horizontal");
+  parent.classList.toggle("kima-choice__track--fit", fit);
   const radius = radiusStyleValue(props.radius);
   if (radius) parent.style.borderRadius = radius;
 
@@ -667,6 +674,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 :global(.kima-choice__track) {
   display: flex;
   box-sizing: border-box;
+}
+
+/* 轨道贴内容宽（track-width=fit 或横排 tabs 默认）：壳跟 n × 最宽段走，不铺满宿主；
+ * 内容比宿主宽时 fit-content 封顶到宿主宽，横滑滚动不受影响。 */
+:global(.kima-choice__track--fit) {
+  width: fit-content;
 }
 
 :global(.kima-choice__track--tabs) {
