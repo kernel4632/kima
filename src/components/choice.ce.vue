@@ -1,5 +1,5 @@
 <!-- choice：选择控制三合一——勾选框、单选框、开关，type 属性切换形态。
-     宿主契约：tabs/nav 会往你的父容器（段所在行）写 display:flex、flex-direction、
+     宿主契约：tabs 会往你的父容器（段所在行）写 display:flex、flex-direction、
      溢出横滑与拖拽监听；段根自己带壳底色、首尾圆角、等宽，宿主零配合。
      三者说的都是同一件事「选没选上」，结构共享一份：隐藏的原生 input 管状态、键盘和单选互斥，
      自定义控件管外观，标签走插槽。规格：勾选框是 24px Hugeicons 整图标（空框/实心勾叠放弹出，main 同款）、
@@ -12,13 +12,10 @@
      选中标签换 primary-container 底色（涟漪在标签内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
      vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
-     nav 导航栏（m3e Navigation Bar / Rail 同款，横竖通用）：自带 surfaceContainer 底色，条目铺成连续表面条
-     （竖排拼竖条、横排拼横条，首尾圆角）；图标在胶囊里（56×32 圆角 16）、文字在图标下，选中图标垫 secondaryContainer
-     胶囊、文字加重；横排是导航栏均分、竖排是轨道；塞进 menu 弹层就是下拉菜单，单选即 menuitemradio。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。
      属性 doc：type 控件形态（checkbox/radio/switch）/ name 单选组名（同名互斥）/
-     variant 样式（control/chip/tabs/nav）/ direction 横竖 / icon 前置图标 /
+     variant 样式（control/chip/tabs）/ direction 横竖 / icon 前置图标 /
      disabled 禁用 / radius 圆角覆盖。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
@@ -28,45 +25,49 @@ import KimaIcon from "./icon.ce.vue";
 const model = defineModel<boolean>({ default: false });
 
 /* ---- props 与默认值（逐属性 doc 见头注释） ---- */
-const props = withDefaults(defineProps<{
-  type?: "checkbox" | "radio" | "switch";
-  name?: string;
-  variant?: "control" | "chip" | "tabs" | "nav";
-  direction?: "horizontal" | "vertical";
-  icon?: string;
-  disabled?: boolean;
-  radius?: string | number | null;
-}>(), {
-  type: "checkbox",
-  name: "",
-  variant: "control",
-  direction: "horizontal",
-  icon: "",
-  disabled: false,
-});
+const props = withDefaults(
+  defineProps<{
+    type?: "checkbox" | "radio" | "switch";
+    name?: string;
+    variant?: "control" | "chip" | "tabs";
+    direction?: "horizontal" | "vertical";
+    icon?: string;
+    disabled?: boolean;
+    radius?: string | number | null;
+  }>(),
+  {
+    type: "checkbox",
+    name: "",
+    variant: "control",
+    direction: "horizontal",
+    icon: "",
+    disabled: false,
+  },
+);
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
-/* ---- tabs/nav 轨道排布：等宽自算 + 溢出滑动 ---- */
+/* ---- tabs 轨道排布：等宽自算 + 溢出滑动 ---- */
 /* 分段等宽自算：每段宽 = 最宽那段的 content 宽（iOS 分段控件同规则），
  * 整条 = n × 最宽，贴内容不溢出；最长标签也不会溢出自己的等宽段。
  * flex 容器里 float 被忽略、宽度照挂；块级容器里 float 平铺成一条。
  * 兄弟增减由 MutationObserver 重算。 */
 let segObserver: MutationObserver | null = null;
 
-/* 轨道容器里的选项兄弟（共享胶囊是 div，按类名认）：分段与导航栏都认。 */
+/* 轨道容器里的选项兄弟（共享胶囊是 div，按类名认）。 */
 function segSiblings(parent: HTMLElement): HTMLElement[] {
   return [...parent.children].filter(
-    (child): child is HTMLElement => child instanceof HTMLElement &&
-      (child.classList.contains("kima-choice--tabs") || child.classList.contains("kima-choice--nav")),
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement &&
+      child.classList.contains("kima-choice--tabs"),
   );
 }
 
 function layoutTabs(): void {
   const parent = rootRef.value?.parentElement;
-  if (!parent || (props.variant !== "tabs" && props.variant !== "nav")) return;
+  if (!parent || props.variant !== "tabs") return;
   const segs = segSiblings(parent);
   if (segs.length === 0) return;
 
@@ -97,7 +98,6 @@ function layoutTabs(): void {
       }
     }
   }
-  /* nav 横排靠父 flex:1 均分、竖排撑满宽，不需等宽。 */
 }
 
 /* 鼠标滑动：滚轮纵滚折成横滚（原生横滚 deltaX 直通）；按住拖过阈值即拖拽滚动，
@@ -163,7 +163,7 @@ onMounted(() => {
   document.addEventListener("change", onDocumentChange);
   layoutTabs();
   const parent = rootRef.value?.parentElement;
-  if (parent && (props.variant === "tabs" || props.variant === "nav")) {
+  if (parent && props.variant === "tabs") {
     segObserver = new MutationObserver(layoutTabs);
     segObserver.observe(parent, { childList: true });
   }
@@ -181,7 +181,13 @@ function onDocumentChange(event: Event) {
   const input = inputRef.value;
   if (!input) return;
   if (target === input) model.value = target.checked;
-  else if (props.type === "radio" && props.name && target.type === "radio" && target.name === props.name) model.value = false;
+  else if (
+    props.type === "radio" &&
+    props.name &&
+    target.type === "radio" &&
+    target.name === props.name
+  )
+    model.value = false;
 }
 </script>
 
@@ -196,9 +202,8 @@ function onDocumentChange(event: Event) {
         'kima-choice--disabled': disabled,
         'kima-choice--chip': variant === 'chip',
         'kima-choice--tabs': variant === 'tabs',
-        'kima-choice--tabs-vertical': variant === 'tabs' && direction === 'vertical',
-        'kima-choice--nav': variant === 'nav',
-        'kima-choice--nav-vertical': variant === 'nav' && direction === 'vertical',
+        'kima-choice--tabs-vertical':
+          variant === 'tabs' && direction === 'vertical',
       },
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
@@ -216,24 +221,41 @@ function onDocumentChange(event: Event) {
     />
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
-         tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。nav：控制区 = 图标胶囊（画条目图标）、
-         文字在标签（图标下）、选中底色交给图标胶囊与轨道壳，故控制区不挂涟漪。 -->
-    <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
-      <KimaIcon v-if="variant === 'nav'" :icon="icon" :size="24" />
-      <template v-else-if="type === 'switch'">
+         tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。 -->
+    <span
+      class="kima-choice__control"
+      :ripple="variant !== 'chip' && type !== 'switch' ? '' : null"
+      :press-scale="variant !== 'chip' ? '' : null"
+      aria-hidden="true"
+    >
+      <template v-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
-        <span class="kima-choice__handle"><span class="kima-choice__state-layer" /></span>
+        <span class="kima-choice__handle"
+          ><span class="kima-choice__state-layer"
+        /></span>
       </template>
       <span v-else class="kima-choice__box">
         <template v-if="type === 'checkbox'">
-          <KimaIcon class="kima-choice__mark kima-choice__mark--empty" icon="hugeicons:square" :size="24" />
-          <KimaIcon class="kima-choice__mark kima-choice__mark--tick" icon="hugeicons:checkmark-square-02" :size="24" />
+          <KimaIcon
+            class="kima-choice__mark kima-choice__mark--empty"
+            icon="hugeicons:square"
+            :size="24"
+          />
+          <KimaIcon
+            class="kima-choice__mark kima-choice__mark--tick"
+            icon="hugeicons:checkmark-square-02"
+            :size="24"
+          />
         </template>
         <span v-else class="kima-choice__dot" />
       </span>
     </span>
     <span class="kima-choice__label" :ripple="variant === 'tabs' ? '' : null">
-      <KimaIcon v-if="variant === 'tabs' && icon" :icon="icon" :size="direction === 'vertical' ? 24 : 20" />
+      <KimaIcon
+        v-if="variant === 'tabs' && icon"
+        :icon="icon"
+        :size="direction === 'vertical' ? 24 : 20"
+      />
       <slot />
     </span>
   </label>
@@ -257,11 +279,17 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   cursor: pointer;
 
   /* 开关行轨道在前、标签在后（main 同款）；标签小一号（body-medium）。 */
-  &--switch { gap: 8px; }
+  &--switch {
+    gap: 8px;
+  }
 
-  &--switch &__label { font-size: 14px; }
+  &--switch &__label {
+    font-size: 14px;
+  }
 
-  &--disabled { cursor: default; }
+  &--disabled {
+    cursor: default;
+  }
 
   /* 禁用半透只给勾选框/单选/芯片；开关的禁用另走轨道 12% 档（main 同款）。 */
   &--disabled:not(&--switch) {
@@ -280,7 +308,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;
-    transition: background $motion-fast, color $motion-fast;
+    transition:
+      background $motion-fast,
+      color $motion-fast;
   }
 
   &--chip &__control,
@@ -288,13 +318,23 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     display: none;
   }
 
-  &--chip.kima-choice--checked { background: var(--kima-primary); color: var(--kima-on-primary); font-weight: 600; }
+  &--chip.kima-choice--checked {
+    background: var(--kima-primary);
+    color: var(--kima-on-primary);
+    font-weight: 600;
+  }
 
   /* 连排的首尾药丸角：行首左角、行尾右角放大到高度一半，中间保持 8；
    * 独芯片既首又尾，整块药丸。 */
-  &--chip:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+  &--chip:first-child {
+    border-start-start-radius: 20px;
+    border-end-start-radius: 20px;
+  }
 
-  &--chip:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+  &--chip:last-child {
+    border-start-end-radius: 20px;
+    border-end-end-radius: 20px;
+  }
 
   /* 芯片/分段没有控件挂聚焦环，环挂色块自身。 */
   &--chip:has(&__input:focus-visible),
@@ -322,12 +362,42 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 壳圆角在段根：:first-child/:last-child 认首尾（段是容器唯一孩子时成立，芯片同款规则；
    * 不用 JS 加类——切换选项时 Vue patch class 绑定会整块覆写 className，命令式类会被抹掉）。
    * 横排首圆左/尾圆右，竖排首圆上/尾圆下，中间直角；单段既首又尾整块圆。 */
-  &--tabs:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 0; border-end-end-radius: 0; }
-  &--tabs:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-end-start-radius: 0; }
-  &--tabs:first-child:last-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 24px; border-end-end-radius: 24px; }
-  &--tabs-vertical:first-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 0; border-end-end-radius: 0; }
-  &--tabs-vertical:last-child { border-end-start-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-start-end-radius: 0; }
-  &--tabs-vertical:first-child:last-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 24px; border-end-end-radius: 24px; }
+  &--tabs:first-child {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  &--tabs:last-child {
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  &--tabs:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+  }
+  &--tabs-vertical:first-child {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  &--tabs-vertical:last-child {
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  &--tabs-vertical:first-child:last-child {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+  }
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层、选中 primary-container 底色（见下选中规则）。胶囊高 40 与芯片同高。 */
@@ -342,7 +412,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
-    transition: background $motion-fast, color $motion-fast;
+    transition:
+      background $motion-fast,
+      color $motion-fast;
   }
 
   /* 选中底色挂标签上：primary-container 胶囊面 + on-primary-container 字，快档淡入。 */
@@ -352,11 +424,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 未选悬停：胶囊面挂状态层（M3E segmented 悬停同档 8%）。 */
-  &--tabs:not(.kima-choice--checked):not(.kima-choice--disabled):hover &__label {
+  &--tabs:not(.kima-choice--checked):not(.kima-choice--disabled):hover
+    &__label {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
   }
 
-  /* 竖排（direction=vertical，侧边列表/导航轨道）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
+  /* 竖排（direction=vertical，侧边列表）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
    * 轨道叠成一竖条（圆角 24），滑动胶囊竖着滑到选中行。 */
   &--tabs-vertical {
     width: 100%;
@@ -369,57 +442,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     padding: 0 16px;
   }
 
-
-
-  /* nav 导航栏（m3e Navigation Rail / Navigation Bar 同款）：自带 surfaceContainer 底色——条目
-   * 铺成连续的表面条（竖排拼竖条 rail、横排拼横条 bar，首尾圆角），m3e navRail/navBar 同款底色；
-   * 选中目的地的图标胶囊垫 secondaryContainer（每项自己的，盖在表面条上）、文字加重提亮。 */
-  &--nav {
-    z-index: 1;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 10px;
-    /* 壳底色在段根自己身上：相邻段根表面色并排拼成连续条。 */
-    background: var(--kima-surface-container);
-    color: var(--kima-on-surface-variant);
-    font-size: 12px;
-  }
-
-  /* 壳圆角在段根：:first-child/:last-child 认首尾（同 tabs，防 Vue patch 覆写）。 */
-  &--nav:first-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 0; border-end-end-radius: 0; }
-  &--nav:last-child { border-start-end-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-end-start-radius: 0; }
-  &--nav:first-child:last-child { border-start-start-radius: 24px; border-end-start-radius: 24px; border-start-end-radius: 24px; border-end-end-radius: 24px; }
-  &--nav-vertical:first-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 0; border-end-end-radius: 0; }
-  &--nav-vertical:last-child { border-end-start-radius: 24px; border-end-end-radius: 24px; border-start-start-radius: 0; border-start-end-radius: 0; }
-  &--nav-vertical:first-child:last-child { border-start-start-radius: 24px; border-start-end-radius: 24px; border-end-start-radius: 24px; border-end-end-radius: 24px; }
-
-  /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
-  &--nav-vertical { width: 100%; }
-
-  /* 横排 bar：选项均分铺成连续横条；条的底色与圆角归最外层容器。 */
-  &--nav:not(&--nav-vertical) {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &--nav &__control {
-    width: 56px;
-    height: 32px;
-    border-radius: 16px;
-    background: transparent;
-    color: var(--kima-on-surface-variant);
-    transition: background $motion-fast, color $motion-fast;
-  }
-
-  &--nav.kima-choice--checked &__control { background: var(--kima-secondary-container); color: var(--kima-on-secondary-container); }
-
-  &--nav &__label { font-size: 12px; color: var(--kima-on-surface-variant); transition: color $motion-fast; }
-
-  &--nav.kima-choice--checked &__label { color: var(--kima-on-surface); font-weight: 600; }
-
   /* 原生 input 隐藏但保留可聚焦、可键盘操作、单选互斥；点击由 label 转发；margin 归全局基线。 */
-  &__input { position: absolute; opacity: 0; pointer-events: none; }
+  &__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
 
   &__input:focus-visible ~ &__control {
     outline: 2px solid var(--kima-primary);
@@ -451,7 +479,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     --handle-end: 26px;
     --handle-size: 16px;
     --handle-effect: var(--kima-spring-spatial);
-    transition: background $motion-standard, border-color $motion-standard;
+    transition:
+      background $motion-standard,
+      border-color $motion-standard;
   }
 
   &--switch.kima-choice--checked &__control {
@@ -518,8 +548,13 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     background: var(--kima-on-surface-variant);
   }
 
-  &--switch.kima-choice--checked:hover:not(.kima-choice--disabled) &__handle::before {
-    background: color-mix(in srgb, var(--kima-on-primary) 82%, var(--kima-primary));
+  &--switch.kima-choice--checked:hover:not(.kima-choice--disabled)
+    &__handle::before {
+    background: color-mix(
+      in srgb,
+      var(--kima-on-primary) 82%,
+      var(--kima-primary)
+    );
   }
 
   /* 状态层：40px 圆在 handle 里跟随球心；悬停 8%、聚焦与按压 10%（main 同款）。 */
@@ -530,7 +565,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-radius: 999px;
     background: var(--kima-on-surface);
     opacity: 0;
-    inset-inline-start: calc(50% + (var(--handle-start) - var(--handle-end)) / 2 - 20px);
+    inset-inline-start: calc(
+      50% + (var(--handle-start) - var(--handle-end)) / 2 - 20px
+    );
     top: calc(50% - 20px);
     pointer-events: none;
     transition:
@@ -567,7 +604,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    transition: color $motion-fast, border-color $motion-fast;
+    transition:
+      color $motion-fast,
+      border-color $motion-fast;
   }
 
   /* 勾选框方框是整图标（main 同款视觉）：空框线稿与实心勾叠在同一格，scale 弹出切换，
@@ -578,9 +617,13 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     color: var(--kima-on-surface-variant);
   }
 
-  &--checkbox.kima-choice--checked &__box { color: var(--kima-primary); }
+  &--checkbox.kima-choice--checked &__box {
+    color: var(--kima-primary);
+  }
 
-  &--checkbox:hover:not(.kima-choice--disabled) &__box { color: var(--kima-on-surface); }
+  &--checkbox:hover:not(.kima-choice--disabled) &__box {
+    color: var(--kima-on-surface);
+  }
 
   /* 两个图标叠在一格：默认空框在、勾缩到 0；选中时空框缩走、勾弹入。 */
   &__mark {
@@ -597,9 +640,13 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   }
 
   /* 空框的 scale(1) 由 --empty 规则恒给（同优先级靠后），选中态靠这条翻回 0。 */
-  &--checked &__mark--empty { transform: translate(-50%, -50%) scale(0); }
+  &--checked &__mark--empty {
+    transform: translate(-50%, -50%) scale(0);
+  }
 
-  &--checked &__mark--tick { transform: translate(-50%, -50%) scale(1); }
+  &--checked &__mark--tick {
+    transform: translate(-50%, -50%) scale(1);
+  }
 
   /* 单选：20 圆圈 2px 边框，选中边框换 primary，内点 10。 */
   &--radio &__box {
@@ -609,7 +656,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-radius: 50%;
   }
 
-  &--radio.kima-choice--checked &__box { border-color: var(--kima-primary); }
+  &--radio.kima-choice--checked &__box {
+    border-color: var(--kima-primary);
+  }
 
   /* 单选内点跟勾选框的勾同一套算法：常在 DOM 里，scale 弹出切换。 */
   &__dot {
@@ -621,7 +670,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: transform var(--kima-duration-standard) var(--kima-ease-spring);
   }
 
-  &--checked &__dot { transform: scale(1); }
+  &--checked &__dot {
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

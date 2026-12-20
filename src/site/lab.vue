@@ -64,7 +64,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <KimaChoice
           v-for="section in groups"
           :key="section.id"
-          variant="nav"
+          variant="tabs"
           direction="vertical"
           :icon="section.icon"
           :model-value="section.id === activeSection"
@@ -174,8 +174,9 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 .kima-lab__layout {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  /* 全宽贴边：窄条侧边栏（m3e rail 宽）贴左缘、主体吃满剩余宽度，不再居中限宽。 */
+  grid-template-columns: 120px minmax(0, 1fr);
+  /* 全宽贴边：窄条侧边栏贴左缘、主体吃满剩余宽度，不再居中限宽。
+   * 120 = tabs 竖排行（padding 16×2 + 图标 24 + 间距 8 + 三字标签）的最小宽。 */
 }
 
 .kima-lab__nav {
@@ -186,9 +187,8 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   flex-direction: column;
   align-items: center;
   gap: 0;
-  /* 整条-sidebar：surfaceContainer 底色（m3e navRail 同款、与导航项一致）垫满全高、贴左缘，
-   * 窄条（m3e rail 区间 80–96）铺满分类项（同色无缝），多则竖滑。 */
-  width: 96px;
+  /* 整条-sidebar：surfaceContainer 底色垫满全高、贴左缘，铺满分类项（同色无缝），多则竖滑。 */
+  width: 120px;
   height: calc(100dvh - 64px);
   padding: 12px 0;
   background: var(--kima-surface-container);
