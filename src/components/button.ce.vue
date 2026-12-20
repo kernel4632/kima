@@ -1,6 +1,7 @@
 <!-- 按钮：填充/色调/浮起/描边/文字五种样式变体，前置图标、加载、禁用都在一个组件里。
      变体只换背景、文字色和边框；度量（高、内边距、图标、字号）全跟 M3 Expressive 的档位走。
      danger 属性把配色换成 error 角色（破坏性操作，与 input 的 invalid 同源），五种变体通用。
+     radius 属性覆盖圆角（数字 px / full 药丸 / none 直角），不传走组件默认药丸。
      首页展示全靠头注释效果 JSON：每属性一行摆全部取值。
 效果：
 {
@@ -30,16 +31,17 @@ const props = withDefaults(defineProps<{
   variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
   /** 原生类型：button 普通、submit 提交、reset 重置。 */
   type?: "button" | "submit" | "reset";
-  /** 前置图标名：「图标库:图标名」，默认用 hugeicons 的描边图标。 */
+  /** 前置图标名：「图标库:图标名」。 */
   icon?: string;
   /** 按钮高度（像素），M3 Expressive 的 s 档为 40。 */
   height?: number;
   /** 加载中：显示转圈并禁用点击。 */
   loading?: boolean;
+  /** 禁用：半透明且不可点。 */
   disabled?: boolean;
-  /** 破坏性操作语义：配色换 error 角色（文字/描边用 error，悬停低透明度混色）。 */
+  /** 破坏性操作语义：配色换 error 角色，五种变体通用。 */
   danger?: boolean;
-  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  /** 圆角覆盖：数字 px / full 药丸 / none 直角；不传走组件默认药丸 999px。 */
   radius?: string | number | null;
 }>(), {
   variant: "filled",
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<{
   danger: false,
 });
 
+/* radius 属性 → 根内联 border-radius；不传不写，SCSS 默认药丸兜底。 */
 const rootRef = ref<HTMLElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 </script>
@@ -79,15 +82,14 @@ const { radiusStyle } = useRadius(() => props.radius);
 </template>
 
 <style scoped lang="scss">
+/* ---- 基座：尺寸、字体、涟漪裁切定位 ---- */
 .kima-button {
-  /* 涟漪层等叠加层要进来裁形状，按钮得是定位父级。 */
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: var(--kima-button-h, 40px);
-  /* 高 40 落在 M3 Expressive 的 s 档：左右 16、图标文字间距 8、图标 20、字 14。 */
   padding: 0 16px;
   border: none;
   border-radius: 999px;
@@ -108,109 +110,111 @@ const { radiusStyle } = useRadius(() => props.radius);
     opacity: 0.5;
     pointer-events: none;
   }
+}
 
-  &--filled {
-    background: var(--kima-primary);
-    color: var(--kima-on-primary);
-  }
+/* ---- 五变体：只换背景 / 文字色 / 边框 ---- */
+.kima-button--filled {
+  background: var(--kima-primary);
+  color: var(--kima-on-primary);
+}
 
-  &--tonal {
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
-  }
+.kima-button--tonal {
+  background: var(--kima-secondary-container);
+  color: var(--kima-on-secondary-container);
+}
 
-  &--elevated {
-    background: var(--kima-surface-container-low);
-    color: var(--kima-primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.1);
-  }
+.kima-button--elevated {
+  background: var(--kima-surface-container-low);
+  color: var(--kima-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.1);
+}
 
-  &--outlined {
-    background: transparent;
-    color: var(--kima-primary);
-    border: 1px solid var(--kima-outline);
-  }
+.kima-button--outlined {
+  background: transparent;
+  color: var(--kima-primary);
+  border: 1px solid var(--kima-outline);
+}
 
-  &--text {
-    background: transparent;
-    color: var(--kima-primary);
-  }
+.kima-button--text {
+  background: transparent;
+  color: var(--kima-primary);
+}
 
-  /* 破坏性：配色换 error 角色；悬停是 error 的低透明度混色，与 input 的 invalid 同源。 */
-  &--danger {
-    &.kima-button--filled {
-      background: var(--kima-error);
-      color: var(--kima-on-error);
+/* ---- 破坏性：配色换 error 角色，悬停低透明度混色 ---- */
+.kima-button--danger {
+  &.kima-button--filled {
+    background: var(--kima-error);
+    color: var(--kima-on-error);
 
-      &:hover {
-        background: color-mix(in srgb, var(--kima-on-error) 8%, var(--kima-error));
-      }
-    }
-
-    &.kima-button--tonal,
-    &.kima-button--elevated {
-      background: var(--kima-error-container);
-      color: var(--kima-on-error-container);
-
-      &:hover {
-        background: color-mix(in srgb, var(--kima-on-error-container) 8%, var(--kima-error-container));
-      }
-    }
-
-    &.kima-button--outlined {
-      border-color: var(--kima-error);
-      color: var(--kima-error);
-
-      &:hover {
-        background: color-mix(in srgb, var(--kima-error) 8%, transparent);
-      }
-    }
-
-    &.kima-button--text {
-      color: var(--kima-error);
-
-      &:hover {
-        background: color-mix(in srgb, var(--kima-error) 8%, transparent);
-      }
-    }
-
-    &:focus-visible {
-      outline-color: var(--kima-error);
+    &:hover {
+      background: color-mix(in srgb, var(--kima-on-error) 8%, var(--kima-error));
     }
   }
 
-  /* 纯图标（没有标签文字）：正方形，边长跟高度走。 */
-  &:has(> .kima-button__label:empty) {
-    width: var(--kima-button-h, 40px);
-    padding: 0;
+  &.kima-button--tonal,
+  &.kima-button--elevated {
+    background: var(--kima-error-container);
+    color: var(--kima-on-error-container);
+
+    &:hover {
+      background: color-mix(in srgb, var(--kima-on-error-container) 8%, var(--kima-error-container));
+    }
   }
 
-  &__icon,
-  &__trailing {
-    display: inline-flex;
-    flex: 0 0 auto;
+  &.kima-button--outlined {
+    border-color: var(--kima-error);
+    color: var(--kima-error);
+
+    &:hover {
+      background: color-mix(in srgb, var(--kima-error) 8%, transparent);
+    }
   }
 
-  /* 加载时转圈取代前置图标，自定义图标插槽也让位。 */
-  &--loading .kima-button__icon {
-    display: none;
+  &.kima-button--text {
+    color: var(--kima-error);
+
+    &:hover {
+      background: color-mix(in srgb, var(--kima-error) 8%, transparent);
+    }
   }
 
-  &__icon:empty,
-  &__label:empty,
-  &__trailing:empty {
-    display: none;
+  &:focus-visible {
+    outline-color: var(--kima-error);
   }
+}
 
-  &__spinner {
-    width: 20px;
-    height: 20px;
-    box-sizing: border-box;
-    border: 2px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: kima-button-spin 0.8s linear infinite;
-  }
+/* ---- 内部件：图标 / 标签 / 后置槽 / 加载转圈 ---- */
+.kima-button__icon,
+.kima-button__trailing {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.kima-button__icon:empty,
+.kima-button__label:empty,
+.kima-button__trailing:empty {
+  display: none;
+}
+
+/* 加载时转圈取代前置图标。 */
+.kima-button--loading .kima-button__icon {
+  display: none;
+}
+
+.kima-button__spinner {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: kima-button-spin 0.8s linear infinite;
+}
+
+/* 纯图标（无标签文字）：正方形，边长跟高度走。 */
+.kima-button:has(> .kima-button__label:empty) {
+  width: var(--kima-button-h, 40px);
+  padding: 0;
 }
 
 @keyframes kima-button-spin {
