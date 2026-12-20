@@ -7,6 +7,7 @@ import { applyKimaTheme } from "../utils/theme.ts";
 import KimaSlider from "../components/slider.ce.vue";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
+import KimaList from "../components/list.ce.vue";
 
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
@@ -91,58 +92,60 @@ try {
 </script>
 
 <template>
-  <div>
-    <div>
+  <KimaList label="亮暗" static>
+    <template #control>
+      <KimaChoice
+        variant="tabs"
+        type="radio"
+        direction="horizontal"
+        name="global-theme-mode"
+        :model-value="props.mode === 'auto'"
+        @update:model-value="(v: boolean) => v && emit('set-mode', 'auto')"
+      >跟随</KimaChoice>
+      <KimaChoice
+        variant="tabs"
+        type="radio"
+        direction="horizontal"
+        name="global-theme-mode"
+        :model-value="props.mode === 'light'"
+        @update:model-value="(v: boolean) => v && emit('set-mode', 'light')"
+      >浅色</KimaChoice>
+      <KimaChoice
+        variant="tabs"
+        type="radio"
+        direction="horizontal"
+        name="global-theme-mode"
+        :model-value="props.mode === 'dark'"
+        @update:model-value="(v: boolean) => v && emit('set-mode', 'dark')"
+      >深色</KimaChoice>
+    </template>
+  </KimaList>
+  <KimaList label="种子色" static>
+    <template #control>
+      <input
+        type="color"
+        :value="seed"
+        @input="seed = ($event.target as HTMLInputElement).value; applySeed()"
+      />
+    </template>
+  </KimaList>
+  <KimaList label="错误种子" static>
+    <template #control>
+      <input
+        type="color"
+        :value="errorSeed"
+        @input="errorSeed = ($event.target as HTMLInputElement).value; applyErrorSeed()"
+      />
+    </template>
+  </KimaList>
+  <KimaList :label="`动效基准 ${durationBase}ms`" static>
+    <template #control>
+      <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
+    </template>
+  </KimaList>
+  <KimaList static>
+    <template #trailing>
       <KimaButton variant="text" @click="resetAll">重置</KimaButton>
-    </div>
-    <div>
-      <div>
-        亮暗
-        <KimaChoice
-          variant="tabs"
-          type="radio"
-          direction="horizontal"
-          name="global-theme-mode"
-          :model-value="props.mode === 'auto'"
-          @update:model-value="(v: boolean) => v && emit('set-mode', 'auto')"
-        >跟随</KimaChoice>
-        <KimaChoice
-          variant="tabs"
-          type="radio"
-          direction="horizontal"
-          name="global-theme-mode"
-          :model-value="props.mode === 'light'"
-          @update:model-value="(v: boolean) => v && emit('set-mode', 'light')"
-        >浅色</KimaChoice>
-        <KimaChoice
-          variant="tabs"
-          type="radio"
-          direction="horizontal"
-          name="global-theme-mode"
-          :model-value="props.mode === 'dark'"
-          @update:model-value="(v: boolean) => v && emit('set-mode', 'dark')"
-        >深色</KimaChoice>
-      </div>
-      <label>
-        种子色
-        <input
-          type="color"
-          :value="seed"
-          @input="seed = ($event.target as HTMLInputElement).value; applySeed()"
-        />
-      </label>
-      <label>
-        错误种子
-        <input
-          type="color"
-          :value="errorSeed"
-          @input="errorSeed = ($event.target as HTMLInputElement).value; applyErrorSeed()"
-        />
-      </label>
-      <label>
-        动效基准 {{ durationBase }}ms
-        <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
-      </label>
-    </div>
-  </div>
+    </template>
+  </KimaList>
 </template>
