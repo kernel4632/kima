@@ -20,22 +20,25 @@ const props = withDefaults(defineProps<{
   icon?: string;
   /** 图标边长（像素）。 */
   size?: number;
-  /** 描边类图标的线宽，KIMA 统一为 2；传 0 用图标自己的线宽。 */
+  /** 描边类图标的线宽：不传走全局 --kima-icon-stroke（缺省 2）；传数覆盖单个图标；传 0 用图标自己的线宽。 */
   strokeWidth?: number;
 }>(), {
   icon: "",
   size: 20,
-  strokeWidth: 2,
 });
 
 const box = computed(() => `${props.size}px`);
+/* 不传就不内联变量：宿主在 :root 或祖先设 --kima-icon-stroke 能级联进来（#29）。 */
+const strokeStyle = computed(() =>
+  props.strokeWidth === undefined ? {} : { '--kima-icon-stroke': props.strokeWidth },
+);
 </script>
 
 <template>
   <span
     class="kima-icon"
-    :class="{ 'kima-icon--stroke': strokeWidth > 0 }"
-    :style="{ width: box, height: box, '--kima-icon-stroke': strokeWidth }"
+    :class="{ 'kima-icon--own-stroke': strokeWidth === 0 }"
+    :style="{ width: box, height: box, ...strokeStyle }"
     aria-hidden="true"
   >
     <Icon v-if="icon" :icon="icon" :width="box" :height="box" />
@@ -55,9 +58,15 @@ const box = computed(() => `${props.size}px`);
   animation: kima-icon-in var(--kima-duration-fast) var(--kima-ease-standard);
 }
 
-/* 传了 strokeWidth 才覆盖图标自己的线宽。 */
-.kima-icon--stroke :deep([stroke-width]) {
-  stroke-width: var(--kima-icon-stroke);
+/* 线宽统一走变量：缺省 2（KIMA 档），宿主设全局 --kima-icon-stroke 级联生效；
+ * 组件传了 strokeWidth 时内联变量压过级联。 */
+.kima-icon :deep([stroke-width]) {
+  stroke-width: var(--kima-icon-stroke, 2);
+}
+
+/* 传 0：回退图标自己的线宽（revert 回 svg 属性）。 */
+.kima-icon--own-stroke :deep([stroke-width]) {
+  stroke-width: revert;
 }
 
 @keyframes kima-icon-in {
