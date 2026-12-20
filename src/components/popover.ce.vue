@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
     <div
       ref="panelRef"
       class="kima-popover__panel"
-      :class="{ 'kima-popover__panel--closed': !openModel }"
+      :class="{ 'kima-popover__panel--closed': !openModel, 'kima-popover__panel--open': openModel }"
     >
       <slot />
     </div>
@@ -163,5 +163,23 @@ onBeforeUnmount(() => {
  * （display:none 时 offsetHeight 是 0，首开会是一根零高细条）。 */
 .kima-popover__panel--closed {
   visibility: hidden;
+}
+
+/* 入场动画：打开时淡入 + 微缩放上浮（从触发件方向）；关闭瞬时收起。 */
+.kima-popover__panel--open {
+  animation: kima-popover-in var(--kima-duration-fast) var(--kima-ease-standard);
+}
+
+@keyframes kima-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kima-popover__panel--open {
+    animation: none;
+  }
 }
 </style>
