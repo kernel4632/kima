@@ -187,6 +187,7 @@ try {
           max="400"
           step="10"
           .value="String(durationBase)"
+          :style="{ '--gc-pos': `${(durationBase - 100) / 3}%` }"
           @input="onDurationInput"
           @change="applyDuration"
         />
@@ -231,41 +232,51 @@ try {
   justify-content: flex-end;
 }
 
-/* 原生 range：m3e 滑杆在 fixed 弹层里锚点缓存脏（值与拖拽轨迹全错），
-   控件面板用原生滑杆最稳。全局基线重置给所有 input 剥了 appearance:none，
-   原生轨道/拇指跟着没了，这里把轨道拇指画回来，配色跟主题。 */
+/* 原生 range 画 m3e extra-small 滑杆外观：16 粗圆角轨道（未选段 secondary-container、
+   活动段 primary，分界靠 --gc-pos 变量）、4px 竖条拇指、44 高命中区。
+   m3e 组件本体在 fixed 弹层里锚点缓存脏，值与拖拽全错，故用原生壳复刻外观。 */
 .gc-range {
   appearance: none;
   width: 100%;
-  height: 16px;
+  height: 44px;
   background: transparent;
   accent-color: var(--kima-primary);
 }
 
 .gc-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--kima-secondary-container);
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(
+    to right,
+    var(--kima-primary) var(--gc-pos, 33%),
+    var(--kima-secondary-container) var(--gc-pos, 33%)
+  );
 }
 
 .gc-range::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -6px;
+  width: 4px;
+  height: 44px;
+  margin-top: -14px;
   border-radius: 999px;
   background: var(--kima-primary);
 }
 
 .gc-range::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
+  height: 16px;
+  border-radius: 8px;
   background: var(--kima-secondary-container);
 }
 
-.gc-range::-moz-range-thumb {
-  width: 16px;
+.gc-range::-moz-range-progress {
   height: 16px;
+  border-radius: 8px;
+  background: var(--kima-primary);
+}
+
+.gc-range::-moz-range-thumb {
+  width: 4px;
+  height: 44px;
   border: none;
   border-radius: 999px;
   background: var(--kima-primary);
