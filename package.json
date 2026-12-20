@@ -67,6 +67,7 @@
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
     "@iconify/vue": "^5.0.6",
+    "@m3e/web": "^2.15.1",
     "@material/material-color-utilities": "0.3.0",
     "@tanstack/vue-table": "^9.3.1",
     "@tanstack/vue-virtual": "^3.14.1",
@@ -74,9 +75,11 @@
     "date-fns": "^4.4.0",
     "embla-carousel-vue": "^8.6.0",
     "imask": "^7.6.1",
+    "lit": "^3.3.3",
     "motion-v": "^2.14.1",
     "reka-ui": "^2.12.0",
     "tinykeys": "^4.0.1",
+    "tslib": "^2.9.1",
     "vue-draggable-plus": "^0.6.1",
     "zod": "^4.6.7"
   },
