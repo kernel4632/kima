@@ -17,7 +17,7 @@
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { radiusStyleValue, useRadius } from "../utils/radius.ts";
+import { useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -34,9 +34,6 @@ const props = withDefaults(defineProps<{
   direction?: "horizontal" | "vertical";
   /** 前置图标（tabs 加在标签里、nav 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
   icon?: string;
-  /** 轨道（壳）宽：fit 贴内容（分段控制语义）、fill 跟宿主宽（导航栏、侧边列表语义）；
-   *  不传走默认：横排 tabs fit、其余 fill。 */
-  trackWidth?: "fit" | "fill";
   disabled?: boolean;
   /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
@@ -73,28 +70,21 @@ function layoutTabs(): void {
   const segs = segSiblings(parent);
   if (segs.length === 0) return;
 
-  /* 轨道（壳）归组件认领：行容器加 track 类，壳底色/圆角/裁切面全走 :global 轨道样式；
-   * 段靠 flex 排成一条（容器高度撑得开），JS 只算等宽与溢出滚动。 */
-  parent.classList.remove(
-    "kima-choice__track--tabs", "kima-choice__track--nav",
-    "kima-choice__track--horizontal", "kima-choice__track--vertical",
-  );
-  parent.classList.add(
-    "kima-choice__track",
-    `kima-choice__track--${props.variant}`,
-    `kima-choice__track--${props.direction}`,
-  );
-  /* 轨道宽：track-width 属性优先；不传走默认（横排 tabs 贴内容、其余跟宿主）。 */
-  const fit = props.trackWidth === "fit" ||
-    (props.trackWidth === undefined && props.variant === "tabs" && props.direction === "horizontal");
-  parent.classList.toggle("kima-choice__track--fit", fit);
-  const radius = radiusStyleValue(props.radius);
-  if (radius) parent.style.borderRadius = radius;
+  /* 父容器只给两样能力：横/竖排布、溢出裁切；外观（底色、圆角、宽）全在段根自己身上。 */
+  const vertical = props.direction === "vertical";
+  parent.style.display = "flex";
+  parent.style.flexDirection = vertical ? "column" : "row";
+
+  /* 壳圆角：JS 标兄弟段首尾，CSS 给对应侧圆角、中间直角。 */
+  segs.forEach((seg, index) => {
+    seg.classList.toggle("kima-choice__seg-first", index === 0);
+    seg.classList.toggle("kima-choice__seg-last", index === segs.length - 1);
+  });
 
   if (props.variant === "tabs") {
-    if (props.direction === "vertical") {
-      /* 竖排：行撑满轨道宽（不定宽），整列叠成一条；比轨道高就纵向滑动查看。 */
-      for (const seg of segs) seg.style.width = "";
+    if (vertical) {
+      /* 竖排：行撑满轨道宽，整列叠成一条；比轨道高就纵向滑动查看。 */
+      for (const seg of segs) seg.style.width = "100%";
       const total = segs.reduce((sum, seg) => sum + seg.offsetHeight, 0);
       const overflow = total > parent.clientHeight;
       parent.style.overflowY = overflow ? "auto" : "";
@@ -113,7 +103,7 @@ function layoutTabs(): void {
       }
     }
   }
-  /* nav 不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道排。 */
+  /* nav 横排靠父 flex:1 均分、竖排撑满宽，不需等宽。 */
 }
 
 /* 鼠标滑动：滚轮纵滚折成横滚（原生横滚 deltaX 直通）；按住拖过阈值即拖拽滚动，
@@ -334,23 +324,51 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     outline-offset: 2px;
   }
 
-  /* tabs（标签栏/分段控制/侧边列表，横竖通用）：选项铺成 surface-container-highest 壳——
-   * 横排首段左药丸、尾段右药丸、中间直角拼成连续条；竖排首行上圆角、尾行下圆角拼成连续竖条。
-   * 控件隐藏，标签 = 胶囊面（可带前置图标）；选中是行内共享胶囊平移到选中段（横排平移 X、竖排平移 Y）。 */
+  /* tabs（标签栏/分段控制/侧边列表，横竖通用）：壳底色在段根自己身上——相邻段根底色
+   * 并排拼成一条壳；首尾段根靠 JS 标记的类给圆角、中间直角，拼起来整条壳圆角一致。
+   * 控件隐藏，标签 = 胶囊面（可带前置图标）；选中/悬停色在标签上。 */
   &--tabs {
     box-sizing: border-box;
     /* 壳高 48 = 胶囊 40（与芯片同高）+ 上下内边距 8；芯片的 40 来自基础 min-height 触点高。 */
     min-height: 48px;
     /* 宽度由 layoutTabs 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
     flex: 0 0 auto;
-    /* 壳呼吸 4 在行上：标签盒子 = 行内容盒，胶囊几何直接量标签，不假设 padding。 */
+    /* 壳呼吸 4 在行上：标签盒子 = 行内容盒。 */
     padding: 4px;
+    background: var(--kima-surface-container-highest);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;
   }
 
-  /* 壳（底色、圆角、裁切）挂组件认领的轨道类（见底部 :global 轨道样式）：行自身透明、无圆角。 */
+  /* 壳圆角在段根：横排首圆左/尾圆右，竖排首圆上/尾圆下，中间直角。 */
+  &--tabs.kima-choice__seg-first {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &--tabs.kima-choice__seg-last {
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  &--tabs-vertical.kima-choice__seg-first {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &--tabs-vertical.kima-choice__seg-last {
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层、选中 primary-container 底色（见下选中规则）。胶囊高 40 与芯片同高。 */
@@ -405,8 +423,39 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     gap: 4px;
     box-sizing: border-box;
     padding: 8px 10px;
+    /* 壳底色在段根自己身上：相邻段根表面色并排拼成连续条。 */
+    background: var(--kima-surface-container);
     color: var(--kima-on-surface-variant);
     font-size: 12px;
+  }
+
+  /* 壳圆角在段根：横排首圆左/尾圆右，竖排首圆上/尾圆下。 */
+  &--nav.kima-choice__seg-first {
+    border-start-start-radius: 24px;
+    border-end-start-radius: 24px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &--nav.kima-choice__seg-last {
+    border-start-end-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  &--nav-vertical.kima-choice__seg-first {
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  &--nav-vertical.kima-choice__seg-last {
+    border-end-start-radius: 24px;
+    border-end-end-radius: 24px;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
 
   /* 竖排 rail：选项叠成连续竖条铺满轨道宽，首行上圆角、尾行下圆角拼成整条。 */
@@ -666,36 +715,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   &--checked &__dot {
     transform: scale(1);
   }
-}
-
-/* 轨道（壳）：组件挂载时认领的行容器（加 track 类），壳底色、圆角、裁切面全在这里；
- * 段靠 flex 排成一条，容器高度跟内容撑开。tabs 壳 highest、横条药丸 999 / 竖条 24；
- * nav 壳 surfaceContainer、圆角 24。radius 属性传了就内联覆写轨道圆角。 */
-:global(.kima-choice__track) {
-  display: flex;
-  box-sizing: border-box;
-}
-
-/* 轨道贴内容宽（track-width=fit 或横排 tabs 默认）：壳跟 n × 最宽段走，不铺满宿主；
- * 内容比宿主宽时 fit-content 封顶到宿主宽，横滑滚动不受影响。 */
-:global(.kima-choice__track--fit) {
-  width: fit-content;
-}
-
-:global(.kima-choice__track--tabs) {
-  background: var(--kima-surface-container-highest);
-  border-radius: 999px;
-}
-
-:global(.kima-choice__track--nav) {
-  background: var(--kima-surface-container);
-  border-radius: 24px;
-}
-
-/* 竖排（tabs 侧边列表 / nav 轨道共用）：改纵排、竖条圆角 24；放最后压横排默认圆角。 */
-:global(.kima-choice__track--vertical) {
-  flex-direction: column;
-  border-radius: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
