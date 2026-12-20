@@ -67,13 +67,18 @@ kima-progress:not([mode="circular"]):not([mode="loading"]) {
   min-width: 0;
 }
 
-/* ---- 原生表单控件基线重置 ----
- * 浏览器 UA 默认一次性剥掉，组件不逐字段重复写：input/textarea 的 UA 默认是
- * border inset、background 白、font 不继承、margin/padding 非零、box-sizing content-box、
- * textarea resize both。库入口引 _tokens.scss，重置随包到宿主全局。 */
+/* ---- 全局基线重置 ----
+ * box-sizing 全局 border-box（UA 默认 content-box，组件不逐个写）；
+ * 原生表单控件 UA 默认一次性剥掉：input/textarea 的 border inset、background 白、
+ * font 不继承、margin/padding 非零、textarea resize both。库入口引 _tokens.scss，随包到宿主全局。 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 input,
 textarea {
-  box-sizing: border-box;
   margin: 0;
   padding: 0;
   border: none;
