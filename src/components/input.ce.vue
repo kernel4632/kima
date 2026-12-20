@@ -549,8 +549,8 @@ const fieldBindings = computed(() => ({
               :title="revealed ? '隐藏密码' : '显示密码'"
               @click="revealed = !revealed"
             >
-              <!-- lucide 的眼对：hugeicons 的 eye-off 斜杠上方飘一段游离弧、读起来像半截眼皮。 -->
-            <KimaIcon :icon="revealed ? 'lucide:eye-off' : 'lucide:eye'" :size="18" />
+              <!-- hugeicons 眼对（用户挑的）：view-off 闭眼带斜杠=藏着、view 睁眼=露出；无游离眼皮弧。 -->
+            <KimaIcon :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :size="18" />
             </button>
             <AnimatePresence>
               <motion.button
