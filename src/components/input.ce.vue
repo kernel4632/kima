@@ -208,7 +208,7 @@ const fieldBindings = computed(() => ({
 </template>
 
 <style scoped lang="scss">
-/* 缓动 token 收在一处，组件里只写过渡哪个属性（悬停/过渡/聚焦环共用）。 */
+/* 缓动 token 收在一处，组件里只写过渡哪个属性。 */
 $motion: var(--kima-duration-standard) var(--kima-ease-standard);
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
@@ -223,52 +223,46 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   gap: 8px;
   padding: 0 12px;
   border-radius: 18px;
-  /* 控件档 highest：M3 filled 字段容器同款；放进 high 的卡片/面板里差一档才浮得出来。 */
   background: var(--kima-surface-container-highest);
   color: var(--kima-on-surface);
-  --accent: var(--kima-on-surface-variant);
-  transition:
-    background-color $motion-fast,
-    box-shadow $motion,
-    outline-color $motion-fast,
-    opacity $motion;
 
-  /* 悬停是轻洗（M3 填充字段同款）。 */
-  &:hover {
-    background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-highest));
-  }
+  /* 状态层共用骨架：强调色（聚焦环/错误共用，错误态翻 error）、环几何、
+   * 悬停洗百分比、禁用半透档、状态过渡清单。加新状态 = 一条规则引变量。 */
+  --accent: var(--kima-on-surface-variant);
+  --ring-w: 2px;
+  --ring-s: solid;
+  --wash-pct: 8%;
+  --disabled-op: 0.5;
+  --state-trans: background-color $motion-fast, box-shadow $motion,
+    outline-color $motion-fast, opacity $motion;
+  transition: var(--state-trans);
+
+  /* 悬停轻洗（M3 填充字段同款）。 */
+  &:hover { background: color-mix(in srgb, var(--kima-on-surface) var(--wash-pct), var(--kima-surface-container-highest)); }
 
   &--single {
     border-radius: 999px;
-    /* 单行侧项光学居中：容器改垂直居中（图标 20、尾簇钮 20、字段撑满都居中）。 */
     align-items: center;
 
-    .kima-input__field {
-      height: 100%;
-    }
+    .kima-input__field { height: 100%; }
   }
 
+  /* 聚焦环：透明环占位，聚焦点亮 accent；错误态把 accent 翻成 error。 */
   &--focus-ring {
-    outline: 2px solid transparent;
+    outline: var(--ring-w) var(--ring-s) transparent;
     outline-offset: 1px;
 
-    /* 强调色一个变量管两处：聚焦环外圈和图标颜色，状态切换只改 --accent。 */
-    &:focus-within {
-      --accent: var(--kima-primary);
-      outline-color: var(--accent);
-    }
+    &:focus-within { --accent: var(--kima-primary); outline-color: var(--accent); }
   }
 
   &--invalid {
     box-shadow: inset 0 0 0 1.5px var(--kima-error);
 
-    &.kima-input--focus-ring:focus-within {
-      --accent: var(--kima-error);
-    }
+    &.kima-input--focus-ring:focus-within { --accent: var(--kima-error); }
   }
 
   &--disabled {
-    opacity: 0.5;
+    opacity: var(--disabled-op);
     pointer-events: none;
   }
 
