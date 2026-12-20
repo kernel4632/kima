@@ -16,9 +16,6 @@
   "后置槽": { "slots": { "default": "后置槽", "trailing": "→" } },
   "加载中": { "loading": true, "slots": { "default": "加载中" } },
   "禁用": { "disabled": true, "slots": { "default": "禁用" } },
-  "高32": { "height": 32, "slots": { "default": "32" } },
-  "高40": { "height": 40, "slots": { "default": "40" } },
-  "高56": { "height": 56, "slots": { "default": "56" } },
   "圆角8": { "radius": 8, "slots": { "default": "8" } },
   "圆角0": { "radius": 0, "slots": { "default": "0 直角" } }
 }
