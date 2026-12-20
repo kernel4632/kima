@@ -17,13 +17,6 @@
   --kima-spring-spatial: 350ms cubic-bezier(0.27, 1.06, 0.18, 1);
   --kima-spring-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
 
-  /* ---- Progress（M3E progress-indicator 官方 cssprop 编译值，2026-11-27 官网实测）----
-   * 官方 --m3e-* → KIMA --kima-progress-*（重命名，值照抄）；
-   * 颜色走主题角色映射：indicator = primary、track = secondaryContainer。 */
-  /* 圆环厚度 token 故意不给默认值：组件的自动厚度（直径×ratio，保底 1.5px）
-   * 以「token 没显式设」为生效条件——这里给 4px 默认会把自动逻辑堵死成定厚。
-   * 宿主想要定厚时自己设这个 token；CSS 侧的 var(..., 4px) 兜底不受影响。 */
-
   /* ---- Slider（M3E Slider 全量 token，SliderElement/ThumbElement/FocusRing 源码逐行）----
    * 官方名 --m3e-slider-* → --kima-slider-*；默认值 = M3E 源码编译值，不发明。 */
   /* 动效（MotionToken 编译值）：spring.fastEffects = 150ms cubic-bezier(0.31,0.94,0.34,1)。 */
@@ -55,16 +48,6 @@
 
 *::-webkit-scrollbar-thumb:hover {
   background: var(--kima-outline) padding-box;
-}
-
-/* 线形进度条宿主（M3E 官方 :host display:block，LinearProgressIndicatorElement.ts 85-88）：
- * 官方 Lit 宿主本身块级，flex column 居中舞台里也满宽。KIMA 组件根在 light DOM，
- * 宿主标签不声明块级就会按 content 收缩——进度条塌成 stroke 探针的 4px。
- * circular 与 loading 是定宽 inline 件，不进块级名单。 */
-kima-progress:not([mode="circular"]):not([mode="loading"]) {
-  display: block;
-  width: 100%;
-  min-width: 0;
 }
 
 /* ---- 全局基线重置 ----

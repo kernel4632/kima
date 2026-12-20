@@ -12,7 +12,6 @@ import KimaIconComponent from "./components/icon.ce.vue";
 import KimaInputComponent from "./components/input.ce.vue";
 import KimaListComponent from "./components/list.ce.vue";
 import KimaPopoverComponent from "./components/popover.ce.vue";
-import KimaProgressComponent from "./components/progress.ce.vue";
 import KimaSliderComponent from "./components/slider.ce.vue";
 
 export const KimaButton = createKimaComponent("kima-button", KimaButtonComponent, []);
@@ -23,7 +22,6 @@ export const KimaIcon = createKimaComponent("kima-icon", KimaIconComponent, []);
 export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter"]);
 export const KimaList = createKimaComponent("kima-list", KimaListComponent, []);
 export const KimaPopover = createKimaComponent("kima-popover", KimaPopoverComponent, ["update:open"]);
-export const KimaProgress = createKimaComponent("kima-progress", KimaProgressComponent, []);
 export const KimaSlider = createKimaComponent("kima-slider", KimaSliderComponent, ["update:modelValue","input","change"]);
 
 export const componentNames = [
@@ -35,6 +33,5 @@ export const componentNames = [
   "KimaInput",
   "KimaList",
   "KimaPopover",
-  "KimaProgress",
   "KimaSlider"
 ] as const;
