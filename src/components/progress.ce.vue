@@ -22,9 +22,12 @@
 -->
 <script setup lang="ts">
 import { computed, getCurrentInstance, useAttrs, useId } from "vue";
-import "@m3e/web/progress-indicator";
-import "@m3e/web/loading-indicator";
 import { useRadius } from "../utils/radius.ts";
+
+/* m3e 懒加载：lit-html 顶层碰 document，静态引入会让 node/SSR import elements 包炸；
+ * 元素升级后异步注册 m3e CE，模板里的 m3e 标签届时自动升级。 */
+void import("@m3e/web/progress-indicator");
+void import("@m3e/web/loading-indicator");
 
 defineOptions({ inheritAttrs: false });
 
