@@ -43,6 +43,7 @@
     "./package.json": "./package.json"
   },
   "sideEffects": [
+    "./dist/kima.js",
     "./dist/kima-elements.js",
     "./dist/kima-react.js"
   ],

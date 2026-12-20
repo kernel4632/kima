@@ -66,7 +66,8 @@ try {
     assert.doesNotMatch(elementsCode, /\bprocess(?:\.env|\s*\[)/, 'Standalone must not depend on Node process globals');
   });
   check('Export registry parity', () => {
-    assert.deepEqual([...library.componentNames], Object.keys(library).filter((name) => name !== 'componentNames'));
+    /* applyKimaTheme 是根入口的主题注入函数（#28），不是组件，parity 排除。 */
+    assert.deepEqual([...library.componentNames], Object.keys(library).filter((name) => name !== 'componentNames' && name !== 'applyKimaTheme'));
     assert.equal(library.componentNames.length, Object.keys(elements).length);
   });
   check('Published entries exactly match current source files', () => {

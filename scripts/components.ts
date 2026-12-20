@@ -46,6 +46,8 @@ export async function generateExports() {
     'import "./utils/ripple.ts";',
     "",
     "applyKimaTheme();",
+    /* 根入口导出注入函数：宿主想重跑注入/运行时换种子直接用（#28）。 */
+    "export { applyKimaTheme };",
     "",
     ...components.map(({ exportName, path }) => `export { default as ${exportName} } from ${JSON.stringify(path)};`),
     "",

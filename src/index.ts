@@ -8,6 +8,7 @@ import "./styles/_tokens.scss";
 import "./utils/ripple.ts";
 
 applyKimaTheme();
+export { applyKimaTheme };
 
 export { default as KimaButton } from "./components/button.ce.vue";
 export { default as KimaChoice } from "./components/choice.ce.vue";
