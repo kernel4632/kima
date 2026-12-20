@@ -97,7 +97,7 @@ const safeBuffer = computed(() =>
 const showValue = computed(() => props.showValue ?? false);
 const pullProgress = computed(() => props.pullProgress ?? null);
 
-/* ---- 圆环直径/厚度：size 显式直径；自动厚度 #34（未传 thickness 时按直径 15% 缩放，保底 1.5px、封顶半直径） ---- */
+/* ---- 圆环直径/厚度：size 显式直径；自动厚度 #34（未传 thickness 时按直径 10% 缩放，保底 1.5px、封顶半直径） ---- */
 const circularDiameter = computed(() => props.size ?? (isWavy.value ? 48 : 40));
 const circularThickness = computed(
   () =>
@@ -196,8 +196,8 @@ const rootClass = computed(() => [
   );
 }
 
-/* 中心内容：circular 圆心数值（字号 = 内径一半，跟环走）；linear 叠在条上。 */
-/* 线形根在 lab 的 flex 布局里会缩成内容宽，交还整行；m3e host 自身 display:block 填满父级、高度按 state 自设，不覆盖。 */
+/* 中心内容：circular 圆心数值（字号 = 内径一半，跟环走）；linear 叠在条上。
+ * 线形根在 lab 的 flex 布局里会缩成内容宽，交还整行；m3e host 自身 display:block 填满父级、高度按 state 自设，不覆盖。 */
 .kima-progress--linear {
   width: 100%;
 }

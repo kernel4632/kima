@@ -16,24 +16,27 @@ import { useRadius } from "../utils/radius.ts";
 const openModel = defineModel<boolean>("open", { default: false });
 
 /* ---- props 与默认值（逐属性 doc 见头注释） ---- */
-const props = withDefaults(defineProps<{
-  label?: string;
-  icon?: string;
-  variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
-  height?: number;
-  disabled?: boolean;
-  radius?: string | number | null;
-  anchor?: HTMLElement | null;
-  hideTrigger?: boolean;
-}>(), {
-  label: "",
-  icon: "hugeicons:more",
-  variant: "text",
-  height: 40,
-  disabled: false,
-  anchor: null,
-  hideTrigger: false,
-});
+const props = withDefaults(
+  defineProps<{
+    label?: string;
+    icon?: string;
+    variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
+    height?: number;
+    disabled?: boolean;
+    radius?: string | number | null;
+    anchor?: HTMLElement | null;
+    hideTrigger?: boolean;
+  }>(),
+  {
+    label: "",
+    icon: "hugeicons:more",
+    variant: "text",
+    height: 40,
+    disabled: false,
+    anchor: null,
+    hideTrigger: false,
+  },
+);
 
 const rootRef = ref<HTMLElement | null>(null);
 const triggerRef = ref<HTMLElement | null>(null);
@@ -55,7 +58,9 @@ function placePanel() {
   panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin))}px`;
   const below = rect.bottom + gap;
   const fitsBelow = below + panel.offsetHeight <= window.innerHeight - margin;
-  panel.style.top = fitsBelow ? `${below}px` : `${Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
+  panel.style.top = fitsBelow
+    ? `${below}px`
+    : `${Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
   /* 缩放原点取朝触发件的那边（m3e menu：--bottom → top、--top → bottom）。 */
   panel.style.transformOrigin = fitsBelow ? "top" : "bottom";
 }
@@ -64,7 +69,9 @@ function onOpen() {
   restoreFocus = document.activeElement as HTMLElement | null;
   /* 定位同步做：入场动画起播前面板就在正确位置，不会中途一跳。 */
   placePanel();
-  nextTick(() => panelRef.value?.querySelector<HTMLElement>("input, button")?.focus());
+  nextTick(() =>
+    panelRef.value?.querySelector<HTMLElement>("input, button")?.focus(),
+  );
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("keydown", onKeydown);
   /* 自动跟随（m3e positionAnchor 同款语义）：滚动/窗口变化时锚点 moved，面板重定位。
@@ -123,10 +130,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="kima-popover">
-    <!-- 触发件即锚点：面板 fixed 跟它的 rect 走；hideTrigger 时不渲染（开关归宿主）。 -->
-    <div v-if="!hideTrigger" ref="triggerRef" class="kima-popover__trigger" @click="toggleTrigger">
+    <!-- 触发件即锚点：面板 fixed 跟它的 rect 走；hideTrigger 用 v-show 收起（开关归宿主），
+         插槽内容留在 DOM 里——原生宿主的插槽契约（v-if 会把 slot-trigger 内容整个删掉）。 -->
+    <div
+      v-show="!hideTrigger"
+      ref="triggerRef"
+      class="kima-popover__trigger"
+      @click="toggleTrigger"
+    >
       <slot name="trigger">
-        <KimaButton :variant="variant" :height="height" :disabled="disabled" :aria-label="label || '更多操作'">
+        <KimaButton
+          :variant="variant"
+          :height="height"
+          :disabled="disabled"
+          :aria-label="label || '更多操作'"
+        >
           <template #icon><KimaIcon :icon="icon" :size="20" /></template>
           {{ label }}
         </KimaButton>
@@ -169,7 +187,9 @@ onBeforeUnmount(() => {
   padding: 6px;
   border-radius: 18px;
   background: var(--kima-surface-container-low);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.04);
+  box-shadow:
+    0 6px 20px rgb(0 0 0 / 0.16),
+    0 0 0 1px rgb(0 0 0 / 0.04);
   /* 静息态照 m3e menu：收起 scaleY(0.8) + 透明；原点由 placePanel 按翻向设（top/bottom）。 */
   transform: scaleY(0.8);
   opacity: 0;
