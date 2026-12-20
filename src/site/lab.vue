@@ -3,9 +3,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { catalog, groups } from "./catalog.ts";
-import { applyThemeMode, switchTheme, THEME_CYCLE, type ThemeMode } from "./theme-transition.ts";
+import { applyThemeMode, type ThemeMode } from "./theme-transition.ts";
 import { applyKimaTheme } from "../utils/theme.ts";
-import KimaButton from "../components/button.ce.vue";
+
 import KimaChoice from "../components/choice.ce.vue";
 import GlobalControls from "./global-controls.vue";
 import KimaPopover from "../components/popover.ce.vue";
@@ -14,23 +14,9 @@ const themeMode = ref<ThemeMode>("auto");
 function setMode(next: ThemeMode) {
   themeMode.value = next;
   applyThemeMode(next);
+  /* 统一计算：模式变了根上纯 hex 重算一次。 */
   applyKimaTheme();
 }
-function cycleTheme(event: MouseEvent) {
-  const next = THEME_CYCLE[themeMode.value];
-  switchTheme(async () => {
-    themeMode.value = next;
-    applyThemeMode(next);
-    /* 统一计算：模式变了根上纯 hex 重算一次。 */
-    applyKimaTheme();
-    await nextTick();
-  }, event.currentTarget as Element);
-}
-const themeMeta: Record<ThemeMode, { label: string; symbol: string }> = {
-  auto: { label: "跟随系统", symbol: "◐" },
-  light: { label: "浅色主题", symbol: "☀" },
-  dark: { label: "深色主题", symbol: "☾" },
-};
 
 const activeSection = ref("");
 const bodyRoot = ref<HTMLElement | null>(null);
@@ -68,15 +54,6 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <span class="kima-lab__badge">LAB</span>
         <span class="kima-lab__hint">全部组件平铺，随便点</span>
       </div>
-      <KimaButton
-        variant="tonal"
-        :aria-label="themeMeta[themeMode].label"
-        :title="themeMeta[themeMode].label"
-        @click="cycleTheme"
-      >
-        <template #icon><span aria-hidden="true">{{ themeMeta[themeMode].symbol }}</span></template>
-        {{ themeMeta[themeMode].label }}
-      </KimaButton>
       <KimaPopover label="母体值">
         <GlobalControls :mode="themeMode" @set-mode="setMode" />
       </KimaPopover>
