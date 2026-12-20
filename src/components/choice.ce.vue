@@ -720,18 +720,15 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   border-radius: 999px;
 }
 
-:global(.kima-choice__track--tabs-vertical) {
-  flex-direction: column;
-  border-radius: 24px;
-}
-
 :global(.kima-choice__track--nav) {
   background: var(--kima-surface-container);
   border-radius: 24px;
 }
 
-:global(.kima-choice__track--nav-vertical) {
+/* 竖排（tabs 侧边列表 / nav 轨道共用）：改纵排、竖条圆角 24；放最后压横排默认圆角。 */
+:global(.kima-choice__track--vertical) {
   flex-direction: column;
+  border-radius: 24px;
 }
 
 /* 滑动胶囊：JS 建在行容器里（共享元素挂不到 scoped 属性上），样式住这里；
