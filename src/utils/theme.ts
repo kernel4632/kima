@@ -16,7 +16,8 @@ const LIGHT_TONES = {
   secondaryContainer: 90, onSecondaryContainer: 10,
   tertiaryContainer: 90, onTertiaryContainer: 10,
   accentBlue: 45, accentGreen: 45,
-  surface: 98, surfaceContainerLow: 96, surfaceContainer: 94, surfaceContainerHigh: 92, surfaceContainerHighest: 90,
+  /* 明度档差拉宽（M3 基线相邻档只差 2 tone、卡片和控件糊成一片）：亮色 100/97/94/90/84。 */
+  surface: 100, surfaceContainerLow: 97, surfaceContainer: 94, surfaceContainerHigh: 90, surfaceContainerHighest: 84,
   onSurface: 10, onSurfaceVariant: 30, outline: 50, outlineVariant: 80,
 } satisfies Tones;
 const DARK_TONES: typeof LIGHT_TONES = {
@@ -24,7 +25,8 @@ const DARK_TONES: typeof LIGHT_TONES = {
   secondaryContainer: 30, onSecondaryContainer: 90,
   tertiaryContainer: 30, onTertiaryContainer: 90,
   accentBlue: 80, accentGreen: 80,
-  surface: 6, surfaceContainerLow: 10, surfaceContainer: 12, surfaceContainerHigh: 17, surfaceContainerHighest: 22,
+  /* 暗色同宽：4/9/14/19/26。 */
+  surface: 4, surfaceContainerLow: 9, surfaceContainer: 14, surfaceContainerHigh: 19, surfaceContainerHighest: 26,
   onSurface: 90, onSurfaceVariant: 80, outline: 60, outlineVariant: 30,
 };
 const ERROR_LIGHT = { error: 40, onError: 100, errorContainer: 90, onErrorContainer: 10 } satisfies Tones;
@@ -43,7 +45,9 @@ function buildScheme(seed: string, dark: boolean): Record<string, string> {
   /* 强调色：色相从种子旋转（蓝 -70°、绿 -155°），彩度跟 primary。 */
   const B = (L: number) => tone(L, primaryC, (hue - 70 + 360) % 360);
   const G = (L: number) => tone(L, primaryC, (hue - 155 + 360) % 360);
-  const N = (L: number) => tone(L, 3, hue);
+  /* 表面家族染色阶梯（M3 Expressive 同款）：五档表面带种子色相的彩度而非纯中性灰——
+   * 亮 8 / 暗 12，档与档之间除明度还有 hue/saturation 身份差，灰白不再糊成一片。 */
+  const N = (L: number) => tone(L, dark ? 12 : 8, hue);
   const NV = (L: number) => tone(L, 7, hue);
   const errBase = lch(ERROR_SEED)!;
   const E = (L: number) => tone(L, Math.min(errBase.c, 60), errBase.h ?? 0);
