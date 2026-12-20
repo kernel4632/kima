@@ -231,9 +231,43 @@ try {
   justify-content: flex-end;
 }
 
-/* m3e 滑杆配色桥到 KIMA 主题：不桥的话改种子色滑杆还是 m3e 默认紫。 */
+/* 原生 range：m3e 滑杆在 fixed 弹层里锚点缓存脏（值与拖拽轨迹全错），
+   控件面板用原生滑杆最稳。全局基线重置给所有 input 剥了 appearance:none，
+   原生轨道/拇指跟着没了，这里把轨道拇指画回来，配色跟主题。 */
 .gc-range {
+  appearance: none;
   width: 100%;
+  height: 16px;
+  background: transparent;
   accent-color: var(--kima-primary);
+}
+
+.gc-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--kima-secondary-container);
+}
+
+.gc-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 999px;
+  background: var(--kima-primary);
+}
+
+.gc-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--kima-secondary-container);
+}
+
+.gc-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--kima-primary);
 }
 </style>
