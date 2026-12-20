@@ -491,11 +491,11 @@ const fieldBindings = computed(() => ({
       <slot name="leading" />
       <span class="kima-input__end">
         <slot name="trailing" />
-        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :height="32" :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'" @click="revealed = !revealed" />
+        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'" @click="revealed = !revealed" />
         <Transition name="kima-input-clear">
-          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :height="32" icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
         </Transition>
-        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :height="32" icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
+        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
         <slot name="action" />
       </span>
       <div class="kima-input__fade" aria-hidden="true" />
@@ -564,13 +564,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     }
 
     /* 容器顶部对齐，侧项光学居中挂高度变量：margin-top = (盒高 − 自身高) / 2。
-     * 图标 20、尾簇钮 32。 */
+     * 前置图标 20；尾簇纯图标钮自动贴合图标 = 20。 */
     .kima-icon {
       margin-top: calc((var(--kima-input-h, 44px) - 20px) / 2);
     }
 
     .kima-input__end {
-      margin-top: calc((var(--kima-input-h, 44px) - 32px) / 2);
+      margin-top: calc((var(--kima-input-h, 44px) - 20px) / 2);
     }
   }
 

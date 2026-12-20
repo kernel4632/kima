@@ -211,9 +211,11 @@ const { radiusStyle } = useRadius(() => props.radius);
   animation: kima-button-spin 0.8s linear infinite;
 }
 
-/* 纯图标（无标签文字）：正方形，边长跟高度走。 */
+/* 纯图标（无标签文字）：盒子全自动贴合图标——宽高归 auto、内边距 0，
+ * 由里面图标（20）撑出正方形，height 属性只管带标签的按钮。 */
 .kima-button:has(> .kima-button__label:empty) {
-  width: var(--kima-button-h, 40px);
+  width: auto;
+  height: auto;
   padding: 0;
 }
 
