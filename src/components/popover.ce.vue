@@ -4,6 +4,8 @@
      面板是元素里的普通 div（fixed 定位跟触发件走、下方装不下翻上方），插槽内容常驻 innerHTML；
      打开时焦点移入面板首个可聚焦元素、关闭还给触发件。
      触发件默认 text 变体图标按钮（hugeicons:more 三点），trigger 插槽可换任何按钮。
+     属性 doc：label 触发件文字 / icon 触发件图标 / variant 触发件变体 / height 触发件高度 /
+     disabled 禁用 / radius 弹面圆角 / anchor 锚点元素 / hideTrigger 不渲染触发件。
      调用示例：<kima-popover label="更多操作">…面板内容…</kima-popover> -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
@@ -13,21 +15,15 @@ import { useRadius } from "../utils/radius.ts";
 
 const openModel = defineModel<boolean>("open", { default: false });
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 触发件文字；空着就是纯图标钮。 */
   label?: string;
-  /** 触发件图标名，默认 hugeicons:more（三点）。 */
   icon?: string;
-  /** 触发件样式变体，默认 text（行尾更多操作的惯例）。 */
   variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
-  /** 触发件高度（像素）。 */
   height?: number;
   disabled?: boolean;
-  /** 弹面圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
-  /** 锚点元素：给了面板跟它走（面板宽不小于它）；不给跟触发件走。 */
   anchor?: HTMLElement | null;
-  /** 不渲染触发件：面板开关全归宿主（v-model:open），锚点另给。 */
   hideTrigger?: boolean;
 }>(), {
   label: "",
@@ -167,7 +163,6 @@ onBeforeUnmount(() => {
 .kima-popover__panel {
   position: fixed;
   z-index: 1000;
-  box-sizing: border-box;
   width: max-content;
   min-width: 160px;
   max-width: calc(100vw - 24px);
