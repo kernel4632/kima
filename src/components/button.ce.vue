@@ -21,10 +21,7 @@
   "高56": { "height": 56, "slots": { "default": "56" } },
   "圆角8": { "radius": 8, "slots": { "default": "8" } },
   "圆角0": { "radius": 0, "slots": { "default": "0 直角" } },
-  "圆角full": { "radius": "full", "slots": { "default": "full" } },
-  "type-submit": { "type": "submit", "slots": { "default": "submit" } },
-  "type-reset": { "type": "reset", "slots": { "default": "reset" } },
-  "type-button": { "type": "button", "slots": { "default": "button" } }
+  "圆角full": { "radius": "full", "slots": { "default": "full" } }
 }
 -->
 <script setup lang="ts">
