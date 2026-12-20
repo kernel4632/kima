@@ -43,6 +43,8 @@ const props = withDefaults(defineProps<{
   danger?: boolean;
   /** 圆角覆盖：数字 px / full 药丸 / none 直角；不传走组件默认药丸 999px。 */
   radius?: string | number | null;
+  /** 纯图标钮的单侧内边距：盒子 = 图标 + 两侧 padding（默认 10 → 40 方盒带填充悬停底）；传 0 盒子贴图标。 */
+  padding?: number;
 }>(), {
   variant: "filled",
   type: "button",
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<{
   loading: false,
   disabled: false,
   danger: false,
+  padding: 10,
 });
 
 /* radius 属性 → 根内联 border-radius；不传不写，SCSS 默认药丸兜底。 */
@@ -68,7 +71,7 @@ const { radiusStyle } = useRadius(() => props.radius);
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
-    :style="[radiusStyle, { '--kima-button-h': `${height}px` }]"
+    :style="[radiusStyle, { '--kima-button-h': `${height}px`, '--kima-button-pad': `${padding}px` }]"
   >
     <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
     <span class="kima-button__icon">
@@ -211,12 +214,12 @@ const { radiusStyle } = useRadius(() => props.radius);
   animation: kima-button-spin 0.8s linear infinite;
 }
 
-/* 纯图标（无标签文字）：盒子全自动贴合图标——宽高归 auto、内边距 0，
- * 由里面图标（20）撑出正方形，height 属性只管带标签的按钮。 */
+/* 纯图标（无标签文字）：盒子 = 图标 + 两侧 padding（padding 属性，默认 10 → 40 方盒）；
+ * 宽高归 auto 由内容撑，height 属性只管带标签的按钮。 */
 .kima-button:has(> .kima-button__label:empty) {
   width: auto;
   height: auto;
-  padding: 0;
+  padding: var(--kima-button-pad, 10px);
 }
 
 @keyframes kima-button-spin {
