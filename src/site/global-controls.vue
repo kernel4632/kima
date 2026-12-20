@@ -91,12 +91,12 @@ try {
 </script>
 
 <template>
-  <div class="global-controls">
-    <div class="global-controls__head">
+  <div>
+    <div>
       <KimaButton variant="text" @click="resetAll">重置</KimaButton>
     </div>
-    <div class="global-controls__body">
-      <div class="global-controls__row">
+    <div>
+      <div>
         亮暗
         <KimaChoice
           variant="tabs"
@@ -139,57 +139,10 @@ try {
           @input="errorSeed = ($event.target as HTMLInputElement).value; applyErrorSeed()"
         />
       </label>
-      <label class="global-controls__slider">
+      <label>
         动效基准 {{ durationBase }}ms
         <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
       </label>
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.global-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 220px;
-}
-
-.global-controls__head {
-  display: flex;
-  gap: 4px;
-}
-
-.global-controls__body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.global-controls__row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.global-controls__body label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.global-controls__slider {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.global-controls__body input[type="color"] {
-  width: 32px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  background: none;
-}
-</style>
