@@ -24,7 +24,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     // The self-contained browser entry must not depend on Node globals.
     define: elements || react ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
     // Ordinary Vue mounts need extracted CSS; only elements need component.styles.
-    plugins: [vue({ customElement: elements || react, template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") || tag.startsWith("m3e-") } } }), ...(!library ? [docsPlugin()] : [])],
+    plugins: [vue({ customElement: elements || react, template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } } }), ...(!library ? [docsPlugin()] : [])],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

@@ -23,7 +23,9 @@ const bodyRoot = ref<HTMLElement | null>(null);
 let sectionObserver: IntersectionObserver | null = null;
 
 function scrollTo(id: string) {
-  document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth" });
+  document
+    .getElementById(`section-${id}`)
+    ?.scrollIntoView({ behavior: "smooth" });
 }
 
 /* 点导航：立即把目标分类置为当前（高亮跟上），再平滑滚过去；滚动观察器随后确认。 */
@@ -35,12 +37,18 @@ function goTo(id: string) {
 onMounted(async () => {
   await nextTick();
   if (!bodyRoot.value) return;
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) activeSection.value = entry.target.id.replace("section-", "");
-    }
-  }, { rootMargin: "-30% 0px -60% 0px" });
-  bodyRoot.value.querySelectorAll('[id^="section-"]').forEach((el) => observer.observe(el));
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting)
+          activeSection.value = entry.target.id.replace("section-", "");
+      }
+    },
+    { rootMargin: "-30% 0px -60% 0px" },
+  );
+  bodyRoot.value
+    .querySelectorAll('[id^="section-"]')
+    .forEach((el) => observer.observe(el));
   sectionObserver = observer;
 });
 onBeforeUnmount(() => sectionObserver?.disconnect());
@@ -76,47 +84,89 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
       <main class="kima-lab__body" ref="bodyRoot">
         <p v-if="!catalog.length" class="kima-lab__empty">
-          还没有组件。把 .ce.vue 放进 src/components/&lt;分类文件夹&gt;/ 就会出现在这里。
+          还没有组件。把 .ce.vue 放进 src/components/&lt;分类文件夹&gt;/
+          就会出现在这里。
         </p>
 
-        <section v-for="section in groups" :id="`section-${section.id}`" :key="section.id" class="kima-lab__section">
-          <h2 class="kima-lab__section-title">{{ section.label }} <span>{{ section.en }}</span></h2>
+        <section
+          v-for="section in groups"
+          :id="`section-${section.id}`"
+          :key="section.id"
+          class="kima-lab__section"
+        >
+          <h2 class="kima-lab__section-title">
+            {{ section.label }} <span>{{ section.en }}</span>
+          </h2>
 
-          <article v-for="item in section.items" :key="item.slug" class="kima-gallery__demo">
+          <article
+            v-for="item in section.items"
+            :key="item.slug"
+            class="kima-gallery__demo"
+          >
             <header>
               <h3 class="kima-lab__card-title">{{ item.name }}</h3>
-              <small class="kima-lab__card-meta"><code>&lt;{{ item.tag }}&gt;</code></small>
+              <small class="kima-lab__card-meta"
+                ><code>&lt;{{ item.tag }}&gt;</code></small
+              >
             </header>
 
             <div class="kima-lab__stage">
               <div v-if="item.variants.length" class="kima-lab__variants">
-                <figure v-for="variant in item.variants" :key="variant.name" class="kima-lab__variant">
+                <figure
+                  v-for="variant in item.variants"
+                  :key="variant.name"
+                  class="kima-lab__variant"
+                >
                   <figcaption>{{ variant.name }}</figcaption>
                   <div class="kima-lab__variant-stage">
                     <component :is="item.component" v-bind="variant.props">
-                      <template v-for="(text, slotName) in variant.slots" :key="slotName" #[slotName]>{{ text }}</template>
+                      <template
+                        v-for="(text, slotName) in variant.slots"
+                        :key="slotName"
+                        #[slotName]
+                        >{{ text }}</template
+                      >
                     </component>
                   </div>
                 </figure>
               </div>
               <component :is="item.demo" v-else-if="item.demo" />
-              <em v-else>未提供示例（新增 src/demos/{{ item.slug }}.vue 自动显示）</em>
+              <em v-else
+                >未提供示例（新增 src/demos/{{ item.slug }}.vue 自动显示）</em
+              >
             </div>
 
-            <details v-if="item.attributes.length || item.events.length" class="kima-lab__api">
+            <details
+              v-if="item.attributes.length || item.events.length"
+              class="kima-lab__api"
+            >
               <summary>属性与事件</summary>
               <table v-if="item.attributes.length">
-                <thead><tr><th>属性</th><th>类型</th><th>默认</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>属性</th>
+                    <th>类型</th>
+                    <th>默认</th>
+                  </tr>
+                </thead>
                 <tbody>
                   <tr v-for="attr in item.attributes" :key="attr.name">
-                    <td><code>{{ attr.name }}</code></td>
-                    <td><code>{{ attr.type }}</code></td>
-                    <td><code>{{ attr.default }}</code></td>
+                    <td>
+                      <code>{{ attr.name }}</code>
+                    </td>
+                    <td>
+                      <code>{{ attr.type }}</code>
+                    </td>
+                    <td>
+                      <code>{{ attr.default }}</code>
+                    </td>
                   </tr>
                 </tbody>
               </table>
               <p v-if="item.events.length" class="kima-lab__events">
-                事件：<code v-for="event in item.events" :key="event">{{ event }}</code>
+                事件：<code v-for="event in item.events" :key="event">{{
+                  event
+                }}</code>
               </p>
             </details>
           </article>

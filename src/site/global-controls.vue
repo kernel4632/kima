@@ -6,8 +6,6 @@ import { ref } from "vue";
 import { applyKimaTheme } from "../utils/theme.ts";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
-/* KIMA slider 已删：lab 直接用 m3e 官方滑杆（thumb 独立元素，input/change 手同步）。 */
-import "@m3e/web/slider";
 
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
@@ -70,11 +68,8 @@ function applyDuration() {
 
 /* m3e 滑杆是 thumb 独立元素：input 时从 thumb 读回值喂标签与母体变量。 */
 function onDurationInput(event: Event) {
-  const thumb = (event.currentTarget as HTMLElement).querySelector(
-    "m3e-slider-thumb",
-  );
-  const value = (thumb as unknown as { value?: number } | null)?.value;
-  if (typeof value === "number") durationBase.value = value;
+  const value = (event.target as HTMLInputElement).valueAsNumber;
+  if (!Number.isNaN(value)) durationBase.value = value;
 }
 
 /* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
@@ -183,19 +178,18 @@ try {
     <div class="gc-row">
       <span class="gc-row__label">动效基准 {{ durationBase }}ms</span>
       <div class="gc-row__control">
-        <m3e-slider
+        <!-- 原生 range：m3e 滑杆在 fixed 弹层里锚点缓存脏（值与拖拽轨迹全错），
+             控件面板用原生滑杆最稳，accent-color 跟主题。 -->
+        <input
+          class="gc-range"
+          type="range"
           min="100"
           max="400"
           step="10"
-          labelled
+          .value="String(durationBase)"
           @input="onDurationInput"
           @change="applyDuration"
-        >
-          <m3e-slider-thumb
-            .value="durationBase"
-            aria-label="动效基准"
-          ></m3e-slider-thumb>
-        </m3e-slider>
+        />
       </div>
     </div>
     <div class="gc-row gc-row--trailing">
@@ -235,5 +229,11 @@ try {
 .gc-row--trailing {
   flex-direction: row;
   justify-content: flex-end;
+}
+
+/* m3e 滑杆配色桥到 KIMA 主题：不桥的话改种子色滑杆还是 m3e 默认紫。 */
+.gc-range {
+  width: 100%;
+  accent-color: var(--kima-primary);
 }
 </style>
