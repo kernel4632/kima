@@ -7,7 +7,6 @@ import { applyKimaTheme } from "../utils/theme.ts";
 import KimaSlider from "../components/slider.ce.vue";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
-import KimaList from "../components/list.ce.vue";
 
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
@@ -26,11 +25,14 @@ interface Stored {
 }
 
 function save() {
-  localStorage.setItem(LS_KEY, JSON.stringify({
-    seed: seed.value,
-    errorSeed: errorSeed.value,
-    durationBase: durationBase.value,
-  } satisfies Stored));
+  localStorage.setItem(
+    LS_KEY,
+    JSON.stringify({
+      seed: seed.value,
+      errorSeed: errorSeed.value,
+      durationBase: durationBase.value,
+    } satisfies Stored),
+  );
 }
 
 /* 攒批：拖动取色器一秒几十声喊，只记最新值，每帧（requestAnimationFrame）应用一次。 */
@@ -40,7 +42,10 @@ function scheduleApply() {
   frame = requestAnimationFrame(() => {
     frame = 0;
     document.documentElement.style.setProperty("--kima-seed", seed.value);
-    document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
+    document.documentElement.style.setProperty(
+      "--kima-error-seed",
+      errorSeed.value,
+    );
     applyKimaTheme();
     save();
   });
@@ -55,7 +60,10 @@ function applyErrorSeed() {
 }
 
 function applyDuration() {
-  document.documentElement.style.setProperty("--kima-duration-base", `${durationBase.value}ms`);
+  document.documentElement.style.setProperty(
+    "--kima-duration-base",
+    `${durationBase.value}ms`,
+  );
   save();
 }
 
@@ -66,7 +74,10 @@ function resetAll() {
   durationBase.value = 200;
   localStorage.removeItem(LS_KEY);
   document.documentElement.style.setProperty("--kima-seed", seed.value);
-  document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
+  document.documentElement.style.setProperty(
+    "--kima-error-seed",
+    errorSeed.value,
+  );
   document.documentElement.style.setProperty("--kima-duration-base", "200ms");
   applyKimaTheme();
 }
@@ -79,11 +90,17 @@ try {
   }
   if (stored.errorSeed) {
     errorSeed.value = stored.errorSeed;
-    document.documentElement.style.setProperty("--kima-error-seed", stored.errorSeed);
+    document.documentElement.style.setProperty(
+      "--kima-error-seed",
+      stored.errorSeed,
+    );
   }
   if (stored.durationBase) {
     durationBase.value = stored.durationBase;
-    document.documentElement.style.setProperty("--kima-duration-base", `${stored.durationBase}ms`);
+    document.documentElement.style.setProperty(
+      "--kima-duration-base",
+      `${stored.durationBase}ms`,
+    );
   }
   if (stored.seed || stored.errorSeed) applyKimaTheme();
 } catch {
@@ -92,60 +109,115 @@ try {
 </script>
 
 <template>
-  <KimaList label="亮暗" static>
-    <template #control>
-      <KimaChoice
-        variant="tabs"
-        type="radio"
-        direction="horizontal"
-        name="global-theme-mode"
-        :model-value="props.mode === 'auto'"
-        @update:model-value="(v: boolean) => v && emit('set-mode', 'auto')"
-      >跟随</KimaChoice>
-      <KimaChoice
-        variant="tabs"
-        type="radio"
-        direction="horizontal"
-        name="global-theme-mode"
-        :model-value="props.mode === 'light'"
-        @update:model-value="(v: boolean) => v && emit('set-mode', 'light')"
-      >浅色</KimaChoice>
-      <KimaChoice
-        variant="tabs"
-        type="radio"
-        direction="horizontal"
-        name="global-theme-mode"
-        :model-value="props.mode === 'dark'"
-        @update:model-value="(v: boolean) => v && emit('set-mode', 'dark')"
-      >深色</KimaChoice>
-    </template>
-  </KimaList>
-  <KimaList label="种子色" static>
-    <template #control>
-      <input
-        type="color"
-        :value="seed"
-        @input="seed = ($event.target as HTMLInputElement).value; applySeed()"
-      />
-    </template>
-  </KimaList>
-  <KimaList label="错误种子" static>
-    <template #control>
-      <input
-        type="color"
-        :value="errorSeed"
-        @input="errorSeed = ($event.target as HTMLInputElement).value; applyErrorSeed()"
-      />
-    </template>
-  </KimaList>
-  <KimaList :label="`动效基准 ${durationBase}ms`" static>
-    <template #control>
-      <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
-    </template>
-  </KimaList>
-  <KimaList static>
-    <template #trailing>
+  <!-- 原 KIMA list 设置行配方本地化（KIMA list 已删，宿主用 m3e-list + list-item 自拼）：
+       行 = 标签 + 行下全宽控件块；多行拼一张卡（surface-container-high 底、16 圆角、行间分隔线）。 -->
+  <div class="gc-group">
+    <div class="gc-row">
+      <span class="gc-row__label">亮暗</span>
+      <div class="gc-row__control">
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'auto'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'auto')"
+          >跟随</KimaChoice
+        >
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'light'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'light')"
+          >浅色</KimaChoice
+        >
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'dark'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'dark')"
+          >深色</KimaChoice
+        >
+      </div>
+    </div>
+    <div class="gc-row">
+      <span class="gc-row__label">种子色</span>
+      <div class="gc-row__control">
+        <input
+          type="color"
+          :value="seed"
+          @input="
+            seed = ($event.target as HTMLInputElement).value;
+            applySeed();
+          "
+        />
+      </div>
+    </div>
+    <div class="gc-row">
+      <span class="gc-row__label">错误种子</span>
+      <div class="gc-row__control">
+        <input
+          type="color"
+          :value="errorSeed"
+          @input="
+            errorSeed = ($event.target as HTMLInputElement).value;
+            applyErrorSeed();
+          "
+        />
+      </div>
+    </div>
+    <div class="gc-row">
+      <span class="gc-row__label">动效基准 {{ durationBase }}ms</span>
+      <div class="gc-row__control">
+        <KimaSlider
+          v-model="durationBase"
+          :min="100"
+          :max="400"
+          :step="10"
+          @change="applyDuration"
+        />
+      </div>
+    </div>
+    <div class="gc-row gc-row--trailing">
       <KimaButton variant="text" @click="resetAll">重置</KimaButton>
-    </template>
-  </KimaList>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+/* 设置行卡片：原 KIMA list 自动成组配方的本地副本。 */
+.gc-group {
+  display: flex;
+  flex-direction: column;
+  background: var(--kima-surface-container-high);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.gc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.gc-row + .gc-row {
+  border-top: 1px solid var(--kima-outline-variant);
+}
+
+.gc-row__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--kima-on-surface);
+}
+
+.gc-row--trailing {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+</style>
