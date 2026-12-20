@@ -5,6 +5,7 @@
 import { ref } from "vue";
 import { applyKimaTheme } from "../utils/theme.ts";
 import KimaButton from "../components/button.ce.vue";
+import KimaSlider from "../components/slider.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
 
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
@@ -67,11 +68,7 @@ function applyDuration() {
 }
 
 /* m3e 滑杆是 thumb 独立元素：input 时从 thumb 读回值喂标签与母体变量。 */
-/* m3e 滑杆是 thumb 独立元素：input 时读原生 range 的值喂标签与母体变量。 */
-function onDurationInput(event: Event) {
-  const value = (event.target as HTMLInputElement).valueAsNumber;
-  if (!Number.isNaN(value)) durationBase.value = value;
-}
+/* 滑杆用 KIMA slider（m3e 逐行移植版）：pointerdown 实时量轴，弹层里不脏。 */
 
 /* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
 function resetAll() {
@@ -181,18 +178,13 @@ try {
       <div class="gc-row__control">
         <!-- 原生 range：m3e 滑杆在 fixed 弹层里锚点缓存脏（值与拖拽轨迹全错），
              控件面板用原生滑杆最稳，accent-color 跟主题。 -->
-        <!-- 原生 range 画 m3e extra-small 外观：16 粗圆角轨道（活动段 primary /
-             未选段 secondary-container，--gc-pos 分界）、4px 竖条拇指、44 高命中区。
-             m3e 组件本体在弹层里指针缓存是脏的（值与坐标映射非单调），原生壳最稳。 -->
-        <input
-          class="gc-range"
-          type="range"
-          min="100"
-          max="400"
-          step="10"
-          .value="String(durationBase)"
-          :style="{ '--gc-pos': `${(durationBase - 100) / 3}%` }"
-          @input="onDurationInput"
+        <!-- KIMA slider：m3e extra-small 外观本体（粗圆轨道分段、竖条拇指、数值气泡、
+             按压变细、聚焦环全自带），v-model 喂母体变量。 -->
+        <KimaSlider
+          v-model="durationBase"
+          :min="100"
+          :max="400"
+          :step="10"
           @change="applyDuration"
         />
       </div>
@@ -234,54 +226,5 @@ try {
 .gc-row--trailing {
   flex-direction: row;
   justify-content: flex-end;
-}
-
-/* 原生 range 画 m3e extra-small 外观：全局基线重置给所有 input 剥了 appearance:none，
-   轨道拇指自绘；配色跟 KIMA 主题。 */
-.gc-range {
-  appearance: none;
-  width: 100%;
-  height: 44px;
-  background: transparent;
-  accent-color: var(--kima-primary);
-}
-
-.gc-range::-webkit-slider-runnable-track {
-  height: 16px;
-  border-radius: 8px;
-  background: linear-gradient(
-    to right,
-    var(--kima-primary) var(--gc-pos, 33%),
-    var(--kima-secondary-container) var(--gc-pos, 33%)
-  );
-}
-
-.gc-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 4px;
-  height: 44px;
-  margin-top: -14px;
-  border-radius: 999px;
-  background: var(--kima-primary);
-}
-
-.gc-range::-moz-range-track {
-  height: 16px;
-  border-radius: 8px;
-  background: var(--kima-secondary-container);
-}
-
-.gc-range::-moz-range-progress {
-  height: 16px;
-  border-radius: 8px;
-  background: var(--kima-primary);
-}
-
-.gc-range::-moz-range-thumb {
-  width: 4px;
-  height: 44px;
-  border: none;
-  border-radius: 999px;
-  background: var(--kima-primary);
 }
 </style>
