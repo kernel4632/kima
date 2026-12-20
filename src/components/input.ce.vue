@@ -15,6 +15,7 @@
   "带图标": { "placeholder": "搜索", "icon": "hugeicons:search-01", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "hugeicons:lock-password" },
+  "密码显隐": { "type": "password", "modelValue": "secret-pass", "placeholder": "点眼睛切换显隐" },
   "多行": { "multiline": true, "rows": 2, "modelValue": "固定两行高度，超出内部滚动", "placeholder": "写点什么…" },
   "自动增高": { "multiline": true, "grow": true, "rows": 2, "placeholder": "随内容自动增高" },
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
@@ -79,6 +80,8 @@ const props = withDefaults(defineProps<{
   /** 下拉模式下打的字直接成为值（不受列表限制）。 */
   freeSolo?: boolean;
   required?: boolean;
+  /** type=password 时尾部加显隐切换眼睛按钮（M3 web 惯例）；可关。 */
+  passwordToggle?: boolean;
 }>(), {
   type: "text",
   placeholder: "",
@@ -101,7 +104,12 @@ const props = withDefaults(defineProps<{
   items: undefined,
   freeSolo: false,
   required: false,
+  passwordToggle: true,
 });
+
+/* 密码显隐：内部切换 type（明文态浏览器原生眼睛自动消失，KIMA 眼睛保留）。 */
+const revealed = ref(false);
+const effectiveType = computed(() => (props.type === "password" && revealed.value ? "text" : props.type));
 
 const emit = defineEmits<{
   focus: [event: FocusEvent];
@@ -525,7 +533,7 @@ const fieldBindings = computed(() => ({
           </span>
 
           <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
-          <input v-else ref="fieldRef" v-bind="fieldBindings" :type="type" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
+          <input v-else ref="fieldRef" v-bind="fieldBindings" :type="effectiveType" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
 
           <div class="kima-input__fade" aria-hidden="true" />
 
@@ -533,6 +541,16 @@ const fieldBindings = computed(() => ({
             <span class="kima-input__trailing">
               <slot name="trailing" />
             </span>
+            <button
+              v-if="type === 'password' && passwordToggle"
+              type="button"
+              class="kima-input__clear kima-input__pass"
+              :aria-label="revealed ? '隐藏密码' : '显示密码'"
+              :title="revealed ? '隐藏密码' : '显示密码'"
+              @click="revealed = !revealed"
+            >
+              <KimaIcon :icon="revealed ? 'hugeicons:eye-off' : 'hugeicons:eye'" :size="18" />
+            </button>
             <AnimatePresence>
               <motion.button
                 v-if="canClear"
@@ -784,6 +802,11 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
       opacity: 0.72;
     }
 
+    /* Edge 老版密码框原生露出钮藏掉，KIMA 眼睛接管（Chrome/Safari 原生眼睛无退出开关，并存）。 */
+    &::-ms-reveal {
+      display: none;
+    }
+
     &:disabled {
       color: var(--kima-on-surface-variant);
     }
@@ -835,7 +858,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     align-items: center;
   }
 
-  &__clear {
+  /* 清除钮与密码显隐钮同规格：圆 icon 钮。 */
+  &__clear,
+  &__pass {
     display: inline-grid;
     place-items: center;
     padding: 0;
