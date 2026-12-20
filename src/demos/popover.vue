@@ -1,13 +1,12 @@
 <!-- popover 展示位：弹层只弹出/开关/外点关闭，面板内容全归宿主——
      分组标题 = 原生 h3 + 配方（小字加重，见样式段）+ radio 条目行（宿主 watch 模型收面板、
-     方向键漫游、选中行垫胶囊）+ KimaDivider 分隔线 + 多选 checkbox 条目（宿主不接关闭语义、
+     方向键漫游、选中行垫胶囊）+ 分隔线（demo 本地 1px 线，宿主用 m3e-divider） + 多选 checkbox 条目（宿主不接关闭语义、
      保持展开）+ 破坏性红字行 + 动作按钮行（宿主 @click 收）。 -->
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import KimaPopover from "../components/popover.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
 import KimaButton from "../components/button.ce.vue";
-import KimaDivider from "../components/divider.ce.vue";
 
 const open = ref(false);
 const modelA = ref(true);
@@ -25,11 +24,11 @@ watch([modelA, modelB], () => (open.value = false));
       <h3 class="popover-demo__group">模型</h3>
       <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" icon="hugeicons:chart" v-model="modelA">模型 A</KimaChoice>
       <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" icon="hugeicons:chart" v-model="modelB">模型 B</KimaChoice>
-      <KimaDivider />
+      <div class="popover-demo__divider" role="separator"></div>
       <h3 class="popover-demo__group">操作</h3>
       <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:archive-01" v-model="keepHistory">保留历史</KimaChoice>
       <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:multiplication-sign" class="popover-demo__danger" v-model="deleteRow">删除服务</KimaChoice>
-      <KimaDivider />
+      <div class="popover-demo__divider" role="separator"></div>
       <h3 class="popover-demo__group">动作</h3>
       <KimaButton variant="text" class="popover-demo__action" @click="open = false">重复</KimaButton>
       <KimaButton variant="text" class="popover-demo__action" @click="open = false">移动</KimaButton>
@@ -50,6 +49,12 @@ watch([modelA, modelB], () => (open.value = false));
   font-size: 12px;
   font-weight: 600;
   color: var(--kima-on-surface-variant);
+}
+
+/* 分隔线：原 KIMA divider 的配方（1px outline-variant），KIMA 删组件后 demo 本地留一份。 */
+.popover-demo__divider {
+  height: 1px;
+  background: var(--kima-outline-variant);
 }
 
 /* 破坏性行：红字语义，与 button 的 danger 同源。 */
