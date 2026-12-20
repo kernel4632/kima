@@ -1,0 +1,24 @@
+/* ripple / press-scale 全局表面反馈样式：指令跨组件共享，注入一次（id guard 防重）。
+ * 住独立 css 文件而不是 JS 字符串数组：真 CSS 语法高亮、注释、格式化。 */
+[ripple] { position: relative; }
+
+.kima-ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.kima-ripple__circle {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 按下每轴固定缩 1.2px（比例随元素尺寸算，inline transform 承载）；松开用带回弹的缓动弹回。 */
+[press-scale] { transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  [press-scale] { transition: none; }
+}

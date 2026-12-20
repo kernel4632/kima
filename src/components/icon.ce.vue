@@ -52,30 +52,32 @@ const strokeStyle = computed(() =>
   flex: 0 0 auto;
   vertical-align: middle;
   line-height: 0;
-}
 
-.kima-icon :deep(svg) {
-  animation: kima-icon-in var(--kima-duration-fast) var(--kima-ease-standard);
-}
+  /* svg 是 Icon 组件的根（继承本 scope id），scoped 直接够到，不用 :deep；
+   * stroke-width 的路径在 Icon 子树里层，才要 :deep。 */
+  svg {
+    animation: kima-icon-in var(--kima-duration-fast) var(--kima-ease-standard);
+  }
 
-/* 线宽统一走变量：缺省 2（KIMA 档），宿主设全局 --kima-icon-stroke 级联生效；
- * 组件传了 strokeWidth 时内联变量压过级联。 */
-.kima-icon :deep([stroke-width]) {
-  stroke-width: var(--kima-icon-stroke, 2);
-}
+  /* 线宽统一走变量：缺省 2（KIMA 档），宿主设全局 --kima-icon-stroke 级联生效；
+   * 组件传了 strokeWidth 时内联变量压过级联。 */
+  :deep([stroke-width]) {
+    stroke-width: var(--kima-icon-stroke, 2);
+  }
 
-/* 传 0：回退图标自己的线宽（revert 回 svg 属性）。 */
-.kima-icon--own-stroke :deep([stroke-width]) {
-  stroke-width: revert;
+  /* 传 0：回退图标自己的线宽（revert 回 svg 属性）。 */
+  &--own-stroke :deep([stroke-width]) {
+    stroke-width: revert;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      animation: none;
+    }
+  }
 }
 
 @keyframes kima-icon-in {
   from { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kima-icon :deep(svg) {
-    animation: none;
-  }
 }
 </style>

@@ -7,6 +7,8 @@
  * kima-* 宿主外面包着渲染根（按钮本体等）：涟漪层注入渲染根里圆角才 inherit 得对；
  * 缩放作用在宿主上（宿主设成 inline-block 才有盒子可缩放）。 */
 
+import rippleCss from "./ripple.css?raw";
+
 const STYLE_ID = "kima-ripple-style";
 const EASING = "cubic-bezier(0.2, 0, 0, 1)";
 const GROW_MS = 420;
@@ -20,16 +22,7 @@ function ensureStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
   style.id = STYLE_ID;
-  style.textContent = [
-    "[ripple] { position: relative; }",
-    ".kima-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }",
-    ".kima-ripple__circle { position: absolute; border-radius: 50%; background: currentColor; }",
-    /* 按下每轴固定缩 1.2px（比例随元素尺寸算，inline transform 承载）；松开用带回弹的缓动弹回。 */
-    "[press-scale] { transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }",
-    "@media (prefers-reduced-motion: reduce) {",
-    "  [press-scale] { transition: none; }",
-    "}",
-  ].join("\n");
+  style.textContent = rippleCss;
   document.head.append(style);
 }
 
