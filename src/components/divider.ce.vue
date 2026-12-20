@@ -11,7 +11,6 @@ defineOptions({ inheritAttrs: false });
 
 <style scoped lang="scss">
 .kima-divider {
-  box-sizing: border-box;
   width: 100%;
   height: 1px;
   background: var(--kima-outline-variant);

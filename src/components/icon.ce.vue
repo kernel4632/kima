@@ -1,5 +1,6 @@
 <!-- 图标：基于 Iconify，200 多个图标库按名字懒加载，用到哪个才请求哪个。
 名字写成「图标库:图标名」，如 hugeicons:search-01、mdi:home、lucide:lock；描边类图标线宽统一为 2。
+     属性 doc：icon 图标名 / size 图标边长 / strokeWidth 线宽（不传走全局 --kima-icon-stroke 缺省 2；传 0 用图标自己的）。
 效果：
 {
   "搜索": { "icon": "hugeicons:search-01" },
@@ -15,12 +16,10 @@
 import { computed } from "vue";
 import { Icon } from "@iconify/vue";
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 图标名：「图标库:图标名」，如 hugeicons:search-01。 */
   icon?: string;
-  /** 图标边长（像素）。 */
   size?: number;
-  /** 描边类图标的线宽：不传走全局 --kima-icon-stroke（缺省 2）；传数覆盖单个图标；传 0 用图标自己的线宽。 */
   strokeWidth?: number;
 }>(), {
   icon: "",
