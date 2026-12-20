@@ -213,8 +213,10 @@ $motion: var(--kima-duration-standard) var(--kima-ease-standard);
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
 /* 容器：flex 横排顶部对齐；图标、字段、尾簇平铺，间距全靠 gap。
- * 块级 div 默认撑满父宽、box-sizing 归全局基线，都不重复写。 */
+ * width: 100% 必须显式写：父可能是 flex 行（lab 变体/宿主布局），flex 项的 auto 宽
+ * = 内容宽（空 textarea 内在宽仅几十字素），auto 撑满只存在于块级父里。 */
 .kima-input {
+  width: 100%;
   overflow: hidden;
   display: flex;
   align-items: flex-start;
