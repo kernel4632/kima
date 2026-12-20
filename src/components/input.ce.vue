@@ -11,12 +11,11 @@
      值语义：不带 items 时是纯文本；带 items 时是选中项的 value（或 freeSolo 的自由文本），null 为空。
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
      原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
-     caption 属性（或 #caption 插槽）在容器上方画小字号字段名——表单字段形态，成组字段用。
+     表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
      多行 action 插槽的内容沉到容器右下成胶囊（.kima-input__end 绝对定位），fade 渐变遮罩垫底。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
-  "带顶部标签": { "caption": "模型 ID", "modelValue": "gpt-4o-mini", "placeholder": "字段名画在上方" },
   "带图标": { "placeholder": "搜索", "icon": "hugeicons:search-01", "height": 40 },
   "有内容可清除": { "modelValue": "已输入的内容", "clearable": true },
   "密码": { "type": "password", "placeholder": "密码", "icon": "hugeicons:lock-password" },
@@ -50,8 +49,6 @@ const props = withDefaults(defineProps<{
   /** 字段盒圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
   placeholder?: string;
-  /** 顶部标签：字段名画在字段上方、小字号 on-surface-variant；#caption 插槽可自定义内容。 */
-  caption?: string;
   /** 左侧图标名：「图标库:图标名」。 */
   icon?: string;
   /** 多行文本框。 */
@@ -86,7 +83,6 @@ const props = withDefaults(defineProps<{
 }>(), {
   type: "text",
   placeholder: "",
-  caption: "",
   icon: "",
   multiline: false,
   rows: 3,
@@ -484,10 +480,7 @@ const fieldBindings = computed(() => ({
 </script>
 
 <template>
-  <div class="kima-input-wrap">
-    <span v-if="caption" class="kima-input__caption">{{ caption }}</span>
-    <slot name="caption" />
-    <div ref="rootRef" v-bind="$attrs" class="kima-input"
+  <div ref="rootRef" v-bind="$attrs" class="kima-input"
       :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]"
       :style="[radiusStyle, rootStyle]">
       <slot name="icon">
@@ -513,7 +506,6 @@ const fieldBindings = computed(() => ({
       <div class="kima-input__fade" aria-hidden="true" />
       <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
         :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
-    </div>
   </div>
 </template>
 
@@ -522,21 +514,7 @@ const fieldBindings = computed(() => ({
 $motion: var(--kima-duration-standard) var(--kima-ease-standard);
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
-/* 表单字段形态的外层：caption 在上、胶囊在下，纵排小间距。 */
-.kima-input-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-
-.kima-input__caption {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--kima-on-surface-variant);
-}
-
-/* 容器：flex 横排顶部对齐；图标、字段、尾簇、弹层平铺，间距全靠 gap。 */
+/* 容器：flex 横排顶部对齐；图标、字段、尾簇平铺，间距全靠 gap。 */
 .kima-input {
   position: relative;
   width: 100%;
