@@ -9,10 +9,11 @@
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import KimaButton from "./button.ce.vue";
 import KimaIcon from "./icon.ce.vue";
+import { useRadius } from "../utils/radius.ts";
 
 const openModel = defineModel<boolean>("open", { default: false });
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** 触发件文字；空着就是纯图标钮。 */
   label?: string;
   /** 触发件图标名，默认 hugeicons:more（三点）。 */
@@ -22,6 +23,8 @@ withDefaults(defineProps<{
   /** 触发件高度（像素）。 */
   height?: number;
   disabled?: boolean;
+  /** 弹面圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
 }>(), {
   label: "",
   icon: "hugeicons:more",
@@ -33,6 +36,7 @@ withDefaults(defineProps<{
 const rootRef = ref<HTMLElement | null>(null);
 const triggerRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 /** 打开前的焦点元素：关闭后还回去，键盘焦点不丢。 */
 let restoreFocus: HTMLElement | null = null;
 
@@ -131,6 +135,7 @@ onBeforeUnmount(() => {
       ref="panelRef"
       class="kima-popover__panel"
       :class="{ 'kima-popover__panel--open': openModel }"
+      :style="radiusStyle"
     >
       <slot />
     </div>
