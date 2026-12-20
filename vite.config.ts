@@ -30,6 +30,11 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
       },
     },
+    server: {
+      /* Windows 事件队列溢出会静默丢文件变更（chokidar 漏了不恢复），vite 缓存随之冻住；
+       * 轮询模式主动扫文件，切分支/密集编辑不再冻缓存。 */
+      watch: { usePolling: true },
+    },
     build: library ? {
       outDir: "dist",
       // The Vue build clears old library files; later builds keep them.
