@@ -11,6 +11,11 @@ import GlobalControls from "./global-controls.vue";
 import KimaPopover from "../components/popover.ce.vue";
 
 const themeMode = ref<ThemeMode>("auto");
+function setMode(next: ThemeMode) {
+  themeMode.value = next;
+  applyThemeMode(next);
+  applyKimaTheme();
+}
 function cycleTheme(event: MouseEvent) {
   const next = THEME_CYCLE[themeMode.value];
   switchTheme(async () => {
@@ -73,7 +78,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         {{ themeMeta[themeMode].label }}
       </KimaButton>
       <KimaPopover label="母体值">
-        <GlobalControls />
+        <GlobalControls :mode="themeMode" @set-mode="setMode" />
       </KimaPopover>
     </header>
 

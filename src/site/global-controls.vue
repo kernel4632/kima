@@ -6,6 +6,10 @@ import { ref } from "vue";
 import { applyKimaTheme } from "../utils/theme.ts";
 import KimaSlider from "../components/slider.ce.vue";
 import KimaButton from "../components/button.ce.vue";
+import KimaChoice from "../components/choice.ce.vue";
+
+const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
+const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
 
 const seed = ref("#6750a4");
 const errorSeed = ref("#b3261e");
@@ -92,6 +96,33 @@ try {
       <KimaButton variant="text" @click="resetAll">重置</KimaButton>
     </div>
     <div class="global-controls__body">
+      <div class="global-controls__row">
+        亮暗
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'auto'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'auto')"
+        >跟随</KimaChoice>
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'light'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'light')"
+        >浅色</KimaChoice>
+        <KimaChoice
+          variant="tabs"
+          type="radio"
+          direction="horizontal"
+          name="global-theme-mode"
+          :model-value="props.mode === 'dark'"
+          @update:model-value="(v: boolean) => v && emit('set-mode', 'dark')"
+        >深色</KimaChoice>
+      </div>
       <label>
         种子色
         <input
@@ -132,6 +163,13 @@ try {
 .global-controls__body {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.global-controls__row {
+  display: flex;
+  align-items: center;
   gap: 8px;
   font-size: 12px;
 }
