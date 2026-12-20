@@ -1,17 +1,10 @@
-<!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
+<!-- 输入框：填充胶囊样式，单行/多行、前置图标、尾簇、清除按钮都在一个组件里。纯文本字段，不带下拉。
      骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
-     带 items 就是下拉字段：箭头开关列表、鼠标点选项选中；打字直接改值；change 每键发。
-     尾簇 = 眼睛 / 清除 / 箭头 / #action 插槽；多行有 action 内容时尾簇沉到容器右下成胶囊。
-     弹层不在组件里：宿主自己挂 KimaPopover（v-model:open + anchor 指字段），选项行绑 exposed 件：
-     <KimaPopover v-model:open="open" :anchor="inputRef.fieldEl">
-       <div :id="inputRef.listboxId" role="listbox">
-         <KimaList v-for="(item, i) in inputRef.visibleItems" :key="i" :id="`${inputRef.listboxId}-option-${i}`"
-           :label="item.label" :supporting="item.description" static @click="inputRef.selectItem(item)" />
-       </div>
-     </KimaPopover>
-     值语义：不带 items 时是纯文本；带 items 时打字是文字、点选项是选项值，null 为空。
-     原生表单：下拉模式用隐藏 input 提交 String(value)；input / change 都每键发文字。
+     尾簇 = 眼睛 / 清除 / #action 插槽；多行有 action 内容时尾簇沉到容器右下成胶囊。
+     值语义：模型值就是文字，null 为空；v-model  suffice，不发 change。
+     原生表单：字段自身就是提交件（name / maxlength / required 直接绑字段）。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
+     多行自动增高平滑补间：field-sizing: content 瞬跟内容，容器 motion-v 补间高度并裁剪溢出。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
@@ -28,19 +21,16 @@
 }
 -->
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
 import { animate } from "motion-v";
 import { readStandardMotion } from "../utils/motion.ts";
 import KimaIcon from "./icon.ce.vue";
 import KimaButton from "./button.ce.vue";
 
-type SelectItem = { value: string | number | boolean; label: string; disabled?: boolean; description?: string };
-
 defineOptions({ inheritAttrs: false });
 
 const model = defineModel<string | number | boolean | null>({ default: null });
-const openModel = defineModel<boolean>("open", { default: false });
 
 const props = withDefaults(defineProps<{
   /** 原生 input 类型，如 text / password / email。 */
@@ -71,10 +61,8 @@ const props = withDefaults(defineProps<{
   describedBy?: string;
   name?: string;
   maxlength?: number;
-  autocomplete?: string;
-  /** 下拉选项：{ value, label, disabled, description }；给了就是下拉字段。 */
-  items?: SelectItem[];
   required?: boolean;
+  autocomplete?: string;
   /** type=password 时尾部加显隐切换眼睛按钮（M3 web 惯例）；可关。 */
   passwordToggle?: boolean;
 }>(), {
@@ -94,9 +82,8 @@ const props = withDefaults(defineProps<{
   describedBy: "",
   name: "",
   maxlength: 0,
-  autocomplete: "",
-  items: undefined,
   required: false,
+  autocomplete: "",
   passwordToggle: true,
 });
 
@@ -109,10 +96,6 @@ const emit = defineEmits<{
   blur: [event: FocusEvent];
   clear: [];
   enter: [event: KeyboardEvent];
-  /** 下拉模式：值确认后发一次（选中选项、freeSolo 文本确认、清除）。 */
-  change: [value: string | number | boolean | null];
-  /** 下拉模式：每敲一键发当前文字。 */
-  input: [text: string];
 }>();
 
 const rootRef = ref<HTMLElement | null>(null);
@@ -122,9 +105,9 @@ const { radiusStyle } = useRadius(() => props.radius);
 /* 单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
 const rootStyle = computed(() => (props.multiline
   ? {
-    "--kima-input-rows": props.rows,
-    "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
-  }
+      "--kima-input-rows": props.rows,
+      "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
+    }
   : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }));
 
 /* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
@@ -162,69 +145,22 @@ watch(
 );
 onBeforeUnmount(() => heightAnimation?.stop());
 
-/* --- 下拉机器（带 items 才活）：箭头开关、鼠标点选、打字改值；过滤/键盘/展开时机/去重全删 --- */
-const hasItems = computed(() => Array.isArray(props.items) && !props.multiline);
-const itemList = computed<SelectItem[]>(() => (Array.isArray(props.items) ? props.items : []));
-const open = computed(() => openModel.value && !props.disabled && hasItems.value);
-/* 暴露给宿主 popover 选项行：列表全量，不过滤。 */
-const visibleItems = itemList;
-const nativeValue = computed(() => textOf(model.value));
-
-const baseId = `kima-input-${useId()}`;
-const listboxId = `${baseId}-listbox`;
-
-const isSelected = (item: SelectItem) => Object.is(item.value, model.value);
 const textOf = (value: string | number | boolean | null) => (value === null || value === undefined ? "" : String(value));
-
 const canClear = computed(() => props.clearable && !props.disabled && !props.readonly && textOf(model.value).length > 0);
 
-/* 字段显示的文字：模型值直接（下拉打字也写模型）。 */
+/* 字段显示的文字：模型值直接。 */
 const fieldValue = computed(() => textOf(model.value));
 
-const openSelect = () => { if (props.disabled || open.value) return; openModel.value = true; };
-const closeSelect = () => { if (!open.value) return; openModel.value = false; };
-const toggleSelect = () => (open.value ? closeSelect() : openSelect());
-
-function selectItem(item: SelectItem) {
-  if (props.disabled || item.disabled) return;
-  model.value = item.value;
-  emit("change", item.value);
-  closeSelect();
-}
-
-function onInput(event: Event) {
-  const text = (event.target as HTMLInputElement | HTMLTextAreaElement).value;
-  model.value = text;
-  emit("input", text);
-  if (hasItems.value) emit("change", text);
-}
-
+const onInput = (event: Event) => { model.value = (event.target as HTMLInputElement | HTMLTextAreaElement).value; };
 const onFocus = (event: FocusEvent) => emit("focus", event);
 const onBlur = (event: FocusEvent) => emit("blur", event);
-
-function onClear() {
-  model.value = hasItems.value ? null : "";
-  if (hasItems.value) {
-    emit("change", null);
-    closeSelect();
-  }
-  emit("clear");
-  fieldRef.value?.focus();
-}
-
+const onClear = () => { model.value = ""; emit("clear"); fieldRef.value?.focus(); };
 // 单行回车是提交；多行回车是换行，不发 enter。
 const onKeydown = (event: KeyboardEvent) => { if (event.key === "Enter" && !props.multiline) emit("enter", event); };
 
-watch(() => props.disabled, (disabled) => {
-  if (disabled && openModel.value) openModel.value = false;
-});
-
 const focus = () => fieldRef.value?.focus();
 const blur = () => fieldRef.value?.blur();
-
-/* 宿主搭配下拉弹层要的件：字段 ref 当 anchor、listboxId 给行挂 id、
- * visibleItems/selectItem 绑选项行；open 走 v-model:open。 */
-defineExpose({ focus, blur, fieldEl: fieldRef, visibleItems, selectItem, listboxId });
+defineExpose({ focus, blur });
 
 /* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
 const fieldBindings = computed(() => ({
@@ -233,14 +169,11 @@ const fieldBindings = computed(() => ({
   placeholder: props.placeholder,
   disabled: props.disabled,
   readonly: props.readonly,
-  name: hasItems.value ? undefined : props.name || undefined,
+  name: props.name || undefined,
   maxlength: props.maxlength || undefined,
+  required: props.required || undefined,
   "aria-invalid": props.invalid || undefined,
   "aria-describedby": props.describedBy || undefined,
-  role: hasItems.value ? "combobox" : undefined,
-  "aria-expanded": hasItems.value ? open.value : undefined,
-  "aria-controls": hasItems.value ? listboxId : undefined,
-  "aria-haspopup": hasItems.value ? ("listbox" as const) : undefined,
   onInput,
   onFocus,
   onBlur,
@@ -250,7 +183,7 @@ const fieldBindings = computed(() => ({
 
 <template>
   <div ref="rootRef" v-bind="$attrs" class="kima-input"
-    :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]"
+    :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing }]"
     :style="[radiusStyle, rootStyle]">
     <slot name="icon">
       <KimaIcon v-if="icon" :icon="icon" :size="20" />
@@ -267,12 +200,8 @@ const fieldBindings = computed(() => ({
         <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0"
           icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
       </Transition>
-      <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :padding="0" icon="hugeicons:arrow-down-01"
-        aria-label="显示选项" @click="toggleSelect" />
       <slot name="action" />
     </span>
-    <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
-      :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
   </div>
 </template>
 
@@ -302,9 +231,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     outline-color $motion-fast,
     opacity $motion;
 
-  /* 悬停是轻洗（M3 填充字段同款）；下拉展开的字段是激活态，同一档底色。 */
-  &:hover,
-  &--open {
+  /* 悬停是轻洗（M3 填充字段同款）。 */
+  &:hover {
     background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-highest));
   }
 
@@ -335,12 +263,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
       --accent: var(--kima-primary);
       outline-color: var(--accent);
     }
-  }
-
-  /* 下拉模式键盘聚焦给环：鼠标点按不出环（:has 认 :focus-visible）。 */
-  &--dropdown:has(:focus-visible) {
-    outline: 2px solid var(--kima-primary);
-    outline-offset: 2px;
   }
 
   &--invalid {
@@ -374,7 +296,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
       padding: var(--kima-input-pad) 0;
     }
 
-    /* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
+    /* 多行有 action 插槽时，尾簇沉到右下成胶囊。 */
     &:has(> .kima-input__end > .kima-button, > .kima-input__end > button) {
       --kima-input-bottom: 40px;
 
@@ -440,7 +362,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     transition: color $motion;
   }
 
-  /* 尾簇默认隐藏，有 trailing / 清除 / 密码 / 箭头 / action 任一项才出现。 */
+  /* 尾簇默认隐藏，有眼睛 / 清除 / action 任一项才出现。 */
   &__end {
     flex: 0 0 auto;
     display: none;
@@ -453,46 +375,22 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     }
   }
 
-  /* 下拉箭头展开时旋转 180（KimaButton 图标槽继承类，:deep 穿进去）。 */
-  .kima-input__toggle:deep(.kima-button__icon) {
-    transition: transform $motion-fast;
+  /* 清除钮进出：Vue Transition 播缩放淡入淡出。 */
+  .kima-input-clear-enter-active,
+  .kima-input-clear-leave-active {
+    transition:
+      opacity $motion-fast,
+      transform $motion-fast;
   }
 
-  &--open .kima-input__toggle:deep(.kima-button__icon) {
-    transform: rotate(180deg);
+  .kima-input-clear-enter-from,
+  .kima-input-clear-leave-to {
+    opacity: 0;
+    transform: scale(0.6);
   }
-
-  /* 原生提交件：视觉隐藏但留在表单里。 */
-  &__native {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    border: 0;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* 清除钮进出：Vue Transition 播缩放淡入淡出（原 motion-v AnimatePresence 同款观感）。 */
-.kima-input-clear-enter-active,
-.kima-input-clear-leave-active {
-  transition:
-    opacity $motion-fast,
-    transform $motion-fast;
-}
-
-.kima-input-clear-enter-from,
-.kima-input-clear-leave-to {
-  opacity: 0;
-  transform: scale(0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .kima-input,
   .kima-input__field,
   .kima-input-clear-enter-active,
