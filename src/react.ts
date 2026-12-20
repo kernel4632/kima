@@ -10,7 +10,7 @@ import KimaDialogComponent from "./components/dialog.ce.vue";
 import KimaIconComponent from "./components/icon.ce.vue";
 import KimaInputComponent from "./components/input.ce.vue";
 import KimaListComponent from "./components/list.ce.vue";
-import KimaMenuComponent from "./components/menu.ce.vue";
+import KimaPopoverComponent from "./components/popover.ce.vue";
 import KimaProgressComponent from "./components/progress.ce.vue";
 import KimaSliderComponent from "./components/slider.ce.vue";
 
@@ -20,7 +20,7 @@ export const KimaDialog = createKimaComponent("kima-dialog", KimaDialogComponent
 export const KimaIcon = createKimaComponent("kima-icon", KimaIconComponent, []);
 export const KimaInput = createKimaComponent("kima-input", KimaInputComponent, ["update:modelValue","focus","blur","clear","enter","change","input"]);
 export const KimaList = createKimaComponent("kima-list", KimaListComponent, []);
-export const KimaMenu = createKimaComponent("kima-menu", KimaMenuComponent, ["update:open"]);
+export const KimaPopover = createKimaComponent("kima-popover", KimaPopoverComponent, ["update:open"]);
 export const KimaProgress = createKimaComponent("kima-progress", KimaProgressComponent, []);
 export const KimaSlider = createKimaComponent("kima-slider", KimaSliderComponent, ["update:modelValue","input","change"]);
 
@@ -31,7 +31,7 @@ export const componentNames = [
   "KimaIcon",
   "KimaInput",
   "KimaList",
-  "KimaMenu",
+  "KimaPopover",
   "KimaProgress",
   "KimaSlider"
 ] as const;

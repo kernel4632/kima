@@ -1,11 +1,10 @@
-<!-- menu：下拉菜单——触发件 + 锚定弹层面板。面板里放动作条目（默认插槽，通常用 KimaChoice
-     tabs 竖排条目同组 radio：方向键漫游是原生 radio 组免费送的、选中行垫滑动胶囊）；
-     面板是元素里的普通 div（fixed 定位跟触发件走），插槽内容常驻 innerHTML，原生宿主直接可用；
-     打开时面板贴触发件下沿、空间不够翻到上方；Esc 与外点关闭；打开时焦点移入面板首项、关闭还给触发件。
-     单选条目（radio）选中即执行：面板收起；多选条目（checkbox）保持展开等下一个。
+<!-- popover：弹层——触发件 + 锚定面板。只负责三件事：被交互弹出、控制开关（v-model:open +
+     close/toggle）、外点与 Esc 关闭；面板内容完全归宿主（默认插槽填什么就行：菜单行、表单、
+     提示文本……激活后收不收面板也由宿主自己接（watch 模型 / 按钮 @click 调 close））。
+     面板是元素里的普通 div（fixed 定位跟触发件走、下方装不下翻上方），插槽内容常驻 innerHTML；
+     打开时焦点移入面板首个可聚焦元素、关闭还给触发件。
      触发件默认 text 变体图标按钮（hugeicons:more 三点），trigger 插槽可换任何按钮。
-     分组标题、分隔线、破坏性红字行由宿主在面板里摆。
-     调用示例：<kima-menu label="更多操作">…条目…</kima-menu> -->
+     调用示例：<kima-popover label="更多操作">…面板内容…</kima-popover> -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import KimaButton from "./button.ce.vue";
@@ -55,7 +54,7 @@ function onOpen() {
   restoreFocus = document.activeElement as HTMLElement | null;
   nextTick(() => {
     placePanel();
-    panelRef.value?.querySelector<HTMLElement>("input")?.focus();
+    panelRef.value?.querySelector<HTMLElement>("input, button")?.focus();
   });
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("keydown", onKeydown);
@@ -82,33 +81,8 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") openModel.value = false;
 }
 
-/* 方向键漫游时选中的移动不发「激活」：面板 keydown 记一笔，change 里见到就跳过收起。 */
-let navViaKeys = false;
-
-function onPanelKeydown(event: KeyboardEvent) {
-  if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) navViaKeys = true;
-  /* Enter 是激活：单选行直接收面板（选中态已由方向键/空格就位）。 */
-  if (event.key === "Enter") openModel.value = false;
-}
-
-/* 单选条目激活即执行：面板收起——没选中的行靠 change（值变了），已选中的行不发 change，
- * 靠 pointerdown 认（鼠标按 radio 行就收，多选 checkbox 行不收）；方向键漫游引起的 change 不算激活。 */
-function onPanelChange(event: Event) {
-  const target = event.target as HTMLInputElement;
-  if (navViaKeys) {
-    navViaKeys = false;
-    return;
-  }
-  if (target.type === "radio") openModel.value = false;
-}
-
 function toggleTrigger() {
   openModel.value = !openModel.value;
-}
-
-/* 面板内任意按钮（动作行：重复/删除/移动这类条目）激活即收面板——M3 menu 的 menuitem 语义。 */
-function onPanelClick(event: MouseEvent) {
-  if ((event.target as Element).closest("button")) openModel.value = false;
 }
 
 /* 命令式 API：宿主不开 v-model 也能直接收/翻面板（#33）。 */
@@ -122,14 +96,6 @@ function toggle() {
 
 defineExpose({ close, toggle });
 
-/* 鼠标/触摸按下 radio 行即激活：面板当场收起（pointerdown 先于 change）。
- * 键盘方向键/空格不产生 pointerdown，不会误收；键盘选中靠 change 收。 */
-function onPanelPointerDown(event: PointerEvent) {
-  const choice = (event.target as Element).closest(".kima-choice");
-  const input = choice?.querySelector("input");
-  if (input?.type === "radio") openModel.value = false;
-}
-
 watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onPointerDown);
@@ -138,9 +104,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootRef" class="kima-menu">
+  <div ref="rootRef" class="kima-popover">
     <!-- 触发件即锚点：面板 fixed 跟它的 rect 走。 -->
-    <div ref="triggerRef" class="kima-menu__trigger" @click="toggleTrigger">
+    <div ref="triggerRef" class="kima-popover__trigger" @click="toggleTrigger">
       <slot name="trigger">
         <KimaButton :variant="variant" :height="height" :disabled="disabled" :aria-label="label || '更多操作'">
           <template #icon><KimaIcon :icon="icon" :size="20" /></template>
@@ -149,15 +115,12 @@ onBeforeUnmount(() => {
       </slot>
     </div>
 
-    <!-- 面板常驻 DOM：关闭时 CSS 收起，插槽内容留在 innerHTML 里（原生宿主的插槽契约）。 -->
+    <!-- 面板常驻 DOM：关闭时 CSS 收起，插槽内容留在 innerHTML 里（原生宿主的插槽契约）。
+         面板内激活语义归宿主：radio 行选中、按钮条目点击收不收面板由宿主接。 -->
     <div
       ref="panelRef"
-      class="kima-menu__panel"
-      :class="{ 'kima-menu__panel--closed': !openModel }"
-      @change="onPanelChange"
-      @pointerdown="onPanelPointerDown"
-      @click="onPanelClick"
-      @keydown="onPanelKeydown"
+      class="kima-popover__panel"
+      :class="{ 'kima-popover__panel--closed': !openModel }"
     >
       <slot />
     </div>
@@ -165,18 +128,18 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
-.kima-menu {
+.kima-popover {
   position: relative;
   display: inline-flex;
 }
 
-.kima-menu__trigger {
+.kima-popover__trigger {
   display: inline-flex;
 }
 
 /* 弹面：圆角实色 + 投影；fixed 跟触发件走、跳出文档流不受父级裁切。底色与 choice 壳同档
- * （surface-container-high）：宿主塞进来的 tabs 竖排行壳色自然融合，菜单不替宿主改条目样式。 */
-.kima-menu__panel {
+ * （surface-container-high）：宿主塞进来的 tabs 竖排行壳色自然融合。 */
+.kima-popover__panel {
   position: fixed;
   z-index: 1000;
   box-sizing: border-box;
@@ -189,16 +152,16 @@ onBeforeUnmount(() => {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
-/* 面板里的行是菜单行不是壳：去掉 tabs 竖排自带的壳底与内边距——面板底（high）和行壳底
+/* 面板里的 tabs 竖排行是弹层行不是壳：去掉行自带的壳底与内边距——面板底（high）和行壳底
  * （highest）差一档，暗色下行成一块块补丁；透明后选中行交给滑动胶囊、悬停挂状态层。 */
-.kima-menu__panel :deep(.kima-choice--tabs) {
+.kima-popover__panel :deep(.kima-choice--tabs) {
   padding: 0;
   background: transparent;
 }
 
 /* 关闭用 visibility 不用 display：布局常驻，choice 的滑动胶囊挂载时就算得对几何
  * （display:none 时 offsetHeight 是 0，首开会是一根零高细条）。 */
-.kima-menu__panel--closed {
+.kima-popover__panel--closed {
   visibility: hidden;
 }
 </style>
