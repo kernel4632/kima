@@ -256,6 +256,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => wavyR
 .kima-progress--loading[hidden] { display: none; }
 .kima-progress--loading.kima-progress--contained { width: var(--kima-progress-loading-container-size); }
 .kima-progress__loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 999px; }
+.kima-progress__loading-wrapper { display: flex; align-items: center; justify-content: center; transform-origin: center; }
 .kima-progress__loading--animate .kima-progress__loading-wrapper { animation: kima-progress-loading-rotate-outer 4666ms linear infinite; will-change: transform; }
 .kima-progress__loading--animate .kima-progress__loading-active { animation: kima-progress-loading-rotate-inner 4666ms cubic-bezier(0.34, 0.88, 0.34, 1) infinite; }
 .kima-progress__loading--pull .kima-progress__loading-wrapper { transform: rotate(var(--_kima-pull-rotation, 0deg)); will-change: transform; }
