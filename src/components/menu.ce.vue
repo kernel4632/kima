@@ -189,6 +189,13 @@ onBeforeUnmount(() => {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
 
+/* 面板里的行是菜单行不是壳：去掉 tabs 竖排自带的壳底与内边距——面板底（high）和行壳底
+ * （highest）差一档，暗色下行成一块块补丁；透明后选中行交给滑动胶囊、悬停挂状态层。 */
+.kima-menu__panel :deep(.kima-choice--tabs) {
+  padding: 0;
+  background: transparent;
+}
+
 /* 关闭用 visibility 不用 display：布局常驻，choice 的滑动胶囊挂载时就算得对几何
  * （display:none 时 offsetHeight 是 0，首开会是一根零高细条）。 */
 .kima-menu__panel--closed {
