@@ -29,7 +29,9 @@
 -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { useRadius } from "../utils/radius.ts";
 import { AnimatePresence, animate, motion } from "motion-v";
+import { readStandardMotion } from "../utils/motion.ts";
 import { PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
 
@@ -48,6 +50,8 @@ const openModel = defineModel<boolean>("open", { default: false });
 const props = withDefaults(defineProps<{
   /** 原生 input 类型，如 text / password / email。 */
   type?: string;
+  /** 字段盒圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
   placeholder?: string;
   /** 顶部标签：字段名画在字段上方、小字号 on-surface-variant；#caption 插槽可自定义内容。 */
   caption?: string;
@@ -124,6 +128,7 @@ const emit = defineEmits<{
 
 const rootRef = ref<HTMLElement | null>(null);
 const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 
 /* 单行高度直接给；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
 const rootStyle = computed(() => (props.multiline
@@ -152,9 +157,10 @@ function animateGrow() {
   if (!from || Math.abs(from - target) < 0.5) return;
   root.style.overflow = "clip";
   root.style.height = `${from}px`;
+  const motion = readStandardMotion();
   heightAnimation = animate(root, { height: `${target}px` }, {
-    duration: 0.22,
-    ease: [0.2, 0, 0, 1],
+    duration: motion.duration,
+    ease: motion.ease,
     onComplete: () => {
       root.style.height = "";
       root.style.overflow = "";
@@ -168,11 +174,12 @@ watch(
 );
 onBeforeUnmount(() => heightAnimation?.stop());
 
+const standardMotion = readStandardMotion();
 const clearMotion = {
   initial: { opacity: 0, scale: 0.6 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.6 },
-  transition: { duration: 0.22, ease: [0.2, 0, 0, 1] },
+  transition: { duration: standardMotion.duration, ease: standardMotion.ease },
 } as const;
 
 /* --- 下拉机器（带 items 才活） --- */
@@ -521,7 +528,7 @@ const fieldBindings = computed(() => ({
               'kima-input--open': open,
             },
           ]"
-          :style="rootStyle"
+          :style="[radiusStyle, rootStyle]"
         >
           <span class="kima-input__icon" aria-hidden="true">
             <slot name="icon">

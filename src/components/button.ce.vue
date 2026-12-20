@@ -17,9 +17,11 @@
 }
 -->
 <script setup lang="ts">
+import { ref } from "vue";
 import KimaIcon from "./icon.ce.vue";
+import { useRadius } from "../utils/radius.ts";
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** 样式变体：filled 填充、tonal 色调、elevated 浮起、outlined 描边、text 文字。 */
   variant?: "filled" | "tonal" | "elevated" | "outlined" | "text";
   /** 原生类型：button 普通、submit 提交、reset 重置。 */
@@ -33,6 +35,8 @@ withDefaults(defineProps<{
   disabled?: boolean;
   /** 破坏性操作语义：配色换 error 角色（文字/描边用 error，悬停低透明度混色）。 */
   danger?: boolean;
+  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
 }>(), {
   variant: "filled",
   type: "button",
@@ -42,10 +46,14 @@ withDefaults(defineProps<{
   disabled: false,
   danger: false,
 });
+
+const rootRef = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 </script>
 
 <template>
   <button
+    ref="rootRef"
     class="kima-button"
     ripple
     press-scale
@@ -53,7 +61,7 @@ withDefaults(defineProps<{
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
-    :style="{ '--kima-button-h': `${height}px` }"
+    :style="[radiusStyle, { '--kima-button-h': `${height}px` }]"
   >
     <span v-if="loading" class="kima-button__spinner" aria-hidden="true" />
     <span class="kima-button__icon">

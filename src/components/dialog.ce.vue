@@ -9,6 +9,7 @@
      调用示例：<kima-dialog open label="确认" supporting="此操作无法撤销"></kima-dialog> -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 import KimaButton from "./button.ce.vue";
 
@@ -29,6 +30,8 @@ const props = withDefaults(defineProps<{
   placement?: "center" | "bottom";
   /** 底部操作区显隐：false 时取消/确定与 actions 插槽都不渲染（原生宿主用 el.actions = false）。 */
   actions?: boolean;
+  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
 }>(), {
   icon: "",
   label: "",
@@ -47,6 +50,7 @@ const emit = defineEmits<{
 }>();
 
 const cardRef = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 /** 打开前的焦点元素：关闭后还回去，键盘焦点不丢。 */
 let restoreFocus: HTMLElement | null = null;
 
@@ -97,6 +101,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         aria-modal="true"
         :aria-label="label || undefined"
         tabindex="-1"
+        :style="radiusStyle"
       >
         <button
           v-if="closable"

@@ -12,8 +12,9 @@
      行自带涟漪（触点即整行）。
      调用示例：<kima-list icon="hugeicons:settings-01" label="标题" supporting="副文本" arrow></kima-list> -->
 <script setup lang="ts">
-import { computed, useAttrs } from "vue";
+import { computed, ref, useAttrs } from "vue";
 import KimaIcon from "./icon.ce.vue";
+import { useRadius } from "../utils/radius.ts";
 
 const props = withDefaults(defineProps<{
   /** 前置图标名：「图标库:图标名」，画在行首的圆角图标块里。 */
@@ -29,6 +30,8 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** 强制静态行：无 pointer/涟漪/悬停底；不传时按是否绑定点击自动切换。 */
   static?: boolean;
+  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
 }>(), {
   icon: "",
   label: "",
@@ -42,16 +45,19 @@ const props = withDefaults(defineProps<{
 const attrs = useAttrs();
 /* 静态判定：绑了点击才 interactive（宿主 v-on:click 落在 attrs.onClick）；static 属性强制静态。 */
 const interactive = computed(() => !props.static && attrs.onClick !== undefined);
+const rootRef = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 </script>
 
 <template>
   <div
+    ref="rootRef"
     class="kima-list"
     :class="{ 'kima-list--disabled': disabled, 'kima-list--static': !interactive }"
-    :style="tone ? {
+    :style="[radiusStyle, tone ? {
       '--kima-list-icon-bg': `color-mix(in srgb, ${tone} 22%, transparent)`,
       '--kima-list-icon-color': tone,
-    } : undefined"
+    } : undefined]"
     role="listitem"
     :ripple="interactive ? '' : null"
     :aria-disabled="disabled || undefined"
