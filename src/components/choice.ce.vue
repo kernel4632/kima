@@ -7,7 +7,7 @@
      未选 surface-container-highest 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
      tabs 标签栏/分段控制/侧边列表（横竖通用）：选项铺成 surface-container-highest 壳，控件隐藏、标签 = 胶囊面，
-     选中是行内共享胶囊平移到选中段（涟漪在胶囊内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
+     选中标签换 primary-container 底色（涟漪在标签内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
      vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
      nav 导航栏（m3e Navigation Bar / Rail 同款，横竖通用）：自带 surfaceContainer 底色，条目铺成连续表面条
@@ -16,7 +16,7 @@
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { radiusStyleValue, useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 
@@ -106,8 +106,7 @@ function layoutTabs(): void {
       }
     }
   }
-  /* nav 不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道排；只需摆胶囊。 */
-  updateSegPill();
+  /* nav 不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道排。 */
 }
 
 /* 鼠标滑动：滚轮纵滚折成横滚（原生横滚 deltaX 直通）；按住拖过阈值即拖拽滚动，
@@ -168,51 +167,6 @@ function enableSegScroll(parent: HTMLElement): void {
   parent.addEventListener("pointercancel", end);
 }
 
-/* 滑动胶囊：行内共享的绝对定位元素（首个分段挂载时创建，样式在 :global 块），选中变化时平移到新段。
- * 几何 = 选中段的 offsetLeft / offsetWidth；首次定位不带过渡（挂 --animate 类后才滑）。 */
-const SEG_PILL = "kima-choice__seg-pill";
-
-function updateSegPill(): void {
-  const parent = rootRef.value?.parentElement;
-  if (!parent || (props.variant !== "tabs" && props.variant !== "nav")) return;
-
-  /* nav：选中指示是各项自己的图标胶囊（secondaryContainer，盖在表面条上），不用共享滑动胶囊。 */
-  if (props.variant === "nav") return;
-
-  let pill = [...parent.children].find(
-    (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
-  );
-  if (!pill) {
-    pill = document.createElement("div");
-    pill.className = SEG_PILL;
-    parent.append(pill);
-  }
-
-  const checked = segSiblings(parent).find((seg) => seg.classList.contains("kima-choice--checked"));
-  if (!checked) {
-    pill.style.opacity = "0";
-    return;
-  }
-  pill.style.opacity = "1";
-  /* tabs：胶囊 = 选中段标签的真实盒子（primary-container 胶囊面就是标签）。
-   * 几何量标签 rect 相对父容器（含滚动偏移），不假设行/容器谁带内边距。 */
-  const label = checked.querySelector<HTMLElement>(".kima-choice__label") ?? checked;
-  const parentRect = parent.getBoundingClientRect();
-  const labelRect = label.getBoundingClientRect();
-  pill.style.left = "0";
-  pill.style.top = "0";
-  pill.style.right = "auto";
-  pill.style.bottom = "auto";
-  pill.style.width = `${labelRect.width}px`;
-  pill.style.height = `${labelRect.height}px`;
-  pill.style.transform = `translate(${labelRect.left - parentRect.left + parent.scrollLeft}px, ${labelRect.top - parentRect.top + parent.scrollTop}px)`;
-  requestAnimationFrame(() => pill.classList.add(`${SEG_PILL}--animate`));
-}
-
-watch(model, () => {
-  if (props.variant === "tabs" || props.variant === "nav") updateSegPill();
-}, { flush: "post" });
-
 onMounted(() => {
   document.addEventListener("change", onDocumentChange);
   layoutTabs();
@@ -271,7 +225,7 @@ function onDocumentChange(event: Event) {
     <!-- 开关完全没涟漪（main 同款）：反馈靠状态层 + 按压涨球 + 弹簧换档；勾选框/单选的涟漪在 40 触点圆上。
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
          tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。nav：控制区 = 图标胶囊（画条目图标）、
-         文字在标签（图标下）、底色交给滑动胶囊，故控制区不挂涟漪。 -->
+         文字在标签（图标下）、选中底色交给图标胶囊与轨道壳，故控制区不挂涟漪。 -->
     <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
       <KimaIcon v-if="variant === 'nav'" :icon="icon" :size="24" />
       <template v-else-if="type === 'switch'">
@@ -392,8 +346,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 壳（底色、圆角、裁切）挂组件认领的轨道类（见底部 :global 轨道样式）：行自身透明、无圆角。 */
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
-   * 未选透明、悬停挂状态层。选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
-   * 标签抬到 z-index 1 压在胶囊之上。胶囊高 40 与芯片同高。 */
+   * 未选透明、悬停挂状态层、选中 primary-container 底色（见下选中规则）。胶囊高 40 与芯片同高。 */
   &--tabs &__label {
     position: relative;
     z-index: 1;
@@ -409,7 +362,9 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition: background $motion-fast, color $motion-fast;
   }
 
-  &--tabs.kima-choice--checked {
+  /* 选中底色挂标签上：primary-container 胶囊面 + on-primary-container 字，快档淡入。 */
+  &--tabs.kima-choice--checked &__label {
+    background: var(--kima-primary-container);
     color: var(--kima-on-primary-container);
   }
 
@@ -710,7 +665,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
  * 段靠 flex 排成一条，容器高度跟内容撑开。tabs 壳 highest、横条药丸 999 / 竖条 24；
  * nav 壳 surfaceContainer、圆角 24。radius 属性传了就内联覆写轨道圆角。 */
 :global(.kima-choice__track) {
-  position: relative;
   display: flex;
   box-sizing: border-box;
 }
@@ -729,26 +683,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 :global(.kima-choice__track--vertical) {
   flex-direction: column;
   border-radius: 24px;
-}
-
-/* 滑动胶囊：JS 建在行容器里（共享元素挂不到 scoped 属性上），样式住这里；
- * 首次定位后挂 --animate 类才有平移滑动过渡。 */
-:global(.kima-choice__seg-pill) {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  z-index: 0;
-  border-radius: 999px;
-  background: var(--kima-primary-container);
-  pointer-events: none;
-}
-
-:global(.kima-choice__seg-pill--animate) {
-  transition:
-    transform var(--kima-duration-standard) var(--kima-ease-standard),
-    width var(--kima-duration-standard) var(--kima-ease-standard),
-    height var(--kima-duration-standard) var(--kima-ease-standard);
 }
 
 @media (prefers-reduced-motion: reduce) {
