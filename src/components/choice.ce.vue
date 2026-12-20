@@ -17,7 +17,7 @@
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { useRadius } from "../utils/radius.ts";
+import { radiusStyleValue, useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -70,34 +70,43 @@ function layoutTabs(): void {
   const segs = segSiblings(parent);
   if (segs.length === 0) return;
 
+  /* 轨道（壳）归组件认领：行容器加 track 类，壳底色/圆角/裁切面全走 :global 轨道样式；
+   * 段靠 flex 排成一条（容器高度撑得开），JS 只算等宽与溢出滚动。 */
+  parent.classList.remove(
+    "kima-choice__track--tabs", "kima-choice__track--nav",
+    "kima-choice__track--horizontal", "kima-choice__track--vertical",
+  );
+  parent.classList.add(
+    "kima-choice__track",
+    `kima-choice__track--${props.variant}`,
+    `kima-choice__track--${props.direction}`,
+  );
+  const radius = radiusStyleValue(props.radius);
+  if (radius) parent.style.borderRadius = radius;
+
   if (props.variant === "tabs") {
-    const vertical = props.direction === "vertical";
-    if (vertical) {
-      /* 竖排：行撑满轨道宽（不定宽），整列叠成一条；比轨道高就纵向滑动查看。
-       * 圆角挂轨道容器（竖条药丸），滚动裁切面恒圆角。 */
+    if (props.direction === "vertical") {
+      /* 竖排：行撑满轨道宽（不定宽），整列叠成一条；比轨道高就纵向滑动查看。 */
       for (const seg of segs) seg.style.width = "";
-      parent.style.borderRadius = "24px";
       const total = segs.reduce((sum, seg) => sum + seg.offsetHeight, 0);
       const overflow = total > parent.clientHeight;
       parent.style.overflowY = overflow ? "auto" : "";
       if (overflow) parent.style.scrollbarWidth = "none";
     } else {
-      /* 横排：每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；比行容器宽就横向滑动查看。
-       * 圆角挂行容器：滚动裁切面恒圆角，不会露出中间段的直角切面。 */
+      /* 横排：每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；比行容器宽就横向滑动查看。 */
       for (const seg of segs) seg.style.width = "auto";
       const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
       for (const seg of segs) seg.style.width = `${widest}px`;
       const total = widest * segs.length;
       const overflow = total > parent.clientWidth;
       parent.style.overflowX = overflow ? "auto" : "";
-      parent.style.borderRadius = "999px";
       if (overflow) {
         parent.style.scrollbarWidth = "none";
         enableSegScroll(parent);
       }
     }
   }
-  /* nav 不设壳、不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道容器排；只需摆胶囊。 */
+  /* nav 不等宽：横排 flex:1 均分、竖排贴内容居中，由轨道排；只需摆胶囊。 */
   updateSegPill();
 }
 
@@ -174,7 +183,6 @@ function updateSegPill(): void {
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains(SEG_PILL),
   );
   if (!pill) {
-    if (getComputedStyle(parent).position === "static") parent.style.position = "relative";
     pill = document.createElement("div");
     pill.className = SEG_PILL;
     parent.append(pill);
@@ -374,8 +382,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     min-height: 48px;
     /* 宽度由 layoutTabs 挂成「最宽段」像素值：flex 父里也按定宽排，不被 basis 0 吃掉。 */
     flex: 0 0 auto;
-    /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走定宽排。宽度由 layoutTabs 自算。 */
-    float: inline-start;
     /* 壳呼吸 4 在行上：标签盒子 = 行内容盒，胶囊几何直接量标签，不假设 padding。 */
     padding: 4px;
     color: var(--kima-on-surface-variant);
@@ -383,7 +389,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     font-weight: 500;
   }
 
-  /* 壳底色与圆角归最外层容器（演示层/宿主 wrapper）：行透明、无圆角，拼条不留接缝方耳。 */
+  /* 壳（底色、圆角、裁切）挂组件认领的轨道类（见底部 :global 轨道样式）：行自身透明、无圆角。 */
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层。选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
@@ -415,7 +421,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 竖排（direction=vertical，侧边列表/导航轨道）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
    * 轨道叠成一竖条（圆角 24），滑动胶囊竖着滑到选中行。 */
   &--tabs-vertical {
-    float: none;
     width: 100%;
     min-height: 0;
   }
@@ -699,6 +704,34 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   &--checked &__dot {
     transform: scale(1);
   }
+}
+
+/* 轨道（壳）：组件挂载时认领的行容器（加 track 类），壳底色、圆角、裁切面全在这里；
+ * 段靠 flex 排成一条，容器高度跟内容撑开。tabs 壳 highest、横条药丸 999 / 竖条 24；
+ * nav 壳 surfaceContainer、圆角 24。radius 属性传了就内联覆写轨道圆角。 */
+:global(.kima-choice__track) {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+}
+
+:global(.kima-choice__track--tabs) {
+  background: var(--kima-surface-container-highest);
+  border-radius: 999px;
+}
+
+:global(.kima-choice__track--tabs-vertical) {
+  flex-direction: column;
+  border-radius: 24px;
+}
+
+:global(.kima-choice__track--nav) {
+  background: var(--kima-surface-container);
+  border-radius: 24px;
+}
+
+:global(.kima-choice__track--nav-vertical) {
+  flex-direction: column;
 }
 
 /* 滑动胶囊：JS 建在行容器里（共享元素挂不到 scoped 属性上），样式住这里；
