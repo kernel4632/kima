@@ -28,6 +28,9 @@
        v-model 的 update:modelValue 在 input/change 官方事件点发出；beforeinput 原生可取消
        displayWith：CE 属性传进来可能是字符串（原生探针），调用前 typeof 守卫。
 
+      属性 doc：modelValue 单/双 thumb / min・max 值域 / step 步长 / size 尺寸档 /
+      orientation 轴向 / discrete 离散刻度 / labelled・showValue 数值气泡（等价）/ disabled 禁用 /
+      label thumb aria-label / name 表单名 / displayWith 气泡格式化 / radius 拇指圆角。
      调用示例：
        <kima-slider v-model="volume" label="音量" show-value></kima-slider>
        <kima-slider :model-value="[20, 80]" label="区间" discrete :step="10" labelled></kima-slider>
@@ -60,34 +63,21 @@ function isSliderOrientation(value: string): boolean {
   return value === "horizontal" || value === "vertical";
 }
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** 单 thumb = 数字；双 thumb = [下限, 上限]。 */
   modelValue?: number | number[];
-  /** 最小值。 */
   min?: number;
-  /** 最大值。 */
   max?: number;
-  /** 步长。 */
   step?: number;
-  /** 尺寸档。 */
   size?: "extra-small" | "small" | "medium" | "large" | "extra-large";
-  /** 轴向。 */
   orientation?: "horizontal" | "vertical";
-  /** 离散刻度（step>1 才画全量刻度）。 */
   discrete?: boolean;
-  /** 悬停/聚焦显示数值气泡（官方名）。 */
   labelled?: boolean;
-  /** labelled 的旧 KIMA 名，等价。 */
   showValue?: boolean;
-  /** 禁用。 */
   disabled?: boolean;
-  /** thumb 的 aria-label（组件不画可见标签）。 */
   label?: string;
-  /** 隐藏 input 的表单名。 */
   name?: string;
-  /** 官方 displayWith：数值气泡的格式化函数（程序接口）。 */
   displayWith?: (value: number) => string;
-  /** 感知圆角：作用在拇指上；不传时保持官方全圆。 */
   radius?: string | number | null;
 }>(), {
   modelValue: 0,
@@ -928,7 +918,6 @@ $slider-shape-groups: (
   .kima-slider:not(.kima-slider--disabled) > .base.range .track-inactive.start,
   .kima-slider:not(.kima-slider--disabled) .track-inactive.end {
     border: 1px solid CanvasText;
-    box-sizing: border-box;
   }
   .kima-slider:not(.kima-slider--disabled) .tick.inactive {
     background-color: CanvasText;
@@ -942,7 +931,6 @@ $slider-shape-groups: (
   .kima-slider--disabled > .base.range .track-inactive.start,
   .kima-slider--disabled .track-inactive.end {
     border: 1px solid GrayText;
-    box-sizing: border-box;
   }
   .kima-slider--disabled .track-active {
     background-color: GrayText;
@@ -1069,7 +1057,6 @@ $slider-shape-groups: (
 /* :host（77-89）：绝对定位竖列，宽度由内容收缩（wrapper 4+6×2=16）。 */
 .kima-slider-thumb {
   display: block;
-  box-sizing: border-box;
   position: absolute;
   outline: none;
   top: 0;
@@ -1093,7 +1080,6 @@ $slider-shape-groups: (
 /* thumb 内 .base（93-104）。 */
 .kima-slider-thumb > .base {
   contain: layout style;
-  box-sizing: border-box;
   vertical-align: middle;
   display: inline-flex;
   align-items: center;

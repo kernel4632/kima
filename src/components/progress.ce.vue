@@ -118,6 +118,9 @@
        <kima-progress mode="loading" label="加载中"></kima-progress>
        <kima-progress mode="loading" variant="contained" label="刷新中"></kima-progress>
        <kima-progress mode="loading" :pull-progress="turns" label="下拉刷新"></kima-progress>
+     属性 doc：size 显式直径 / value・max 当前值与最大值 / mode 五形态 / indeterminate 圆环不定态 /
+     buffer 缓冲值 / variant 样式变体 / pullProgress 下拉刷新进度 / label 可访问名 /
+     showValue 圆心数值开关 / thickness 厚度统一入口 / radius 圆角。
  效果：
  {
    "确定": { "value": 40, "label": "下载进度" },
@@ -570,30 +573,19 @@ import { useRadius } from "../utils/radius.ts";
 
 defineOptions({ inheritAttrs: false });
 
+/* ---- props 与默认值（逐属性 doc 见头注释） ---- */
 const props = withDefaults(defineProps<{
-  /** circular 显式直径（像素）；不传默认填满容器宽（方形由 svg 宽高撑）。 */
   size?: number;
-  /** 当前值（determinate/buffer/circular 都看它）。 */
   value?: number;
-  /** 最大值。 */
   max?: number;
-  /** 指示器形态：线形四模式透传官方；circular = 圆环；loading = M3 七形加载件。 */
   mode?: "determinate" | "indeterminate" | "buffer" | "query" | "circular" | "loading";
-  /** 圆环不定态布尔（linear 的 indeterminate 由 mode 表达；不写 mode 时此布尔等价 mode="indeterminate"）。 */
   indeterminate?: boolean;
-  /** buffer 模式的缓冲值。 */
   bufferValue?: number;
-  /** 样式变体：线形/圆环是 flat/wavy；loading 模式是 contained/uncontained。 */
   variant?: "flat" | "wavy" | "contained" | "uncontained";
-  /** loading 模式的下拉刷新进度（圈数）：null = 无手势动画，数值 = 停转并逆时针旋转。 */
   pullProgress?: number | null;
-  /** 可访问名（组件不画可见标签）。 */
   label?: string;
-  /** circular 圆心数值开关：默认关（插槽文字不渲染）；开了才画圆心文本，字号随直径缩放。 */
   showValue?: boolean;
-  /** 厚度（像素）：线形条粗 / 圆环环粗统一入口。不传时线形 4px、圆环 flat 直径 15%、wavy 官方 4px。 */
   thickness?: number;
-  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。loading 承载容器固定药丸。 */
   radius?: string | number | null;
 }>(), {
   value: 0,
