@@ -126,13 +126,13 @@ const rootRef = ref<HTMLElement | null>(null);
 const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
-/* 单行高度直接给；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
+/* 单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
 const rootStyle = computed(() => (props.multiline
   ? {
       "--kima-input-rows": props.rows,
       "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
     }
-  : { height: `${props.height}px` }));
+  : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }));
 
 /* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
  * 外层容器用 motion-v 过渡高度并裁剪溢出，视觉上就是内容从旧高度平滑长到新高度。
@@ -561,6 +561,16 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 
     .kima-input__field {
       height: 100%;
+    }
+
+    /* 容器顶部对齐，侧项光学居中挂高度变量：margin-top = (盒高 − 自身高) / 2。
+     * 图标 20、尾簇钮 32。 */
+    .kima-icon {
+      margin-top: calc((var(--kima-input-h, 44px) - 20px) / 2);
+    }
+
+    .kima-input__end {
+      margin-top: calc((var(--kima-input-h, 44px) - 32px) / 2);
     }
   }
 
