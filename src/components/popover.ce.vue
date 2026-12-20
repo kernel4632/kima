@@ -48,6 +48,8 @@ function placePanel() {
   const below = rect.bottom + gap;
   const fitsBelow = below + panel.offsetHeight <= window.innerHeight - margin;
   panel.style.top = fitsBelow ? `${below}px` : `${Math.max(margin, rect.top - panel.offsetHeight - gap)}px`;
+  /* 缩放原点取朝触发件的那边（m3e menu：--bottom → top、--top → bottom）。 */
+  panel.style.transformOrigin = fitsBelow ? "top" : "bottom";
 }
 
 function onOpen() {
@@ -95,25 +97,9 @@ function toggle() {
 
 defineExpose({ close, toggle });
 
-/* 退场也播完再收（m3e AnimatePresence exit 同时长 160ms）：关闭先播退场动画，
- * 播完才切 visibility 收起。 */
-const exiting = ref(false);
-let closeTimer = 0;
-
-watch(openModel, (isOpen) => {
-  window.clearTimeout(closeTimer);
-  if (isOpen) {
-    exiting.value = false;
-    onOpen();
-    return;
-  }
-  exiting.value = true;
-  closeTimer = window.setTimeout(() => (exiting.value = false), 160);
-  onClose();
-});
+watch(openModel, (isOpen) => (isOpen ? onOpen() : onClose()));
 
 onBeforeUnmount(() => {
-  window.clearTimeout(closeTimer);
   document.removeEventListener("pointerdown", onPointerDown);
   document.removeEventListener("keydown", onKeydown);
 });
@@ -136,11 +122,7 @@ onBeforeUnmount(() => {
     <div
       ref="panelRef"
       class="kima-popover__panel"
-      :class="{
-        'kima-popover__panel--closed': !openModel && !exiting,
-        'kima-popover__panel--open': openModel,
-        'kima-popover__panel--exiting': exiting,
-      }"
+      :class="{ 'kima-popover__panel--open': openModel }"
     >
       <slot />
     </div>
@@ -164,8 +146,6 @@ onBeforeUnmount(() => {
 .kima-popover__panel {
   position: fixed;
   z-index: 1000;
-  /* 缩放原点取锚定角：面板左对齐触发件下沿，故 top left。 */
-  transform-origin: top left;
   box-sizing: border-box;
   width: max-content;
   min-width: 160px;
@@ -174,6 +154,14 @@ onBeforeUnmount(() => {
   border-radius: 18px;
   background: var(--kima-surface-container-low);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.04);
+  /* 静息态照 m3e menu：收起 scaleY(0.8) + 透明；原点由 placePanel 按翻向设（top/bottom）。 */
+  transform: scaleY(0.8);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--kima-duration-fast) var(--kima-ease-standard),
+    transform var(--kima-duration-fast) var(--kima-ease-standard),
+    visibility var(--kima-duration-fast) allow-discrete;
 }
 
 /* 面板里的 tabs 竖排行是弹层行不是壳：去掉行自带的壳底与内边距——面板底（high）和行壳底
@@ -183,38 +171,25 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 
-/* 关闭用 visibility 不用 display：布局常驻，choice 的滑动胶囊挂载时就算得对几何
- * （display:none 时 offsetHeight 是 0，首开会是一根零高细条）。 */
-.kima-popover__panel--closed {
-  visibility: hidden;
-}
-
-/* 进/退场照 m3e Popover：160ms、隐藏态 opacity 0 + y -6 + scale 0.96、ease standard。 */
+/* 打开照 m3e web menu：scaleY(1) + bounce-open 弹簧竖直展开（scaleY 0→1），
+ * opacity 淡入走 transition；关闭反向收（transition 播完 visibility 离散切隐）。 */
 .kima-popover__panel--open {
-  animation: kima-popover-in 160ms var(--kima-ease-standard);
+  transform: scaleY(1);
+  opacity: 1;
+  visibility: visible;
+  animation: kima-popover-bounce var(--kima-spring-spatial);
 }
 
-.kima-popover__panel--exiting {
-  animation: kima-popover-out 160ms var(--kima-ease-standard);
-}
-
-@keyframes kima-popover-in {
+@keyframes kima-popover-bounce {
   from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
-  }
-}
-
-@keyframes kima-popover-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: scaleY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kima-popover__panel--open,
-  .kima-popover__panel--exiting {
+  .kima-popover__panel,
+  .kima-popover__panel--open {
+    transition: none;
     animation: none;
   }
 }
