@@ -25,12 +25,18 @@ const props = withDefaults(defineProps<{
   disabled?: boolean;
   /** 弹面圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
   radius?: string | number | null;
+  /** 锚点元素：给了面板跟它走（面板宽不小于它）；不给跟触发件走。 */
+  anchor?: HTMLElement | null;
+  /** 不渲染触发件：面板开关全归宿主（v-model:open），锚点另给。 */
+  hideTrigger?: boolean;
 }>(), {
   label: "",
   icon: "hugeicons:more",
   variant: "text",
   height: 40,
   disabled: false,
+  anchor: null,
+  hideTrigger: false,
 });
 
 const rootRef = ref<HTMLElement | null>(null);
@@ -42,12 +48,14 @@ let restoreFocus: HTMLElement | null = null;
 
 /* 面板定位：fixed 跟触发件下沿（间隙 4），下方装不下翻到上方；打开后量面板高度再定 top。 */
 function placePanel() {
-  const trigger = triggerRef.value;
+  const anchorEl = props.anchor ?? triggerRef.value;
   const panel = panelRef.value;
-  if (!trigger || !panel) return;
-  const rect = trigger.getBoundingClientRect();
+  if (!anchorEl || !panel) return;
+  const rect = anchorEl.getBoundingClientRect();
   const gap = 4;
   const margin = 12;
+  /* 给了锚点：面板宽不小于锚点宽（下拉字段选项列表跟字段同宽）。 */
+  if (props.anchor) panel.style.minWidth = `${rect.width}px`;
   panel.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - panel.offsetWidth - margin))}px`;
   const below = rect.bottom + gap;
   const fitsBelow = below + panel.offsetHeight <= window.innerHeight - margin;
@@ -119,8 +127,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="rootRef" class="kima-popover">
-    <!-- 触发件即锚点：面板 fixed 跟它的 rect 走。 -->
-    <div ref="triggerRef" class="kima-popover__trigger" @click="toggleTrigger">
+    <!-- 触发件即锚点：面板 fixed 跟它的 rect 走；hideTrigger 时不渲染（开关归宿主）。 -->
+    <div v-if="!hideTrigger" ref="triggerRef" class="kima-popover__trigger" @click="toggleTrigger">
       <slot name="trigger">
         <KimaButton :variant="variant" :height="height" :disabled="disabled" :aria-label="label || '更多操作'">
           <template #icon><KimaIcon :icon="icon" :size="20" /></template>

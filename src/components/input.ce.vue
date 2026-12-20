@@ -1,13 +1,12 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
-     单行多行共用一套 flex 布局：图标、控件、清除、操作全在普通流里，间距全靠 gap；
-     字段属性只有一份绑定，清除按钮全组件只有一个。
-     带 items 就是下拉字段（main 的 select/combobox 吞并进来了）：字段旁出箭头、弹层列表，
-     点字段或点箭头切换展开收起、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标 → KimaPopover。
+     带 items 就是下拉字段：字段旁出箭头、KimaPopover 锚字段弹选项列表（KimaList 行）、
+     打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
      值语义：不带 items 时是纯文本；带 items 时是选中项的 value（或 freeSolo 的自由文本），null 为空。
-     弹层定位交给 reka-ui Popper（锚定/翻转/碰撞），进场 @starting-style 自播、退场播完再卸载。
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
      原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
-     caption 属性（或 #caption 插槽）在字段上方画小字号字段名——表单字段形态，成组字段用。
+     caption 属性（或 #caption 插槽）在容器上方画小字号字段名——表单字段形态，成组字段用。
+     多行 action 插槽的内容沉到容器右下成胶囊（.kima-input__end 绝对定位），fade 渐变遮罩垫底。
 效果：
 {
   "默认": { "placeholder": "输入内容" },
@@ -30,15 +29,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
-import { AnimatePresence, animate, motion } from "motion-v";
+import { animate } from "motion-v";
 import { readStandardMotion } from "../utils/motion.ts";
-import { PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from "reka-ui";
 import KimaIcon from "./icon.ce.vue";
-
-/* Portal 在 SSR 渲染期不触碰 document：模块加载即求值一次。 */
-const isBrowser = typeof document !== "undefined";
-/* 弹层退场时长与 CSS 过渡（fast 档）对齐，播完再卸载。 */
-const LEAVE_MS = 160;
+import KimaButton from "./button.ce.vue";
+import KimaPopover from "./popover.ce.vue";
+import KimaList from "./list.ce.vue";
 
 type SelectItem = { value: string | number | boolean; label: string; disabled?: boolean; description?: string };
 
@@ -139,8 +135,7 @@ const rootStyle = computed(() => (props.multiline
   : { height: `${props.height}px` }));
 
 /* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
- * 输入框始终全高、内容贴顶不滚动；外层容器用 motion-v 过渡高度并裁剪溢出，
- * 视觉上就是内容从旧高度平滑长到新高度。高度跳变是瞬间的，旧高度由 JS 记录：
+ * 外层容器用 motion-v 过渡高度并裁剪溢出，视觉上就是内容从旧高度平滑长到新高度。
  * 起点 = 上次记录的高度；若上次动画还没跑完（容器带内联高度），起点 = 当前过渡中的高度。 */
 let heightAnimation: ReturnType<typeof animate> | null = null;
 let lastHeight = 0;
@@ -174,17 +169,8 @@ watch(
 );
 onBeforeUnmount(() => heightAnimation?.stop());
 
-const standardMotion = readStandardMotion();
-const clearMotion = {
-  initial: { opacity: 0, scale: 0.6 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.6 },
-  transition: { duration: standardMotion.duration, ease: standardMotion.ease },
-} as const;
-
 /* --- 下拉机器（带 items 才活） --- */
 const hasItems = computed(() => Array.isArray(props.items) && !props.multiline);
-/* 原生元素的 items 只能以字符串属性进来；不是数组就当空列表，不让渲染崩。 */
 const itemList = computed<SelectItem[]>(() => (Array.isArray(props.items) ? props.items : []));
 const open = computed(() => openModel.value && !props.disabled && hasItems.value);
 const selectedItem = computed(() => itemList.value.find((item) => Object.is(item.value, model.value)) ?? null);
@@ -199,15 +185,12 @@ const nativeValue = computed(() => textOf(model.value));
 
 const baseId = `kima-input-${useId()}`;
 const listboxId = `${baseId}-listbox`;
-const popupId = `${baseId}-popup`;
 const query = ref("");
 /* 展开时字段文字是选中项的标签，不能当过滤条件；用户真打过字才开始过滤。 */
 const typed = ref(false);
 const activeIndex = ref(-1);
 /* change 的去重基准：打字（update）不算确认，确认过才发 change。 */
 const committed = ref(model.value);
-const leaving = ref(false);
-let leaveTimer = 0;
 let restoreFocus = true;
 
 function isSelected(item: SelectItem) {
@@ -411,21 +394,17 @@ function onFieldMouseDown() {
   }
 }
 
-/* 外点关闭：弹层经 Portal 送到 body，root 覆盖不到，按 id 一并豁免。 */
+/* 外点关闭：弹层面板在 KimaPopover 里（fixed 跳出容器），外点豁免面板与字段自身。 */
 function onPointerDown(event: PointerEvent) {
   if (!open.value) return;
   const path = event.composedPath();
   if (rootRef.value && path.includes(rootRef.value)) return;
-  const popupEl = document.getElementById(popupId);
-  if (popupEl && path.includes(popupEl)) return;
   commitInput();
   closeSelect(false);
 }
 
 watch(open, (isOpen, wasOpen) => {
-  window.clearTimeout(leaveTimer);
   if (isOpen) {
-    leaving.value = false;
     highlight(selectedVisibleIndex());
     /* 展开即全选文字：接着打字直接替换（combobox 同款）。
      * 用宏任务等点击序列（mousedown 的默认聚焦/落光标）走完再全选，否则会被光标位置盖掉。 */
@@ -437,10 +416,6 @@ watch(open, (isOpen, wasOpen) => {
   }
   if (wasOpen && restoreFocus) nextTick(focusField);
   restoreFocus = true;
-  /* 退场同步置位：放 nextTick 里的话 v-if 同一帧已把弹层卸掉。 */
-  if (!document.getElementById(popupId)) return;
-  leaving.value = true;
-  leaveTimer = window.setTimeout(() => { leaving.value = false; }, LEAVE_MS);
 });
 
 /* 过滤结果变了，高亮不能指着另一条过期结果。 */
@@ -468,7 +443,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  window.clearTimeout(leaveTimer);
   document.removeEventListener("pointerdown", onPointerDown);
 });
 
@@ -507,147 +481,33 @@ const fieldBindings = computed(() => ({
 </script>
 
 <template>
-  <PopoverRoot :open="open" :modal="false">
-    <PopoverAnchor as-child>
-      <!-- 外层 wrapper：caption 画在胶囊上方，弹层锚的是「标签+胶囊」整体。 -->
-      <div class="kima-input-wrap">
-        <span v-if="caption" class="kima-input__caption">{{ caption }}</span>
-        <slot name="caption" />
-        <div
-          ref="rootRef"
-          v-bind="$attrs"
-          class="kima-input"
-          :class="[
-            multiline ? 'kima-input--multiline' : 'kima-input--single',
-            {
-              'kima-input--grow': grow,
-              'kima-input--disabled': disabled,
-              'kima-input--invalid': invalid,
-              'kima-input--focus-ring': focusRing,
-              'kima-input--dropdown': hasItems,
-              'kima-input--open': open,
-            },
-          ]"
-          :style="[radiusStyle, rootStyle]"
-        >
-          <span class="kima-input__icon" aria-hidden="true">
-            <slot name="icon">
-              <KimaIcon v-if="icon" :icon="icon" :size="20" />
-            </slot>
-          </span>
-          <span class="kima-input__leading">
-            <slot name="leading" />
-          </span>
-
-          <textarea v-if="multiline" ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
-          <input v-else ref="fieldRef" v-bind="fieldBindings" :type="effectiveType" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
-
-          <div class="kima-input__fade" aria-hidden="true" />
-
-          <span class="kima-input__end">
-            <span class="kima-input__trailing">
-              <slot name="trailing" />
-            </span>
-            <button
-              v-if="type === 'password' && passwordToggle"
-              type="button"
-              class="kima-input__clear kima-input__pass"
-              :aria-label="revealed ? '隐藏密码' : '显示密码'"
-              :title="revealed ? '隐藏密码' : '显示密码'"
-              @click="revealed = !revealed"
-            >
-              <!-- hugeicons 眼对（用户挑的）：view-off 闭眼带斜杠=藏着、view 睁眼=露出；无游离眼皮弧。 -->
-            <KimaIcon :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :size="18" />
-            </button>
-            <AnimatePresence>
-              <motion.button
-                v-if="canClear"
-                key="clear"
-                type="button"
-                class="kima-input__clear"
-                aria-label="清除"
-                title="清除"
-                v-bind="clearMotion"
-                @click="onClear"
-              >
-                <KimaIcon icon="hugeicons:multiplication-sign" :size="16" />
-              </motion.button>
-            </AnimatePresence>
-            <span class="kima-input__action">
-              <slot name="action" />
-            </span>
-          </span>
-
-          <!-- 下拉模式的开关钮：字段自己打字过滤，展开收起交给箭头。 -->
-          <button
-            v-if="hasItems"
-            class="kima-input__toggle"
-            type="button"
-            :disabled="disabled"
-            aria-label="显示选项"
-            @mousedown.prevent
-            @click="toggleSelect"
-          >
-            <KimaIcon class="kima-input__arrow" icon="hugeicons:arrow-down-01" :size="20" />
-          </button>
+  <div class="kima-input-wrap">
+    <span v-if="caption" class="kima-input__caption">{{ caption }}</span>
+    <slot name="caption" />
+    <div ref="rootRef" v-bind="$attrs" class="kima-input" :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]" :style="[radiusStyle, rootStyle]">
+      <slot name="icon"><KimaIcon v-if="icon" :icon="icon" :size="20" /></slot>
+      <input v-if="!multiline" ref="fieldRef" v-bind="fieldBindings" :type="effectiveType" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
+      <textarea v-else ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
+      <slot name="leading" />
+      <span class="kima-input__end">
+        <slot name="trailing" />
+        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :height="32" :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'" @click="revealed = !revealed" />
+        <Transition name="kima-input-clear">
+          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :height="32" icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+        </Transition>
+        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :height="32" icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
+        <slot name="action" />
+      </span>
+      <div class="kima-input__fade" aria-hidden="true" />
+      <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue" :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
+      <KimaPopover v-model:open="open" :anchor="fieldRef" hide-trigger class="kima-input__popover">
+        <div :id="listboxId" class="kima-input__options" role="listbox">
+          <KimaList v-for="(item, index) in visibleItems" :id="`${listboxId}-option-${index}`" :key="index" :label="item.label" :supporting="item.description" :class="{ 'kima-input__option--active': index === activeIndex, 'kima-input__option--selected': isSelected(item) }" :disabled="item.disabled" static @click="selectItem(item)" />
+          <KimaList v-if="visibleItems.length === 0" label="没有匹配选项" static class="kima-input__empty" />
         </div>
-      </div>
-    </PopoverAnchor>
-
-    <!-- 原生提交件：下拉模式字段显示的是文字，提交的是 value，故另藏一个。 -->
-    <input
-      v-if="hasItems"
-      class="kima-input__native"
-      type="text"
-      :name="name || undefined"
-      :value="nativeValue"
-      :required="required"
-      :disabled="disabled"
-      tabindex="-1"
-      aria-hidden="true"
-      @invalid.prevent="focus()"
-    />
-
-    <!-- 弹层定位全交给 reka Popper：翻转/碰撞自动处理。进场 @starting-style 自播，
-         退场挂 leaving 类播完再卸载。 -->
-    <PopoverPortal :disabled="!isBrowser">
-      <PopoverContent
-        v-if="open || leaving"
-        as-child
-        align="start"
-        :side-offset="8"
-        :collision-padding="12"
-        position-strategy="fixed"
-        avoid-collisions
-        hide-when-detached
-        force-mount
-      >
-        <div :id="popupId" class="kima-input__popup" :class="{ 'kima-input__popup--leaving': leaving }">
-          <div :id="listboxId" class="kima-input__options" role="listbox">
-            <div
-              v-for="(item, index) in visibleItems"
-              :id="`${listboxId}-option-${index}`"
-              :key="index"
-              class="kima-input__option"
-              :class="{
-                'kima-input__option--active': index === activeIndex,
-                'kima-input__option--selected': isSelected(item),
-              }"
-              role="option"
-              :aria-selected="isSelected(item)"
-              :aria-disabled="item.disabled || undefined"
-              @pointerdown.prevent
-              @click="selectItem(item)"
-            >
-              <span class="kima-input__option-label">{{ item.label }}</span>
-              <span v-if="item.description" class="kima-input__option-description">{{ item.description }}</span>
-            </div>
-            <div v-if="visibleItems.length === 0" class="kima-input__empty" role="status">没有匹配选项</div>
-          </div>
-        </div>
-      </PopoverContent>
-    </PopoverPortal>
-  </PopoverRoot>
+      </KimaPopover>
+    </div>
+  </div>
 </template>
 
 <style scoped lang="scss">
@@ -669,13 +529,14 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   color: var(--kima-on-surface-variant);
 }
 
+/* 容器：flex 横排顶部对齐；图标、字段、尾簇、弹层平铺，间距全靠 gap。 */
 .kima-input {
   position: relative;
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 0 12px;
   border-radius: 18px;
@@ -683,7 +544,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   background: var(--kima-surface-container-highest);
   color: var(--kima-on-surface);
   --accent: var(--kima-on-surface-variant);
-  /* 只过渡真正会变的属性：悬停/打开的底色、错误盒阴影、聚焦环、禁用透明度。 */
   transition:
     background-color $motion-fast,
     box-shadow $motion,
@@ -735,18 +595,13 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 
   /* 多行：侧项对齐第一行——文字顶 12、行高 1.55em ≈ 22px；
-   * 图标贴 line 顶，32px 控件和 16px 清除相对 line 居中。间距全靠容器 gap 8。 */
+   * 图标贴 line 顶，32px 控件相对 line 居中。间距全靠容器 gap 8。 */
   &--multiline {
-    align-items: flex-start;
     --kima-input-pad: 12px;
     --kima-input-bottom: var(--kima-input-pad);
 
-    .kima-input__icon {
+    .kima-icon {
       margin-top: var(--kima-input-pad);
-    }
-
-    .kima-input__leading {
-      margin-top: 6px;
     }
 
     .kima-input__end {
@@ -758,7 +613,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     }
 
     /* 多行有 action 插槽时，尾簇沉到右下成胶囊：清除和操作同处一个胶囊。 */
-    &:has(> .kima-input__end > .kima-input__action:not(:empty)) {
+    &:has(> .kima-input__end > .kima-button, > .kima-input__end > button) {
       --kima-input-bottom: 40px;
 
       .kima-input__end {
@@ -820,81 +675,33 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     }
   }
 
-  &__icon {
+  /* 前置图标（KimaIcon 根继承本 scope id）：强调色跟聚焦环走。 */
+  .kima-icon {
     flex: 0 0 auto;
-    display: inline-flex;
     color: var(--accent);
     transition: color $motion;
   }
 
-  &__leading {
-    flex: 0 0 auto;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-  }
-
-  &__icon:empty,
-  &__leading:empty,
-  &__trailing:empty,
-  &__action:empty {
-    display: none;
-  }
-
-  /* 尾簇默认隐藏，有 trailing / 清除 / action 任一项才出现。 */
+  /* 尾簇默认隐藏，有 trailing / 清除 / 密码 / 箭头 / action 任一项才出现。 */
   &__end {
     flex: 0 0 auto;
     display: none;
     align-items: center;
     gap: 2px;
 
-    &:has(.kima-input__clear),
-    &:has(> .kima-input__trailing:not(:empty)),
-    &:has(> .kima-input__action:not(:empty)) {
+    &:has(.kima-button),
+    &:has(button) {
       display: inline-flex;
     }
   }
 
-  &__trailing {
-    display: inline-flex;
-    align-items: center;
+  /* 下拉箭头展开时旋转 180（KimaButton 图标槽继承类，:deep 穿进去）。 */
+  .kima-input__toggle:deep(.kima-button__icon) {
+    transition: transform $motion-fast;
   }
 
-  &__action {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  /* 清除钮与密码显隐钮同规格：圆 icon 钮。 */
-  &__clear,
-  &__pass {
-    display: inline-grid;
-    place-items: center;
-    padding: 0;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--kima-on-surface-variant);
-    cursor: pointer;
-    transition:
-      background-color $motion-fast,
-      color $motion-fast,
-      transform $motion-fast;
-
-    &:hover {
-      background: var(--kima-surface-container-highest);
-      color: var(--kima-on-surface);
-    }
-
-    &:active {
-      transform: scale(0.9);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--kima-primary);
-      outline-offset: 1px;
-    }
+  &--open .kima-input__toggle:deep(.kima-button__icon) {
+    transform: rotate(180deg);
   }
 
   &__fade {
@@ -907,42 +714,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     border-radius: 0 0 16px 16px;
     background: linear-gradient(to top, var(--kima-surface-container-highest), transparent);
     pointer-events: none;
-  }
-
-  /* 下拉模式的箭头开关钮：28px 圆格，与清除按钮同规格。 */
-  &__toggle {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--kima-on-surface-variant);
-    cursor: pointer;
-    transition: background-color $motion-fast;
-
-    &:hover {
-      background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--kima-primary);
-      outline-offset: 1px;
-    }
-  }
-
-  &__arrow {
-    flex: 0 0 auto;
-    color: var(--kima-on-surface-variant);
-    transition: transform $motion-fast;
-  }
-
-  &--open &__arrow {
-    transform: rotate(180deg);
   }
 
   /* 原生提交件：视觉隐藏但留在表单里。 */
@@ -960,108 +731,48 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   }
 }
 
-/* 弹面：锚宽是下限（描述文字更长时随内容撑开），圆角 12、实色底 + 投影。
-   进场 @starting-style 自播，退场挂 leaving 类反向播。 */
-.kima-input__popup {
-  box-sizing: border-box;
-  width: max-content;
-  min-width: max(var(--reka-popper-anchor-width, 0px), 180px);
-  max-width: calc(100vw - 24px);
-  max-height: min(320px, var(--reka-popper-available-height, 50vh));
-  overflow: auto;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--kima-surface-container-low);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
-  opacity: 1;
-  transform: translateY(0);
+/* 清除钮进出：Vue Transition 播缩放淡入淡出（原 motion-v AnimatePresence 同款观感）。 */
+.kima-input-clear-enter-active,
+.kima-input-clear-leave-active {
   transition:
     opacity $motion-fast,
     transform $motion-fast;
-
-  @starting-style {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 
-.kima-input__popup--leaving {
+.kima-input-clear-enter-from,
+.kima-input-clear-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
+  transform: scale(0.6);
 }
 
+/* 弹层选项：KimaPopover 壳 + KimaList 行；高亮/选中挂在行根类上。 */
 .kima-input__options {
   display: grid;
   gap: 4px;
 }
 
-/* 选项行：40 触达、悬停/键盘高亮混色 8%、选中容器底色（M3 菜单同款）。 */
-.kima-input__option {
-  display: grid;
-  gap: 2px;
-  align-content: center;
-  box-sizing: border-box;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--kima-on-surface);
-  cursor: pointer;
-  /* 选项是点选控件不是正文：拖选文字不该把「杭州」拖成选区。 */
-  user-select: none;
-  transition:
-    background-color $motion-fast,
-    color $motion-fast;
+.kima-input__option--active {
+  background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
+}
 
-  &:hover,
-  &--active {
-    background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
-  }
+.kima-input__option--selected {
+  background: var(--kima-secondary-container);
+  color: var(--kima-on-secondary-container);
 
-  &--selected {
-    background: var(--kima-secondary-container);
-    color: var(--kima-on-secondary-container);
+  .kima-list__headline {
     font-weight: 600;
   }
-
-  /* 选中项再被悬停/高亮：底色从容器色派生，不落回通用混色。 */
-  &--selected:hover,
-  &--selected.kima-input__option--active {
-    background: color-mix(in srgb, var(--kima-on-secondary-container) 12%, var(--kima-secondary-container));
-  }
-
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-}
-
-.kima-input__option-label,
-.kima-input__option-description {
-  overflow-wrap: anywhere;
-}
-
-.kima-input__option-description {
-  font-size: 12px;
-  color: var(--kima-on-surface-variant);
 }
 
 .kima-input__empty {
-  padding: 12px;
-  text-align: center;
-  font-size: 14px;
   color: var(--kima-on-surface-variant);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kima-input,
   .kima-input__field,
-  .kima-input__icon,
-  .kima-input__clear,
-  .kima-input__toggle,
-  .kima-input__arrow,
-  .kima-input__option,
-  .kima-input__popup {
+  .kima-input-clear-enter-active,
+  .kima-input-clear-leave-active {
     transition: none;
   }
 }
