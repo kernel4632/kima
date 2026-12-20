@@ -17,6 +17,7 @@
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 
 const model = defineModel<boolean>({ default: false });
@@ -34,6 +35,8 @@ const props = withDefaults(defineProps<{
   /** 前置图标（tabs 加在标签里、nav 画在图标胶囊里；tabs 可省略成纯文字）：「图标库:图标名」。 */
   icon?: string;
   disabled?: boolean;
+  /** 圆角：数字 px / full 药丸 / none 直角；不传走归一公式（0.3 × 短边）。 */
+  radius?: string | number | null;
 }>(), {
   type: "checkbox",
   name: "",
@@ -45,6 +48,7 @@ const props = withDefaults(defineProps<{
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const rootRef = ref<HTMLElement | null>(null);
+const { radiusStyle } = useRadius(() => props.radius);
 
 /* 分段等宽自算：每段宽 = 最宽那段的 content 宽（iOS 分段控件同规则），
  * 整条 = n × 最宽，贴内容不溢出；最长标签也不会溢出自己的等宽段。
@@ -182,25 +186,18 @@ function updateSegPill(): void {
     return;
   }
   pill.style.opacity = "1";
-  /* tabs：胶囊 = 选中段的可点胶囊面（primary-container），与壳留 4 的呼吸：横排定宽平移 X、竖排定高平移 Y。 */
-  const vertical = props.direction === "vertical";
-  if (vertical) {
-    pill.style.left = "4px";
-    pill.style.right = "4px";
-    pill.style.top = "0";
-    pill.style.bottom = "auto";
-    pill.style.width = "";
-    pill.style.height = `${checked.offsetHeight - 8}px`;
-    pill.style.transform = `translateY(${checked.offsetTop + 4}px)`;
-  } else {
-    pill.style.top = "4px";
-    pill.style.bottom = "4px";
-    pill.style.left = "0";
-    pill.style.right = "auto";
-    pill.style.height = "";
-    pill.style.width = `${checked.offsetWidth - 8}px`;
-    pill.style.transform = `translateX(${checked.offsetLeft + 4}px)`;
-  }
+  /* tabs：胶囊 = 选中段标签的真实盒子（primary-container 胶囊面就是标签）。
+   * 几何量标签 rect 相对父容器（含滚动偏移），不假设行/容器谁带内边距。 */
+  const label = checked.querySelector<HTMLElement>(".kima-choice__label") ?? checked;
+  const parentRect = parent.getBoundingClientRect();
+  const labelRect = label.getBoundingClientRect();
+  pill.style.left = "0";
+  pill.style.top = "0";
+  pill.style.right = "auto";
+  pill.style.bottom = "auto";
+  pill.style.width = `${labelRect.width}px`;
+  pill.style.height = `${labelRect.height}px`;
+  pill.style.transform = `translate(${labelRect.left - parentRect.left + parent.scrollLeft}px, ${labelRect.top - parentRect.top + parent.scrollTop}px)`;
   requestAnimationFrame(() => pill.classList.add(`${SEG_PILL}--animate`));
 }
 
@@ -252,6 +249,7 @@ function onDocumentChange(event: Event) {
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
     :press-scale="variant === 'chip' ? '' : null"
+    :style="radiusStyle"
   >
     <input
       ref="inputRef"
@@ -266,7 +264,7 @@ function onDocumentChange(event: Event) {
          Vue 3 的 :attr="false" 会渲染成字符串 "false" 属性而非移除，条件不成立要给 null。
          tabs：控制区隐藏、图标在标签里、涟漪在标签（胶囊面）上。nav：控制区 = 图标胶囊（画条目图标）、
          文字在标签（图标下）、底色交给滑动胶囊，故控制区不挂涟漪。 -->
-    <span class="kima-choice__control" :ripple="variant !== 'chip' && variant !== 'nav' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
+    <span class="kima-choice__control" :ripple="variant !== 'chip' && type !== 'switch' ? '' : null" :press-scale="variant !== 'chip' ? '' : null" aria-hidden="true">
       <KimaIcon v-if="variant === 'nav'" :icon="icon" :size="24" />
       <template v-else-if="type === 'switch'">
         <span class="kima-choice__touch" aria-hidden="true" />
@@ -378,23 +376,14 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     flex: 0 0 auto;
     /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走定宽排。宽度由 layoutTabs 自算。 */
     float: inline-start;
+    /* 壳呼吸 4 在行上：标签盒子 = 行内容盒，胶囊几何直接量标签，不假设 padding。 */
     padding: 4px;
-    background: var(--kima-surface-container-highest);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;
   }
 
-  /* 首尾药丸角按标签类型认：行里共享胶囊是 div，用 :first/:last-child 会被它抢走尾角。 */
-  &--tabs:first-of-type {
-    border-start-start-radius: 999px;
-    border-end-start-radius: 999px;
-  }
-
-  &--tabs:last-of-type {
-    border-start-end-radius: 999px;
-    border-end-end-radius: 999px;
-  }
+  /* 壳底色与圆角归最外层容器（演示层/宿主 wrapper）：行透明、无圆角，拼条不留接缝方耳。 */
 
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层。选中底色不在标签上——滑动胶囊是行内共享元素（updateSegPill），标签只留字色；
@@ -437,20 +426,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     padding: 0 16px;
   }
 
-  /* 竖条首尾行圆角：首行上圆角、尾行下圆角，中间直角拼成连续竖条（盖过横排的首尾药丸角）。 */
-  &--tabs-vertical:first-of-type {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 4px;
-    border-end-end-radius: 4px;
-  }
 
-  &--tabs-vertical:last-of-type {
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 4px;
-    border-start-end-radius: 4px;
-  }
 
   /* nav 导航栏（m3e Navigation Rail / Navigation Bar 同款）：自带 surfaceContainer 底色——条目
    * 铺成连续的表面条（竖排拼竖条 rail、横排拼横条 bar，首尾圆角），m3e navRail/navBar 同款底色；
@@ -462,7 +438,6 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     gap: 4px;
     box-sizing: border-box;
     padding: 8px 10px;
-    background: var(--kima-surface-container);
     color: var(--kima-on-surface-variant);
     font-size: 12px;
   }
@@ -472,38 +447,10 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     width: 100%;
   }
 
-  &--nav-vertical:first-of-type {
-    border-start-start-radius: 24px;
-    border-start-end-radius: 24px;
-    border-end-start-radius: 4px;
-    border-end-end-radius: 4px;
-  }
-
-  &--nav-vertical:last-of-type {
-    border-end-start-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 4px;
-    border-start-end-radius: 4px;
-  }
-
-  /* 横排 bar：选项排成连续横条均分，首列左圆角、尾列右圆角。 */
+  /* 横排 bar：选项均分铺成连续横条；条的底色与圆角归最外层容器。 */
   &--nav:not(&--nav-vertical) {
     flex: 1;
     min-width: 0;
-  }
-
-  &--nav:not(&--nav-vertical):first-of-type {
-    border-start-start-radius: 24px;
-    border-end-start-radius: 24px;
-    border-start-end-radius: 4px;
-    border-end-end-radius: 4px;
-  }
-
-  &--nav:not(&--nav-vertical):last-of-type {
-    border-start-end-radius: 24px;
-    border-end-end-radius: 24px;
-    border-start-start-radius: 4px;
-    border-end-start-radius: 4px;
   }
 
   &--nav &__control {
@@ -512,7 +459,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-radius: 16px;
     background: transparent;
     color: var(--kima-on-surface-variant);
-    transition: color $motion-fast;
+    transition: background $motion-fast, color $motion-fast;
   }
 
   &--nav.kima-choice--checked &__control {

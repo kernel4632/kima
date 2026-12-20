@@ -138,21 +138,25 @@ const drawerArchive = ref(false);
   align-self: flex-start;
 }
 
-/* tabs（横排）：零间距铺成一条壳；宽度贴内容（n × 最宽段），刚刚好装下全部选项；
- * 容器比内容窄时组件自动横向滑动查看。 */
+/* tabs（横排）：零间距铺成一条壳；壳底色与圆角在最外层容器，行透明无圆角。
+ * 宽度贴内容（n × 最宽段），容器比内容窄时组件自动横向滑动查看。 */
 .choice-demo__segments {
   display: flex;
   align-self: flex-start;
+  background: var(--kima-surface-container-highest);
+  border-radius: 999px;
 }
 
-/* 导航栏横排：条目均分铺成连续 surfaceContainer 横条（项间距 0 拼成整条）。 */
+/* 导航栏横排：条目均分拼成连续横条；条底色 surfaceContainer 与圆角在最外层容器。 */
 .choice-demo__navbar {
   display: flex;
   align-self: stretch;
   gap: 0;
+  background: var(--kima-surface-container);
+  border-radius: 24px;
 }
 
-/* 导航栏竖排：条目铺成连续 surfaceContainer 竖条（m3e rail 窄条），轨道定宽、项间距 0 拼成整条。 */
+/* 导航栏竖排：条目拼成连续竖条（m3e rail 窄条）；条底色与圆角在最外层容器。 */
 .choice-demo__navrail {
   display: flex;
   flex-direction: column;
@@ -160,13 +164,18 @@ const drawerArchive = ref(false);
   gap: 0;
   align-self: flex-start;
   width: 96px;
+  background: var(--kima-surface-container);
+  border-radius: 24px;
 }
 
-/* 侧边列表（竖排 tabs）：行撑满轨道宽，壳由 tabs 项自己拼（surface-container-highest），容器只定宽、不另加底色。 */
+/* 侧边列表（竖排 tabs）：行撑满轨道宽、透明无圆角；壳底色 surface-container-highest
+ * 与上下圆角 24 在最外层容器，行接缝不留方耳、条身一整块。 */
 .choice-demo__drawer {
   display: flex;
   flex-direction: column;
   align-self: flex-start;
   width: 260px;
+  background: var(--kima-surface-container-highest);
+  border-radius: 24px;
 }
 </style>
