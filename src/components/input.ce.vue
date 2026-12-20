@@ -1,7 +1,13 @@
 <!-- 输入框：填充胶囊样式，单行/多行、前置图标、左侧控件、右侧操作、清除按钮都在一个组件里。
-     骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标 → KimaPopover。
-     带 items 就是下拉字段：字段旁出箭头、KimaPopover 锚字段弹选项列表（KimaList 行）、
-     打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     骨架平铺：容器（flex 横排顶部对齐）里 KimaIcon → input/textarea → 尾簇 KimaButton 纯图标平铺。
+     带 items 就是下拉字段：字段旁出箭头、打字即时过滤、回车挑选、Escape 还原关闭；freeSolo 让打的字直接成为值。
+     弹层不在组件里：宿主自己挂 KimaPopover（v-model:open + anchor 指字段），选项行绑 exposed 件：
+     <KimaPopover v-model:open="open" :anchor="inputRef.fieldEl">
+       <div :id="inputRef.listboxId" role="listbox">
+         <KimaList v-for="(item, i) in inputRef.visibleItems" :key="i" :id="`${inputRef.listboxId}-option-${i}`"
+           :label="item.label" :supporting="item.description" static @click="inputRef.selectItem(item)" />
+       </div>
+     </KimaPopover>
      值语义：不带 items 时是纯文本；带 items 时是选中项的 value（或 freeSolo 的自由文本），null 为空。
      键盘（下拉模式）：方向键/Home/End 移高亮、Enter 挑选、Escape 关闭、Tab 关闭并提交；空格是打字不抢。
      原生表单：下拉模式用隐藏 input 提交 String(value)；change 只在值确认后发一次，input 每键发文字。
@@ -20,10 +26,7 @@
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
   "聚焦高亮": { "placeholder": "聚焦时外圈高亮", "focusRing": true },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
-  "禁用": { "modelValue": "禁用状态", "disabled": true },
-  "下拉选择": { "modelValue": "hz", "clearable": true, "items": [ { "value": "hz", "label": "杭州", "description": "浙江省" }, { "value": "sh", "label": "上海" }, { "value": "bj", "label": "北京", "description": "直辖市" } ] },
-  "下拉可过滤": { "placeholder": "输入或选择", "items": [ { "value": "cn", "label": "中国" }, { "value": "jp", "label": "日本" }, { "value": "fr", "label": "法国" } ] },
-  "自由文本下拉": { "placeholder": "输入新标签", "freeSolo": true, "items": [ { "value": "cn", "label": "中国" }, { "value": "jp", "label": "日本" } ] }
+  "禁用": { "modelValue": "禁用状态", "disabled": true }
 }
 -->
 <script setup lang="ts">
@@ -33,8 +36,6 @@ import { animate } from "motion-v";
 import { readStandardMotion } from "../utils/motion.ts";
 import KimaIcon from "./icon.ce.vue";
 import KimaButton from "./button.ce.vue";
-import KimaPopover from "./popover.ce.vue";
-import KimaList from "./list.ce.vue";
 
 type SelectItem = { value: string | number | boolean; label: string; disabled?: boolean; description?: string };
 
@@ -129,9 +130,9 @@ const { radiusStyle } = useRadius(() => props.radius);
 /* 单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行把行数和限高交给 CSS 变量，几何归 CSS 管。 */
 const rootStyle = computed(() => (props.multiline
   ? {
-      "--kima-input-rows": props.rows,
-      "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
-    }
+    "--kima-input-rows": props.rows,
+    "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
+  }
   : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }));
 
 /* 自动增高：field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
@@ -454,7 +455,9 @@ function blur() {
   fieldRef.value?.blur();
 }
 
-defineExpose({ focus, blur });
+/* 宿主搭配下拉弹层要的件：字段 ref 当 anchor、listboxId 给行挂 id（高亮滚动靠它）、
+ * visibleItems/selectItem 绑选项行；open 走 v-model:open。 */
+defineExpose({ focus, blur, fieldEl: fieldRef, visibleItems, selectItem, listboxId, activeIndex });
 
 /* 单行多行共用一份字段属性与事件，两个元素只差 rows / type / autocomplete。 */
 const fieldBindings = computed(() => ({
@@ -484,28 +487,32 @@ const fieldBindings = computed(() => ({
   <div class="kima-input-wrap">
     <span v-if="caption" class="kima-input__caption">{{ caption }}</span>
     <slot name="caption" />
-    <div ref="rootRef" v-bind="$attrs" class="kima-input" :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]" :style="[radiusStyle, rootStyle]">
-      <slot name="icon"><KimaIcon v-if="icon" :icon="icon" :size="20" /></slot>
-      <input v-if="!multiline" ref="fieldRef" v-bind="fieldBindings" :type="effectiveType" :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
+    <div ref="rootRef" v-bind="$attrs" class="kima-input"
+      :class="[multiline ? 'kima-input--multiline' : 'kima-input--single', { 'kima-input--grow': grow, 'kima-input--disabled': disabled, 'kima-input--invalid': invalid, 'kima-input--focus-ring': focusRing, 'kima-input--dropdown': hasItems, 'kima-input--open': open }]"
+      :style="[radiusStyle, rootStyle]">
+      <slot name="icon">
+        <KimaIcon v-if="icon" :icon="icon" :size="20" />
+      </slot>
+      <input v-if="!multiline" ref="fieldRef" v-bind="fieldBindings" :type="effectiveType"
+        :autocomplete="autocomplete || undefined" @mousedown="onFieldMouseDown" />
       <textarea v-else ref="fieldRef" v-bind="fieldBindings" :rows="rows" />
       <slot name="leading" />
       <span class="kima-input__end">
         <slot name="trailing" />
-        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :padding="0" :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'" @click="revealed = !revealed" />
+        <KimaButton v-if="type === 'password' && passwordToggle" class="kima-input__pass" variant="text" :padding="0"
+          :icon="revealed ? 'hugeicons:view' : 'hugeicons:view-off'" :aria-label="revealed ? '隐藏密码' : '显示密码'"
+          @click="revealed = !revealed" />
         <Transition name="kima-input-clear">
-          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0" icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
+          <KimaButton v-if="canClear" class="kima-input__clear" variant="text" :padding="0"
+            icon="hugeicons:multiplication-sign" aria-label="清除" @click="onClear" />
         </Transition>
-        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :padding="0" icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
+        <KimaButton v-if="hasItems" class="kima-input__toggle" variant="text" :padding="0"
+          icon="hugeicons:arrow-down-01" aria-label="显示选项" @click="toggleSelect" />
         <slot name="action" />
       </span>
       <div class="kima-input__fade" aria-hidden="true" />
-      <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue" :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
-      <KimaPopover v-model:open="open" :anchor="fieldRef" hide-trigger class="kima-input__popover">
-        <div :id="listboxId" class="kima-input__options" role="listbox">
-          <KimaList v-for="(item, index) in visibleItems" :id="`${listboxId}-option-${index}`" :key="index" :label="item.label" :supporting="item.description" :class="{ 'kima-input__option--active': index === activeIndex, 'kima-input__option--selected': isSelected(item) }" :disabled="item.disabled" static @click="selectItem(item)" />
-          <KimaList v-if="visibleItems.length === 0" label="没有匹配选项" static class="kima-input__empty" />
-        </div>
-      </KimaPopover>
+      <input v-if="hasItems" class="kima-input__native" type="text" :name="name || undefined" :value="nativeValue"
+        :required="required" :disabled="disabled" tabindex="-1" aria-hidden="true" @invalid.prevent="focus()" />
     </div>
   </div>
 </template>
@@ -755,30 +762,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   transform: scale(0.6);
 }
 
-/* 弹层选项：KimaPopover 壳 + KimaList 行；高亮/选中挂在行根类上。 */
-.kima-input__options {
-  display: grid;
-  gap: 4px;
-}
-
-.kima-input__option--active {
-  background: color-mix(in srgb, var(--kima-on-surface) 8%, transparent);
-}
-
-.kima-input__option--selected {
-  background: var(--kima-secondary-container);
-  color: var(--kima-on-secondary-container);
-
-  .kima-list__headline {
-    font-weight: 600;
-  }
-}
-
-.kima-input__empty {
-  color: var(--kima-on-surface-variant);
-}
-
 @media (prefers-reduced-motion: reduce) {
+
   .kima-input,
   .kima-input__field,
   .kima-input-clear-enter-active,
