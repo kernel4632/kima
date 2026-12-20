@@ -30,6 +30,8 @@
        linear 叠在条上当数值标签（KIMA 扩展，官方 linear 无插槽）。
        showValue：circular 圆心数值开关，默认关（同 slider 的 showValue 约定）；
          开了才渲染圆心文本，字号 = 环内径的一半，跟直径自动缩放。
+       thickness：厚度统一入口（像素），线形条粗与圆环环粗共用；
+         只写当前模式对应的 token；不传时线形 4px、flat 直径 15%、wavy 官方 4px。
        值过渡：官方 updated() 把 --_value/% 一帧写完，KIMA 给 determinate 的活段与
          buffer 的两段加 inline-size 过渡（260ms 标准曲线），宿主只改 value 即平滑。
          初值不播（无旧值可插值）；连点从当前帧接上（补间不重启动画）；
@@ -563,7 +565,6 @@ function circularWavyMotion(elapsed: number, waveCount: number) {
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from "vue";
-import { useNormalizedRadius } from "../utils/radius.ts";
 import { loadingShapePolygons } from "../utils/loading-shapes.ts";
 
 defineOptions({ inheritAttrs: false });
@@ -589,8 +590,8 @@ const props = withDefaults(defineProps<{
   label?: string;
   /** circular 圆心数值开关：默认关（插槽文字不渲染）；开了才画圆心文本，字号随直径缩放。 */
   showValue?: boolean;
-  /** 感知圆角：作用在线形轨道（圆环弧度由 SVG stroke 决定）与 loading 承载容器上；不传时保持原值。 */
-  radius?: string | number | null;
+  /** 厚度（像素）：线形条粗 / 圆环环粗统一入口。不传时线形 4px、圆环 flat 直径 15%、wavy 官方 4px。 */
+  thickness?: number;
 }>(), {
   value: 0,
   max: 100,
@@ -601,7 +602,6 @@ const props = withDefaults(defineProps<{
   pullProgress: null,
   label: "",
   showValue: false,
-  radius: null,
 });
 
 const attrs = useAttrs();
@@ -621,8 +621,15 @@ const isFlatVariant = (v: string) => v === "flat" || v === "wavy";
 const isCircular = computed(() => props.mode === "circular");
 
 /* 根 style：归一圆角 + circular 显式直径（size 属性写进直径 token，覆盖填满默认）。 */
+/* thickness 属性入口：只写当前模式对应的那一个 token（圆环域写 circular、线形域写 linear），
+ * 不堆两个变量——模式切了另一个 token 的值用不上。 */
+const thicknessStyle = computed(() => {
+  if (props.thickness == null) return {};
+  const varName = isCircular.value ? "--kima-progress-circular-thickness" : "--kima-progress-linear-thickness";
+  return { [varName]: `${props.thickness}px` };
+});
 const rootStyle = computed(() => ({
-  ...radiusStyle.value,
+  ...thicknessStyle.value,
   ...(isCircular.value && props.size
     ? {
         "--kima-progress-circular-flat-diameter": `${props.size}px`,
@@ -671,10 +678,8 @@ const wavyProgressValue = computed(() => wavyProgress(clampedValue.value, safeMa
 /* ============ 量测缓存（官方私有字段 + ResizeController） ============
  * 官方探针是架构决策：cssprop 只能通过 DOM 布局读像素。 */
 const root = ref<HTMLElement | null>(null);
-const { radiusAttrs, radiusStyle } = useNormalizedRadius(root, () => props.radius);
-/* loading 的承载容器（全圆）单独挂一套归一圆角数据：造型件不同，测量基准也不同。 */
+/* loading 的承载容器（全圆固定造型）单独一个 ref：量测探针挂它身上。 */
 const containerRef = ref<HTMLElement | null>(null);
-const { radiusAttrs: loadingRadiusAttrs, radiusStyle: loadingRadiusStyle } = useNormalizedRadius(containerRef, () => props.radius);
 const amplitudeProbe = ref<HTMLElement | null>(null);
 const strokeProbe = ref<HTMLElement | null>(null);
 const diameterProbe = ref<HTMLElement | null>(null);
@@ -757,10 +762,11 @@ function readProbes() {
     }
   }
 
-  /* 自动厚度（#34）：thickness token 没显式设时按直径比例缩放
+  /* 自动厚度（#34）：flat 且 thickness token 没显式设时按直径比例缩放
    * （--kima-progress-circular-thickness-ratio，默认 0.15，保底 1.5px、封顶半直径）；
-   * 显式 thickness token 仍优先。 */
-  if (isCircular.value && next.diameter > 0 && root.value) {
+   * wavy 不自动缩放，走探针高度的官方固定 4px（thickness 属性/token 设了就跟）；
+   * 显式 thickness token（含 thickness 属性写进来的）仍优先。 */
+  if (isCircular.value && variant.value === "flat" && next.diameter > 0 && root.value) {
     const styles = getComputedStyle(root.value);
     if (!styles.getPropertyValue("--kima-progress-circular-thickness").trim()) {
       const ratio = Number.parseFloat(styles.getPropertyValue("--kima-progress-circular-thickness-ratio")) || 0.15;
@@ -1114,7 +1120,7 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
     :aria-valuenow="indeterminate ? undefined : clampedValue"
     :aria-valuemax="safeMax"
     :aria-label="ariaLabel"
-    v-bind="{ ...forwardedAttrs, ...radiusAttrs }"
+    v-bind="forwardedAttrs"
     :style="rootStyle"
   >
     <!-- ============ 线形（官方 LinearProgressIndicatorElement render 同构）============ -->
@@ -1326,8 +1332,6 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
           'kima-progress__loading--animate': !pulling,
           'kima-progress__loading--pull': pulling,
         }"
-        v-bind="loadingRadiusAttrs"
-        :style="loadingRadiusStyle"
         aria-hidden="true"
       >
         <span class="kima-progress__loading-wrapper">
@@ -1345,7 +1349,6 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
 </template>
 
 <style scoped lang="scss">
-@use "../styles/mixins" as *;
 
 /* ============ M3E ProgressElementIndicatorBase + Linear + Circular 逐行照抄 ============
  * :host → .kima-progress；:state(--x) → .kima-progress--x；
@@ -1378,13 +1381,8 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   height: 100%;
   position: relative;
   align-items: center;
-  /* 线形轨道：显式 radius 时用归一值，否则原档位；子段用 inherit 跟随。 */
-  border-radius: var(--kima-radius-resolved, var(--kima-progress-linear-shape, var(--kima-radius-xs)));
-}
-/* 半径归一到根变量上（线形轨道与圆环共用同一个根；圆环的圆由 SVG stroke 自己画）。
- * 根只写变量，圆角落在造型件上。 */
-.kima-progress {
-  @include kima-radius-vars;
+  /* 线形轨道圆角固定走 token（满圆角档）；子段用 inherit 跟随。 */
+  border-radius: var(--kima-progress-linear-shape, var(--kima-radius-xs));
 }
 .kima-progress--linear .stroke,
 .kima-progress--linear .amplitude-and-wavelength {
@@ -1926,8 +1924,8 @@ watch([() => props.value, () => props.max, () => props.bufferValue], () => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  /* 圆形承载容器；不传 radius 时就是全圆。 */
-  @include kima-radius(var(--kima-radius-full));
+  /* 圆形承载容器；固定全圆造型。 */
+  border-radius: var(--kima-radius-full);
 
   /* 官方 .container.animate / .container.pull 类分支。 */
   &--animate {
