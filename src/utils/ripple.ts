@@ -24,11 +24,10 @@ function ensureStyle() {
     "[ripple] { position: relative; }",
     ".kima-ripple { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }",
     ".kima-ripple__circle { position: absolute; border-radius: 50%; background: currentColor; }",
-    /* 按下每轴固定缩 1.2px（比例随元素尺寸算，见 --kima-press-s*）；松开用带回弹的缓动弹回。 */
+    /* 按下每轴固定缩 1.2px（比例随元素尺寸算，inline transform 承载）；松开用带回弹的缓动弹回。 */
     "[press-scale] { transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }",
-    "[press-scale].kima-pressing { transform: scale(var(--kima-press-sx, 0.97), var(--kima-press-sy, 0.97)); transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1); }",
     "@media (prefers-reduced-motion: reduce) {",
-    "  [press-scale], [press-scale].kima-pressing { transition: none; }",
+    "  [press-scale] { transition: none; }",
     "}",
   ].join("\n");
   document.head.append(style);
@@ -66,11 +65,12 @@ function attach(el: RippleHost) {
     /* 缩放平衡：每轴固定缩 PRESS_PX 像素，比例随元素尺寸算——大组件不会缩得更猛。 */
     if (el.hasAttribute("press-scale")) {
       const size = el.getBoundingClientRect();
-      if (size.width > 0 && size.height > 0) {
-        el.style.setProperty("--kima-press-sx", String(1 - PRESS_PX / size.width));
-        el.style.setProperty("--kima-press-sy", String(1 - PRESS_PX / size.height));
-      }
-      el.classList.add("kima-pressing");
+      const sx = size.width > 0 ? 1 - PRESS_PX / size.width : 0.97;
+      const sy = size.height > 0 ? 1 - PRESS_PX / size.height : 0.97;
+      /* 按压态走 inline transform/transition：宿主 class 归 Vue class 绑定管，
+       * 命令式类会被绑定 patch 时整块覆写 className 抹掉（choice 圆角同款坑）。 */
+      el.style.transition = reduced ? "none" : "transform 0.12s cubic-bezier(0.2, 0, 0, 1)";
+      el.style.transform = `scale(${sx}, ${sy})`;
     }
     /* 两属性各管各的：ripple 属性才建涟漪层，press-scale 只负责缩放——
      * 开关轨道挂 press-scale 不挂 ripple，涟漪就只长在球里。 */
@@ -96,7 +96,8 @@ function attach(el: RippleHost) {
       endWait = null;
       window.removeEventListener("pointerup", done);
       window.removeEventListener("pointercancel", done);
-      el.classList.remove("kima-pressing");
+      el.style.transition = reduced ? "none" : "transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1)";
+      el.style.transform = "";
       if (ripple) {
         const { layer, circle } = ripple;
         circle

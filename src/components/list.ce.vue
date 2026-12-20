@@ -48,8 +48,12 @@ const interactive = computed(() => !props.static && attrs.onClick !== undefined)
 const rootRef = ref<HTMLElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
-/* 自动成组：父容器里 kima-list 兄弟 ≥2 行时，每行加 grouped 类、首尾加对应类，
- * 卡片底/整组圆角/行间分隔线由 CSS 按类给；裸行（单独一行）保持无卡片。 */
+/* 自动成组：父容器里 kima-list 兄弟 ≥2 行时算一组——卡片底/整组圆角/行间分隔线由 CSS 按类给；
+ * 裸行（单独一行）保持无卡片。成组状态进响应式 ref 挂 class 绑定：命令式 classList 会被
+ * Vue patch class 绑定时整块覆写 className 抹掉（choice 圆角同款坑）。 */
+const grouped = ref(false);
+const groupFirst = ref(false);
+const groupLast = ref(false);
 onMounted(() => {
   const parent = rootRef.value?.parentElement;
   if (!parent) return;
@@ -57,11 +61,9 @@ onMounted(() => {
     (child): child is HTMLElement => child instanceof HTMLElement && child.classList.contains("kima-list"),
   );
   if (rows.length < 2) return;
-  rows.forEach((row, index) => {
-    row.classList.add("kima-list--grouped");
-    if (index === 0) row.classList.add("kima-list--group-first");
-    if (index === rows.length - 1) row.classList.add("kima-list--group-last");
-  });
+  grouped.value = true;
+  groupFirst.value = rows[0] === rootRef.value;
+  groupLast.value = rows[rows.length - 1] === rootRef.value;
 });
 </script>
 
@@ -69,7 +71,13 @@ onMounted(() => {
   <div
     ref="rootRef"
     class="kima-list"
-    :class="{ 'kima-list--disabled': disabled, 'kima-list--static': !interactive }"
+    :class="{
+      'kima-list--disabled': disabled,
+      'kima-list--static': !interactive,
+      'kima-list--grouped': grouped,
+      'kima-list--group-first': groupFirst,
+      'kima-list--group-last': groupLast,
+    }"
     :style="[radiusStyle, tone ? {
       '--kima-list-icon-bg': `color-mix(in srgb, ${tone} 22%, transparent)`,
       '--kima-list-icon-color': tone,
