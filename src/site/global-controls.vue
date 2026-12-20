@@ -10,7 +10,6 @@ import KimaButton from "../components/button.ce.vue";
 const seed = ref("#6750a4");
 const errorSeed = ref("#b3261e");
 const durationBase = ref(200);
-const open = ref(true);
 
 /* 母体值持久化：改时写 localStorage，加载时读回应用——刷新不丢。 */
 const LS_KEY = "kima-global-controls";
@@ -88,12 +87,11 @@ try {
 </script>
 
 <template>
-  <aside class="global-controls" :class="{ 'global-controls--open': open }">
+  <div class="global-controls">
     <div class="global-controls__head">
-      <KimaButton variant="text" @click="open = !open">{{ open ? "收起母体值" : "母体值" }}</KimaButton>
       <KimaButton variant="text" @click="resetAll">重置</KimaButton>
     </div>
-    <div v-if="open" class="global-controls__body">
+    <div class="global-controls__body">
       <label>
         种子色
         <input
@@ -115,23 +113,15 @@ try {
         <KimaSlider v-model="durationBase" :min="100" :max="400" :step="10" @change="applyDuration" />
       </label>
     </div>
-  </aside>
+  </div>
 </template>
 
 <style scoped lang="scss">
 .global-controls {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 900;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--kima-surface-container-high);
-  color: var(--kima-on-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  min-width: 220px;
 }
 
 .global-controls__head {

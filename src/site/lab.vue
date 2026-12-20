@@ -8,6 +8,7 @@ import { applyKimaTheme } from "../utils/theme.ts";
 import KimaButton from "../components/button.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
 import GlobalControls from "./global-controls.vue";
+import KimaPopover from "../components/popover.ce.vue";
 
 const themeMode = ref<ThemeMode>("auto");
 function cycleTheme(event: MouseEvent) {
@@ -56,7 +57,6 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 <template>
   <div class="kima-lab">
-    <GlobalControls />
     <header class="kima-lab__top">
       <div class="kima-lab__brand">
         <span class="kima-lab__title">KIMA</span>
@@ -72,6 +72,9 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <template #icon><span aria-hidden="true">{{ themeMeta[themeMode].symbol }}</span></template>
         {{ themeMeta[themeMode].label }}
       </KimaButton>
+      <KimaPopover label="母体值">
+        <GlobalControls />
+      </KimaPopover>
     </header>
 
     <div class="kima-lab__layout">
