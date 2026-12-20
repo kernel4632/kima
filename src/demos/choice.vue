@@ -162,7 +162,7 @@ const drawerArchive = ref(false);
   width: 96px;
 }
 
-/* 侧边列表（竖排 tabs）：行撑满轨道宽，壳由 tabs 项自己拼（surface-container-high），容器只定宽、不另加底色。 */
+/* 侧边列表（竖排 tabs）：行撑满轨道宽，壳由 tabs 项自己拼（surface-container-highest），容器只定宽、不另加底色。 */
 .choice-demo__drawer {
   display: flex;
   flex-direction: column;

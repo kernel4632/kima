@@ -4,9 +4,9 @@
      单选圈 20 内点 10 弹出、开关轨道 52×32 球 16→24（按压涨 28 贴边，M3E 同款）、触点 40、
      勾选框/单选标签 16 号、开关标签 14 号且行序轨道在前。
      variant 切三种样式：control 控件+文字左右排（默认）；chip 整行色块芯片（m3e-canvas Segmented 同款配色）——
-     未选 surface-container-high 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
+     未选 surface-container-highest 底 + on-surface-variant 字、选中 primary 底 + on-primary 字且字重加一档，
      高 40、左右 14、圆角 8、字 14；控件隐藏，开关同规则（打开即填底）。
-     tabs 标签栏/分段控制/侧边列表（横竖通用）：选项铺成 surface-container-high 壳，控件隐藏、标签 = 胶囊面，
+     tabs 标签栏/分段控制/侧边列表（横竖通用）：选项铺成 surface-container-highest 壳，控件隐藏、标签 = 胶囊面，
      选中是行内共享胶囊平移到选中段（涟漪在胶囊内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
      vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
@@ -329,7 +329,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     width: fit-content;
     padding: 0 14px;
     border-radius: 8px;
-    background: var(--kima-surface-container-high);
+    /* 控件档 highest：卡片/面板（high）里放芯片差一档才浮得出来。 */
+    background: var(--kima-surface-container-highest);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;
@@ -366,7 +367,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     outline-offset: 2px;
   }
 
-  /* tabs（标签栏/分段控制/侧边列表，横竖通用）：选项铺成 surface-container-high 壳——
+  /* tabs（标签栏/分段控制/侧边列表，横竖通用）：选项铺成 surface-container-highest 壳——
    * 横排首段左药丸、尾段右药丸、中间直角拼成连续条；竖排首行上圆角、尾行下圆角拼成连续竖条。
    * 控件隐藏，标签 = 胶囊面（可带前置图标）；选中是行内共享胶囊平移到选中段（横排平移 X、竖排平移 Y）。 */
   &--tabs {
@@ -378,7 +379,7 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     /* 块级行容器里 float 平铺成一条；flex 容器里被忽略、走定宽排。宽度由 layoutTabs 自算。 */
     float: inline-start;
     padding: 4px;
-    background: var(--kima-surface-container-high);
+    background: var(--kima-surface-container-highest);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;

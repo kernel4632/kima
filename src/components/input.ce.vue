@@ -653,7 +653,8 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   gap: 8px;
   padding: 0 12px;
   border-radius: 18px;
-  background: var(--kima-surface-container-high);
+  /* 控件档 highest：M3 filled 字段容器同款；放进 high 的卡片/面板里差一档才浮得出来。 */
+  background: var(--kima-surface-container-highest);
   color: var(--kima-on-surface);
   --accent: var(--kima-on-surface-variant);
   /* 只过渡真正会变的属性：悬停/打开的底色、错误盒阴影、聚焦环、禁用透明度。 */
@@ -666,7 +667,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   /* 悬停是轻洗（M3 填充字段同款）；下拉展开的字段是激活态，同一档底色。 */
   &:hover,
   &--open {
-    background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-high));
+    background: color-mix(in srgb, var(--kima-on-surface) 8%, var(--kima-surface-container-highest));
   }
 
   &--single {
@@ -871,7 +872,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     bottom: 2px;
     height: 40px;
     border-radius: 0 0 16px 16px;
-    background: linear-gradient(to top, var(--kima-surface-container-high), transparent);
+    background: linear-gradient(to top, var(--kima-surface-container-highest), transparent);
     pointer-events: none;
   }
 
