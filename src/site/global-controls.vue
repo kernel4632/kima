@@ -29,16 +29,25 @@ function save() {
   } satisfies Stored));
 }
 
+/* 攒批：拖动取色器一秒几十声喊，只记最新值，每帧（requestAnimationFrame）应用一次。 */
+let frame = 0;
+function scheduleApply() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    document.documentElement.style.setProperty("--kima-seed", seed.value);
+    document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
+    applyKimaTheme();
+    save();
+  });
+}
+
 function applySeed() {
-  document.documentElement.style.setProperty("--kima-seed", seed.value);
-  applyKimaTheme();
-  save();
+  scheduleApply();
 }
 
 function applyErrorSeed() {
-  document.documentElement.style.setProperty("--kima-error-seed", errorSeed.value);
-  applyKimaTheme();
-  save();
+  scheduleApply();
 }
 
 function applyDuration() {
