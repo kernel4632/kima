@@ -177,13 +177,6 @@ onBeforeUnmount(() => {
     visibility var(--kima-duration-fast) allow-discrete;
 }
 
-/* 面板里的 tabs 竖排行是弹层行不是壳：去掉行自带的壳底与内边距——面板底（high）和行壳底
- * （highest）差一档，暗色下行成一块块补丁；透明后选中行交给滑动胶囊、悬停挂状态层。 */
-.kima-popover__panel :deep(.kima-choice--tabs) {
-  padding: 0;
-  background: transparent;
-}
-
 /* 打开照 m3e web menu：scaleY(1) + bounce-open 弹簧竖直展开（scaleY 0→1），
  * opacity 淡入走 transition；关闭反向收（transition 播完 visibility 离散切隐）。 */
 .kima-popover__panel--open {
