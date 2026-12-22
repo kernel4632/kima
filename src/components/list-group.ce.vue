@@ -1,5 +1,7 @@
+<!-- 列表组：标签式包装；组头 + 连排卡。
+     属性 doc：title 组头文字（主色小标，不传不渲染）。
+     默认槽装若干 list 行；group 固定样式：项间距 2、外圆角 20、overflow 裁孩子（RikkaHub CardGroup）。 -->
 <script setup lang="ts">
-/* list group：标签式包装；title 属性当组头，默认槽装若干 list 行（连排卡）。 */
 withDefaults(defineProps<{
   title?: string;
 }>(), {
@@ -16,7 +18,7 @@ withDefaults(defineProps<{
   </div>
 </template>
 
-<style>
+<style scoped>
 .kima-list-group {
   display: flex;
   flex-direction: column;
