@@ -32,9 +32,9 @@
         "负值域": { "modelValue": -20, "min": -50, "max": 50, "label": "温度" },
         "禁用": { "modelValue": 40, "disabled": true, "label": "禁用" },
         "刻度尺": { "modelValue": 28, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 28, "label": "默认", "isDefault": true }, { "value": 44, "label": "大" } ] },
-        "靠拇指圆角 2（默认）": { "modelValue": 60, "label": "接缝" },
-        "靠拇指圆角 8": { "modelValue": 60, "inner-radius": 8, "label": "接缝" },
-        "全方角": { "modelValue": 60, "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
+        "靠拇指圆角 2（默认）": { "modelValue": 60, "size": "medium", "label": "接缝" },
+        "靠拇指圆角 8": { "modelValue": 60, "size": "medium", "inner-radius": 8, "label": "接缝" },
+        "全方角": { "modelValue": 60, "size": "medium", "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
       }
 -->
 <script lang="ts">
