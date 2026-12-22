@@ -267,11 +267,15 @@ const ratioStyle = computed<Record<string, string>>(() => {
 
 /* gb stop-indicator：渐变点只给离散滑杆（档数 = 步数档）；连续滑杆中间无点，
  * 端点交给 boundary-stop（gb ticks 抑制规则：步长密/any 时中间点全隐藏）。 */
-const tickStops = computed(() =>
-  props.discrete && props.step > 1
-    ? Math.floor((props.max - props.min) / props.step) + 1
-    : 0,
-);
+const tickStops = computed(() => {
+  if (!props.discrete || props.step <= 1) return 0;
+  const stops = Math.floor((props.max - props.min) / props.step) + 1;
+  /* gb 间距抑制：点中心间距 < 8px（stop-indicator-min-spacing）时全抑制，
+   * 端点交 boundary-stop；量测没就绪（size 0）时不抑制。 */
+  const travel = axis.value.size - 4;
+  if (axis.value.size > 0 && travel / (stops - 1) < 8) return 0;
+  return stops;
+});
 
 /* gb boundary-stop 隐藏规则：thumb 到某端时该端边界点隐藏（slider-selected）。
  * 单 thumb：start 恒隐藏（活动段恒从 0 起，gb activeStartF=0）；end 到 max 隐藏。
@@ -553,11 +557,25 @@ function modelFromThumbs(): number | number[] {
   return thumbs.value[0].value!;
 }
 
+/* gb formatValueIndicatorLabel：小数压到 ≤4 字符（73.625→73.6、0.25→0.25）；
+ * 整数原样；displayWith 优先。CE 属性字符串守卫保留。 */
+function formatValueLabel(value: number): string {
+  if (Number.isInteger(value)) return String(value);
+  let text = String(value);
+  if (text.length <= 4) return text;
+  let decimals = text.length - text.indexOf(".") - 1;
+  while (text.length > 4 && decimals > 0) {
+    decimals -= 1;
+    text = value.toFixed(decimals);
+  }
+  return text;
+}
+
 /* SliderThumbElement #labelText 逐行 + CE 属性字符串守卫。 */
 function thumbLabelText(thumb: ThumbState): string {
   const format = props.displayWith;
   if (typeof format === "function") return format(thumb.value!);
-  return thumb.value?.toString() ?? "";
+  return thumb.value == null ? "" : formatValueLabel(thumb.value);
 }
 
 function setThumbEl(thumb: ThumbState, el: unknown): void {
@@ -824,9 +842,10 @@ $slider-shape-groups: (
   border-radius: inherit;
   outline: none;
   touch-action: none;
-  /* 拇指包裹宽（4+6×2）与可移动跨度：轨道三段 / thumb / 刻度位置全由 ratio × span 推导。 */
+  /* gb 官方行程：travel = W − handle-width(4)，拇指中心 [2, W−2]，到头与轨道端齐平。
+   * m3e 旧版包裹宽 16 的行程（W−16）到头会留 6px 空，gb 规格不收。 */
   --_slider-thumb-size: calc(4px + calc(6px * 2));
-  --_slider-span: calc(100% - var(--_slider-thumb-size));
+  --_slider-span: calc(100% - 4px);
 }
 .kima-slider .track {
   contain: layout style paint;
@@ -874,14 +893,14 @@ $slider-shape-groups: (
  * 拇指浮在透明空槽上。active [0, r×span]，trail [r×span+16, W] ---- */
 .kima-slider > .base:not(.range) .track-active {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 16px) 0 0
+    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 6px) 0 0
       round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size))
+    0 0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + 10px)
       round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
@@ -890,22 +909,22 @@ $slider-shape-groups: (
 /* ---- 水平 ltr 双 thumb：lead [0, rl×span]，active [rl×span+thumb, ru×span+thumb]，trail [ru×span+thumb, W] ---- */
 .kima-slider > .base.range .track-inactive.start {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 16px) 0 0
+    0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 6px) 0 0
       round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider > .base.range .track-active {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 16px)
-      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size))
+    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 6px)
+      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 10px)
       round var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider > .base.range .track-inactive.end {
   clip-path: inset(
-    0 0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size))
+    0 0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + 10px)
       round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
@@ -914,36 +933,36 @@ $slider-shape-groups: (
 /* ---- 水平 rtl 镜像（clip 左右互换、round 物理序镜像）---- */
 .kima-slider.kima-slider--rtl > .base:not(.range) .track-active {
   clip-path: inset(
-    0 0 0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 16px)
+    0 0 0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 6px)
       round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span)) 0 0
+    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) - 6px) 0 0
       round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-inactive.start {
   clip-path: inset(
-    0 0 0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 16px)
+    0 0 0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 6px)
       round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-active {
   clip-path: inset(
-    0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size))
-      0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 16px)
+    0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 10px)
+      0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 6px)
       round var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-inactive.end {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span)) 0 0
+    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) - 6px) 0 0
       round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
@@ -1048,8 +1067,12 @@ $slider-shape-groups: (
 .kima-slider:not(.kima-slider--disabled) .track-active {
   --_dot-color: var(--kima-slider-tick-active-color, var(--kima-on-primary));
 }
+/* gb 禁用点色 = on-surface / inverse-on-surface 38%（跟禁用轨道同浓度）。 */
 .kima-slider--disabled .track-active {
-  --_dot-color: var(--kima-slider-disabled-tick-active-color, var(--kima-inverse-on-surface));
+  --_dot-color: var(
+    --kima-slider-disabled-tick-active-color,
+    color-mix(in srgb, var(--kima-inverse-on-surface) 38%, transparent)
+  );
 }
 .kima-slider:not(.kima-slider--disabled) .track-inactive.start,
 .kima-slider:not(.kima-slider--disabled) .track-inactive.end {
@@ -1057,13 +1080,17 @@ $slider-shape-groups: (
 }
 .kima-slider--disabled .track-inactive.start,
 .kima-slider--disabled .track-inactive.end {
-  --_dot-color: var(--kima-slider-disabled-tick-inactive-color, var(--kima-on-surface));
+  --_dot-color: var(
+    --kima-slider-disabled-tick-inactive-color,
+    color-mix(in srgb, var(--kima-on-surface) 38%, transparent)
+  );
 }
 
 /* ---- labelled：悬停/按下/键盘聚焦显示数值气泡（424-429）----
  * focus-within 会让拖完聚焦的 thumb 把气泡留在屏上（鼠标移走也不退），
  * 改 :active（拖拽中）与 :focus-visible（键盘聚焦）。 */
-.kima-slider--labelled:hover > .base,
+/* gb 触发范围：仅拇指 hover（命中带内）/按住/键盘聚焦；掠过空轨道不亮。 */
+.kima-slider--labelled .kima-slider-thumb:hover,
 .kima-slider--labelled:has(.kima-slider-thumb:active) > .base,
 .kima-slider--labelled:has(.kima-slider-thumb:focus-visible) > .base {
   --_slider-label-visibility: visible;
@@ -1140,7 +1167,7 @@ $slider-shape-groups: (
  * 缝跟水平同一 gb 官方值 8px（中心∓8），横条（中心±2）浮在空槽里。 */
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) - 16px) 0 0 0
+    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) - 10px) 0 0 0
       round var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner)
@@ -1148,7 +1175,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span)) 0
+    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) - 6px) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
         var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px)
@@ -1156,7 +1183,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.start {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) - 16px) 0 0 0
+    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) - 10px) 0 0 0
       round var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner)
@@ -1164,8 +1191,8 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span))
-      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 16px) 0
+    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span) + 6px)
+      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 10px) 0
       round var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px)
@@ -1173,7 +1200,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span)) 0
+    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) - 6px) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
         var(--_slider-inner-r, 2px)
         var(--_slider-inner-r, 2px)
@@ -1204,15 +1231,23 @@ $slider-shape-groups: (
   pointer-events: none;
 }
 .kima-slider--disabled .boundary-stop {
-  background-color: var(--kima-slider-disabled-tick-inactive-color, var(--kima-on-surface));
+  background-color: var(
+    --kima-slider-disabled-tick-inactive-color,
+    color-mix(in srgb, var(--kima-on-surface) 38%, transparent)
+  );
 }
+/* 点中心离端 6px（gb handle 半宽 2 + 4）：4px 点本体离端 4px。 */
 .kima-slider .boundary-stop.start {
-  inset-inline-start: 2px;
+  inset-inline-start: 4px;
 }
 .kima-slider .boundary-stop.end {
-  inset-inline-end: 2px;
+  inset-inline-end: 4px;
 }
 .kima-slider .boundary-stop.hidden {
+  visibility: hidden;
+}
+/* gb：画 ticks 时 boundary-stop 整体不渲染，离散端点由渐变点接管（防两端双点焊坨）。 */
+.kima-slider--ticks .boundary-stop {
   visibility: hidden;
 }
 .kima-slider.kima-slider--vertical .boundary-stop {
@@ -1222,11 +1257,11 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical .boundary-stop.start {
   inset-block: auto;
-  inset-block-end: 2px;
+  inset-block-end: 4px;
 }
 .kima-slider.kima-slider--vertical .boundary-stop.end {
   inset-block: auto;
-  inset-block-start: 2px;
+  inset-block-start: 4px;
 }
 
 
@@ -1239,8 +1274,9 @@ $slider-shape-groups: (
   outline: none;
   top: 0;
   bottom: 0;
-  /* 水平定位：ratio × span（rtl 由逻辑属性自动镜像）。 */
-  inset-inline-start: calc(var(--_thumb-ratio, 0) * var(--_slider-span));
+  /* 水平定位：拇指条左缘 = ratio × span（gb handle inset = travel × fraction；
+   * 包裹 16 宽、条 4 居中 → 包裹左缘再退 6px）。rtl 由逻辑属性自动镜像。 */
+  inset-inline-start: calc(var(--_thumb-ratio, 0) * var(--_slider-span) - 6px);
   /* 圆角归一到拇指自身；不传 radius 时就是官方全圆。
    * 归一值在根上算出（测量对象就是这个拇指），用 var 兜底读。
    * 胶囊拇指豁免 squircle：full 档保持圆弧。内部 base/touch/focus-ring 全部
@@ -1376,17 +1412,24 @@ $slider-shape-groups: (
     opacity 150ms var(--kima-ease-standard),
     transform 150ms var(--kima-ease-standard),
     visibility 150ms var(--kima-ease-standard) allow-discrete;
-  width: var(--kima-slider-label-width, 48px);
-  height: var(--kima-slider-label-height, 44px);
-  top: calc(0px - var(--kima-slider-label-height, 44px) - var(--kima-slider-label-margin, 4px));
+  /* gb value-indicator：min 48 + 内容撑宽 nowrap、padding 12/16、离拇指 4、
+   * label-large 14/20 字距 0.1。 */
+  min-inline-size: var(--kima-slider-label-width, 48px);
+  inline-size: max-content;
+  padding-block: 12px;
+  padding-inline: 16px;
+  top: auto;
+  inset-block-end: calc(100% + var(--kima-slider-label-margin, 4px));
+  /* 水平居中于拇指：inset 百分比参照包含块（拇指 16 宽），-100% = -16 →
+   * 48 宽气泡 [-16, 32] 中心 8 = 拇指中心。 */
   inset-inline-start: calc(0px - 100%);
-  border-radius: 999px;
-  background-color: var(--kima-slider-label-container-color, var(--kima-inverse-surface, var(--kima-primary)));
-  color: var(--kima-slider-label-color, var(--kima-inverse-on-surface, var(--kima-on-primary)));
-  font-size: var(--kima-slider-label-font-size, 12px);
+  border-radius: 100px;
+  background-color: var(--kima-slider-label-container-color, var(--kima-inverse-surface));
+  color: var(--kima-slider-label-color, var(--kima-inverse-on-surface));
+  font-size: var(--kima-slider-label-font-size, 14px);
   font-weight: var(--kima-slider-label-font-weight, 500);
-  line-height: var(--kima-slider-label-line-height, 16px);
-  letter-spacing: var(--kima-slider-label-tracking, 0.5px);
+  line-height: var(--kima-slider-label-line-height, 20px);
+  letter-spacing: var(--kima-slider-label-tracking, 0.1px);
 }
 @starting-style {
   .kima-slider-thumb .label {
@@ -1441,8 +1484,8 @@ $slider-shape-groups: (
 /* ---- thumb 垂直方向（203-245）---- */
 .kima-slider-thumb--vertical {
   top: auto;
-  /* 垂直定位：自底向上 ratio × span。 */
-  bottom: calc(var(--_thumb-ratio, 0) * var(--_slider-span));
+  /* 垂直定位：自底向上 ratio × span（横条中心 = ratio × span + 2，包裹 16 高底边退 6）。 */
+  bottom: calc(var(--_thumb-ratio, 0) * var(--_slider-span) - 6px);
   inset-inline: 0;
   height: calc(4px + calc(6px * 2));
 }
@@ -1459,16 +1502,15 @@ $slider-shape-groups: (
   height: 100%;
   align-items: center;
 }
-/* 垂直拇指横条收到 24px（轨道 16 的 1.5 倍）：m3e 官方 100%（44）太像分隔线，
- * 盲审指出「把手像编辑光标」；24 宽保住滑杆感又不夺轨道的戏。 */
+/* 垂直拇指横条 = handle-height 44（gb 官方竖态宽），比轨道 16 宽出一截保住滑杆感。 */
 .kima-slider-thumb--vertical .handle {
-  width: 24px;
+  width: 100%;
   height: 4px;
   transition: height 100ms var(--kima-ease-standard);
 }
 .kima-slider-thumb--vertical:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"])
   .handle {
-  width: 24px;
+  width: 100%;
   height: 2px;
 }
 .kima-slider-thumb--vertical .focus-ring {
