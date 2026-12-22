@@ -32,9 +32,9 @@
         "负值域": { "modelValue": -20, "min": -50, "max": 50, "label": "温度" },
         "禁用": { "modelValue": 40, "disabled": true, "label": "禁用" },
         "刻度尺": { "modelValue": 28, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 28, "label": "默认", "isDefault": true }, { "value": 44, "label": "大" } ] },
-        "内角 2px（默认）": { "modelValue": 60, "label": "接缝" },
-        "内角 8 全圆帽": { "modelValue": 60, "inner-radius": 8, "label": "接缝" },
-        "内角 0": { "modelValue": 60, "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
+        "靠拇指圆角 2（默认）": { "modelValue": 60, "label": "接缝" },
+        "靠拇指圆角 8": { "modelValue": 60, "inner-radius": 8, "label": "接缝" },
+        "全方角": { "modelValue": 60, "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
       }
 -->
 <script lang="ts">
@@ -457,19 +457,19 @@ $slider-sizes: (
 /* 垂直：活动段自底向上，靠拇指侧=上角内角、靠端侧=下角外角帽。 */
 .kima-slider--vertical .track-active {
   clip-path: inset(
-    calc(100% - var(--ratio-l, 0) * var(--travel) - var(--thumb-w, 4px) / 2 - 8px) 0 0 0
+    calc(100% - var(--ratio-l, 0) * var(--travel) - var(--thumb-w, 4px) / 2 + 8px) 0 0 0
       round var(--inner-r, 2px) var(--inner-r, 2px) var(--outer-r, 8px) var(--outer-r, 8px)
   );
 }
 .kima-slider--vertical .track-trail {
   clip-path: inset(
-    0 0 calc(var(--ratio-l, 0) * var(--travel) + var(--thumb-w, 4px) / 2 - 8px) 0
+    0 0 calc(var(--ratio-l, 0) * var(--travel) + var(--thumb-w, 4px) / 2 + 8px) 0
       round var(--outer-r, 8px) var(--outer-r, 8px) var(--inner-r, 2px) var(--inner-r, 2px)
   );
 }
 .kima-slider--vertical.kima-slider--range .track-lead {
   clip-path: inset(
-    calc(100% - var(--ratio-l, 0) * var(--travel) - var(--thumb-w, 4px) / 2 - 8px) 0 0 0
+    calc(100% - var(--ratio-l, 0) * var(--travel) - var(--thumb-w, 4px) / 2 + 8px) 0 0 0
       round var(--inner-r, 2px) var(--inner-r, 2px) var(--outer-r, 8px) var(--outer-r, 8px)
   );
 }
@@ -482,7 +482,7 @@ $slider-sizes: (
 }
 .kima-slider--vertical.kima-slider--range .track-trail {
   clip-path: inset(
-    0 0 calc(var(--ratio-u, 1) * var(--travel) + var(--thumb-w, 4px) / 2 - 8px) 0
+    0 0 calc(var(--ratio-u, 1) * var(--travel) + var(--thumb-w, 4px) / 2 + 8px) 0
       round var(--outer-r, 8px) var(--outer-r, 8px) var(--inner-r, 2px) var(--inner-r, 2px)
   );
 }
