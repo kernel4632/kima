@@ -1,234 +1,372 @@
-<!-- 滑块：KIMA 壳 + Material Web labs/gb slider 官方源码原样搬运（src/components/slider-core/，
-     标签 kima-slider-core，注册在 slider-core/md-gb-slider.ts，壳 import 它即完成注册）。
-     壳只做三件事：契约 props → gb 属性映射、事件转发、gb 令牌变量绑到 core 元素 style；
-     几何/轨道/拇指/气泡全由 gb 源码自己算，壳一行 clip/border 不碰。
-
-     gb 属性映射（slider-element.ts 实际命名）：
-       modelValue 数字 → value；[下, 上] → range + value-start + value-end；
-       min・max・step・disabled 直通；size 档位映射 gb：extra-small→xs / small→sm /
-         medium→md / large→lg / extra-large→xl；vertical → orientation="vertical"；
-       label → aria-label；name → 表单 name（区间时 gb 自动派生 name-start/name-end）；
-       ticks → gb ticks（离散刻度点）；show-value → gb labeled（数值气泡，gb 悬停/聚焦/按压常亮）；
-       format → gb value-label / value-label-start / value-label-end（气泡文字格式化）；
-       thumb-width → --handle-width；thumb-height → --handle-height；
-       inner-radius → --active-track-inner-corner-size；outer-radius → --track-shape；
-       thumb-radius → --handle-shape（不传 = 999px 全圆）。
-     marks / ruler-padding：v3 暂接 gb 默认行为，确认效果后再接（刻度尺层先去掉）。
-
-     属性 doc：modelValue 单值或 [下, 上] 双拇指 / min・max 值域 / step 步长 /
-       size 尺寸档 / vertical 竖放 / ticks 轨道刻度点 / show-value 数值气泡 / disabled 禁用 /
-       label thumb aria-label / name 表单名 / format 气泡文字格式化函数 /
-       thumb-radius 拇指圆角 / inner-radius 靠拇指内角 / outer-radius 靠端外角帽 /
-       thumb-width 拇指粗细 / thumb-height 拇指长度（不传跟尺寸档）/
-       ruler-padding 刻度尺刻线两端附加内缩（v3 未接）/
-       marks 刻度尺档位 [{ value, label?, note?, isDefault? }]（v3 未接）。
-     事件：update:modelValue（v-model）/ input / change，值都是 number 或 [下, 上]。
-     调用示例：
-      <kima-slider v-model="volume" label="音量" show-value></kima-slider>
-      <kima-slider :model-value="[20, 80]" label="区间" ticks :step="10"></kima-slider>
-      <kima-slider :model-value="30" vertical label="亮度"></kima-slider>
-     效果：
-     {
-       "默认": { "modelValue": 40, "label": "音量" },
-       "区间双拇指": { "modelValue": [20, 80], "label": "区间" },
-       "离散刻度": { "modelValue": 30, "ticks": true, "step": 10, "label": "刻度" },
-       "数值气泡": { "modelValue": 60, "show-value": true, "label": "亮度" },
-       "垂直": { "modelValue": 30, "vertical": true, "label": "亮度" },
-       "大尺寸": { "modelValue": 50, "size": "large", "label": "大滑块" },
-       "负值域": { "modelValue": -20, "min": -50, "max": 50, "label": "温度" },
-       "禁用": { "modelValue": 40, "disabled": true, "label": "禁用" },
-       "靠拇指圆角 2": { "modelValue": 60, "size": "medium", "label": "接缝" },
-       "靠拇指圆角 8": { "modelValue": 60, "size": "medium", "inner-radius": 8, "label": "接缝" },
-       "全方角": { "modelValue": 60, "size": "medium", "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
-     }
+<!-- 滑杆：（内容按教学逐步填入）
+     属性 doc：modelValue 值（number 单拇指 / [lo,hi] 区间）/ min / max / step / vertical /
+     ticks / showValue / disabled / label / format / thumbRadius / innerRadius / outerRadius /
+     thumbWidth / thumbWidthPressed 按下宽度（默认 3）/ thumbHeight / rulerPadding / marks /
+     gap 滑块旁空白间隔（默认 4）/ rodHeight 杆体高度（默认 16）/
+     thumbRadius 滑块圆角（默认 999 pill）/ innerRadius 靠滑块内角（默认 2）/
+     outerRadius 靠端外角帽（默认 8）/ bubbleFontSize 气泡字号（默认 14）/
+     boundaryDots 边界点显隐（默认 true）/ dotSize 圆点大小（默认 4，边界点与刻度点共用）。
+效果：
+{
+  "默认": { "modelValue": 40, "label": "音量", "showValue": true },
+  "区间": { "modelValue": [20, 80], "showValue": true },
+  "离散刻度": { "modelValue": 30, "step": 10, "ticks": true },
+  "最左": { "modelValue": 0, "step": 10, "ticks": true },
+  "最右": { "modelValue": 100, "step": 10, "ticks": true },
+  "禁用": { "modelValue": 40, "disabled": true },
+  "尺子": { "modelValue": 28, "marks": [{ "value": 0, "label": "小" }, { "value": 28, "label": "默认", "isDefault": true }, { "value": 50, "label": "大" }] }
+}
 -->
-<script lang="ts">
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+
 export interface SliderMark {
   value: number;
   label?: string;
-  note?: string;
   isDefault?: boolean;
 }
-</script>
 
-<script setup lang="ts">
-import { computed, ref } from "vue";
-import "./slider-core/md-gb-slider.ts";
-
-const props = withDefaults(
-  defineProps<{
-    modelValue?: number | number[];
-    min?: number;
-    max?: number;
-    step?: number;
-    size?: "extra-small" | "small" | "medium" | "large" | "extra-large";
-    vertical?: boolean;
-    ticks?: boolean;
-    showValue?: boolean;
-    disabled?: boolean;
-    label?: string;
-    name?: string;
-    format?: (value: number) => string;
-    thumbRadius?: string | number | null;
-    innerRadius?: number | null;
-    outerRadius?: number | null;
-    thumbWidth?: number;
-    thumbHeight?: number | null;
-    rulerPadding?: number;
-    marks?: SliderMark[];
-  }>(),
-  {
-    modelValue: 0,
-    min: 0,
-    max: 100,
-    step: 1,
-    size: "extra-small",
-    vertical: false,
-    ticks: false,
-    showValue: false,
-    disabled: false,
-    label: "",
-    name: undefined,
-    format: undefined,
-    thumbRadius: null,
-    innerRadius: null,
-    outerRadius: null,
-    thumbWidth: 4,
-    thumbHeight: null,
-    rulerPadding: 0,
-    marks: () => [],
-  },
-);
-
-const emit = defineEmits<{
-  "update:modelValue": [value: number | number[]];
-  input: [value: number | number[]];
-  change: [value: number | number[]];
-}>();
-
-/* ---- 契约值 → gb 属性：单拇指 value；区间 range + value-start/value-end ---- */
-const isRange = computed(() => Array.isArray(props.modelValue));
-const lo = computed(() =>
-  isRange.value ? (props.modelValue as number[])[0] : (props.modelValue as number),
-);
-const hi = computed(() =>
-  isRange.value ? (props.modelValue as number[])[1] : (props.modelValue as number),
-);
-
-/* KIMA 尺寸档 → gb size 令牌档（slider.scss 的 :host([size='xs']) 等选择器）。 */
-const GB_SIZE = {
-  "extra-small": "xs",
-  small: "sm",
-  medium: "md",
-  large: "lg",
-  "extra-large": "xl",
-} as const;
-const gbSize = computed<string>(() => GB_SIZE[props.size]);
-
-/* ---- KIMA 尺寸/圆角 props → gb 自己的令牌变量，绑在 core 元素 style 上 ---- */
-const tokenStyle = computed<Record<string, string>>(() => {
-  const style: Record<string, string> = {
-    "--handle-width": `${props.thumbWidth}px`,
-    "--handle-shape":
-      props.thumbRadius == null
-        ? "999px"
-        : typeof props.thumbRadius === "number"
-          ? `${props.thumbRadius}px`
-          : props.thumbRadius,
-  };
-  if (props.thumbHeight != null) style["--handle-height"] = `${props.thumbHeight}px`;
-  if (props.innerRadius != null) {
-    style["--active-track-inner-corner-size"] = `${props.innerRadius}px`;
-  }
-  if (props.outerRadius != null) style["--track-shape"] = `${props.outerRadius}px`;
-  return style;
+const props = withDefaults(defineProps<{
+  modelValue: number | [number, number];
+  min?: number;
+  max?: number;
+  step?: number;
+  vertical?: boolean;
+  ticks?: boolean;
+  showValue?: boolean;
+  disabled?: boolean;
+  label?: string;
+  format?: (value: number) => string;
+  thumbRadius?: number;
+  innerRadius?: number;
+  outerRadius?: number;
+  bubbleFontSize?: number;
+  boundaryDots?: boolean;
+  dotSize?: number;
+  thumbWidth?: number;
+  thumbWidthPressed?: number;
+  thumbHeight?: number | null;
+  rulerPadding?: number;
+  marks?: SliderMark[];
+  gap?: number;
+  rodHeight?: number;
+}>(), {
+  min: 0,
+  max: 100,
+  step: undefined,
+  vertical: false,
+  ticks: false,
+  showValue: false,
+  disabled: false,
+  gap: 4,
+  rodHeight: 16,
+  thumbRadius: 999,
+  innerRadius: 2,
+  outerRadius: 8,
+  bubbleFontSize: 14,
+  boundaryDots: true,
+  dotSize: 4,
+  rulerPadding: 0,
+  thumbWidth: 5,
+  thumbWidthPressed: 3,
+  thumbHeight: 44,
 });
 
-/* ---- core 元素回读：拖拽/键盘后 gb 把值写在自己的 value/value-start/value-end 上 ---- */
-interface SliderCoreElement extends HTMLElement {
-  value?: number;
-  valueStart?: number;
-  valueEnd?: number;
-}
-const core = ref<SliderCoreElement | null>(null);
+const emit = defineEmits<{
+  "update:modelValue": [value: number | [number, number]];
+  input: [value: number | [number, number]];
+  change: [value: number | [number, number]];
+}>();
 
-function coreValue(): number | number[] {
-  const el = core.value;
-  if (!el) return props.modelValue;
-  return isRange.value
-    ? [el.valueStart ?? lo.value, el.valueEnd ?? hi.value]
-    : (el.value ?? lo.value);
-}
+const isRange = computed(() => Array.isArray(props.modelValue));
+const lo = computed(() => (Array.isArray(props.modelValue) ? props.modelValue[0] : props.modelValue));
+const hi = computed(() => (Array.isArray(props.modelValue) ? props.modelValue[1] : props.modelValue));
 
-function onCoreInput(): void {
-  const value = coreValue();
+/* 容器实宽 W：JS 量，ResizeObserver 盯着变。 */
+const root = ref<HTMLElement | null>(null);
+const w = ref(0);
+let ro: ResizeObserver | null = null;
+onMounted(() => {
+  ro = new ResizeObserver(() => { w.value = root.value?.clientWidth ?? 0; });
+  if (root.value) ro.observe(root.value);
+});
+onBeforeUnmount(() => ro?.disconnect());
+
+/* 滑块定位：left = 中心，居中靠 CSS transform。 */
+const thumbLeft = (value: number) => posOf((value - props.min) / (props.max - props.min));
+
+/* 行程：恒为真边缘（中心缩半指）；刻度点留在 8px 网格，极端时拇指贴边、点靠里站。 */
+const travelLo = computed(() => props.thumbWidth / 2);
+const travelHi = computed(() => w.value - props.thumbWidth / 2);
+const travel = computed(() => travelHi.value - travelLo.value);
+const posOf = (ratio: number) => travelLo.value + ratio * travel.value;
+
+/* 容器点按跳值：点击 x 换算 ratio（夹 0~1），step 设了吸最近档；区间移较近的拇指。 */
+const valueAt = (ratio: number) => {
+  const raw = props.min + ratio * (props.max - props.min);
+  if (props.step !== undefined && props.step > 0) {
+    return props.min + Math.round((raw - props.min) / props.step) * props.step;
+  }
+  return raw;
+};
+const emitValue = (value: number | [number, number]) => {
   emit("update:modelValue", value);
   emit("input", value);
-}
+  emit("change", value);
+};
+const onPointerDown = (e: PointerEvent) => {
+  if (props.disabled) return;
+  const rect = root.value?.getBoundingClientRect();
+  if (!rect) return;
+  const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left - travelLo.value) / travel.value));
+  const v = valueAt(ratio);
+  if (isRange.value) {
+    const [a, b] = props.modelValue as [number, number];
+    emitValue(Math.abs(rLo.value - ratio) <= Math.abs(rHi.value - ratio) ? [v, b] : [a, v]);
+  } else {
+    emitValue(v);
+  }
+};
+const rLo = computed(() => (lo.value - props.min) / (props.max - props.min));
+const rHi = computed(() => (hi.value - props.min) / (props.max - props.min));
 
-function onCoreChange(): void {
-  emit("change", coreValue());
-}
+/* 刻度点：ticks 且 step 设了才画；pitch = (W−12)÷n，首点离端 6px，pitch<8 全抑制。 */
+const tickCount = computed(() =>
+  props.ticks && props.step !== undefined && props.step > 0
+    ? Math.round((props.max - props.min) / props.step)
+    : 0,
+);
+const tickPitch = computed(() =>
+  tickCount.value > 0 ? (w.value - 16) / tickCount.value : 0,
+);
+const showTicks = computed(() => tickCount.value > 0 && tickPitch.value >= 8);
 
-/* format → gb 气泡文字（value-label 系列）；不传走 gb 自动数字格式化。 */
-function labelOf(value: number): string | undefined {
-  return typeof props.format === "function" ? props.format(value) : undefined;
-}
+/* 点层 = 单点渐变 + 横向 repeat（tile 宽 pitch）；点画在 tile 中心，
+ * 所以 tile 偏移再退半格，让点心精确落在全宽坐标 8+i×pitch 上。 */
+const dotLayer = (color: string, rodLeft: number) =>
+  `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${8 - tickPitch.value / 2 - rodLeft}px 0 / ${tickPitch.value}px 100% repeat-x`;
+const boundaryLayer = (pos: string) =>
+  `radial-gradient(circle at ${pos} 50%, ${dotCol.value} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px)`;
+
+/* disabled 色组（gb disabled mixin）：on-surface 加透明度，跟主题走。 */
+const dim = (pct: number) => `hsl(from var(--kima-on-surface) h s l / ${pct}%)`;
+const activeCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
+const inactiveCol = computed(() => (props.disabled ? dim(12) : "var(--kima-secondary-container)"));
+const dotCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
+const lightDotCol = computed(() => (props.disabled ? dim(12) : "var(--kima-secondary-container)"));
+const handleCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
+
+/* 尺子行：杆带高 bandH，marks 有值时下面挂 rulerH 高的刻线行。 */
+const bandH = computed(() => Math.max(props.rodHeight, props.thumbHeight ?? 0));
+/* 尺子跟随滑块行程：0 = 刻线严格对齐拇指中心；rulerPadding 再往内缩。 */
+const tickX = (value: number) => {
+  const p = props.rulerPadding;
+  return Math.round(travelLo.value + p + ((value - props.min) / (props.max - props.min)) * (travel.value - 2 * p));
+};
+const isHighlighted = (m: SliderMark) => m.isDefault === true;
+
+const activeLeft = computed(() => posOf(rLo.value) + props.thumbWidth / 2 + props.gap);
+const endLeft = computed(() => posOf(rHi.value) + props.thumbWidth / 2 + props.gap);
+
+const startBg = computed(() => {
+  const layers: string[] = [];
+  if (showTicks.value) layers.push(dotLayer(isRange.value ? dotCol.value : lightDotCol.value, 0));
+  if (isRange.value && props.boundaryDots && !showTicks.value) layers.push(boundaryLayer("8px"));
+  layers.push(isRange.value ? inactiveCol.value : activeCol.value);
+  return layers.join(", ");
+});
+const activeBg = computed(() => {
+  const layers: string[] = [];
+  if (showTicks.value) layers.push(dotLayer(lightDotCol.value, activeLeft.value));
+  layers.push(activeCol.value);
+  return layers.join(", ");
+});
+const endBg = computed(() => {
+  const layers: string[] = [];
+  if (showTicks.value) layers.push(dotLayer(dotCol.value, endLeft.value));
+  if (props.boundaryDots && !showTicks.value) layers.push(boundaryLayer("calc(100% - 8px)"));
+  layers.push(inactiveCol.value);
+  return layers.join(", ");
+});
 </script>
 
 <template>
   <div
+    ref="root"
     class="kima-slider"
-    :class="[
-      `kima-slider--${size}`,
-      {
-        'kima-slider--vertical': vertical,
-        'kima-slider--disabled': disabled,
-        'kima-slider--ticks': ticks,
-        'kima-slider--range': isRange,
-      },
-    ]"
+    :aria-label="label"
+    :class="{ 'kima-slider--disabled': disabled }"
+    @pointerdown="onPointerDown"
+    :style="{
+      '--kima-rod-height': `${rodHeight}px`,
+      '--kima-thumb-width': `${thumbWidth}px`,
+      '--kima-thumb-width-pressed': `${thumbWidthPressed}px`,
+      '--kima-handle-color': handleCol,
+      '--kima-band': `${bandH}px`,
+      height: `${bandH + (marks?.length ? 24 : 0)}px`,
+    }"
   >
-    <kima-slider-core
-      ref="core"
-      :min="min"
-      :max="max"
-      :step="step"
-      :size="gbSize"
-      :orientation="vertical ? 'vertical' : 'horizontal'"
-      :range="isRange"
-      :ticks="ticks"
-      :labeled="showValue"
-      :disabled="disabled"
-      :value="isRange ? undefined : lo"
-      :value-start="isRange ? lo : undefined"
-      :value-end="isRange ? hi : undefined"
-      :value-label="isRange ? undefined : labelOf(lo)"
-      :value-label-start="isRange ? labelOf(lo) : undefined"
-      :value-label-end="isRange ? labelOf(hi) : undefined"
-      :aria-label="label || undefined"
-      :name="name || undefined"
-      :style="tokenStyle"
-      @input="onCoreInput"
-      @change="onCoreChange"
-    />
+    <span
+      class="kima-slider__track-start"
+      :style="{
+        background: startBg,
+        width: `${Math.max(0, posOf(rLo) - thumbWidth / 2 - gap)}px`,
+        borderRadius: `${outerRadius}px ${innerRadius}px ${innerRadius}px ${outerRadius}px`,
+      }"
+    ></span>
+    <span
+      class="kima-slider__thumb-start"
+      :style="{ height: `${thumbHeight}px`, left: `${thumbLeft(lo)}px`, borderRadius: `${thumbRadius}px` }"
+    ></span>
+    <span
+      v-show="isRange"
+      class="kima-slider__track-active"
+      :style="{
+        background: activeBg,
+        left: `${posOf(rLo) + thumbWidth / 2 + gap}px`,
+        width: `${Math.max(0, (rHi - rLo) * travel - thumbWidth - 2 * gap)}px`,
+        borderRadius: `${innerRadius}px`,
+      }"
+    ></span>
+    <span
+      v-show="isRange"
+      class="kima-slider__thumb-end"
+      :style="{ height: `${thumbHeight}px`, left: `${thumbLeft(hi)}px`, borderRadius: `${thumbRadius}px` }"
+    ></span>
+    <span
+      class="kima-slider__track-end"
+      :style="{
+        background: endBg,
+        left: `${posOf(rHi) + thumbWidth / 2 + gap}px`,
+        width: `${Math.max(0, w - rHi * travel - thumbWidth - gap)}px`,
+        borderRadius: `${innerRadius}px ${outerRadius}px ${outerRadius}px ${innerRadius}px`,
+      }"
+    ></span>
+    <div v-if="marks?.length" class="kima-slider__ruler">
+      <span
+        v-for="(m, i) in marks"
+        :key="i"
+        class="kima-slider__tick"
+        :style="{ left: `${tickX(m.value)}px` }"
+      >
+        <slot
+          name="ruler"
+          :value="m.value"
+          :fraction="(m.value - min) / (max - min)"
+          :mark="m"
+          :highlighted="isHighlighted(m)"
+        >
+          <span
+            class="kima-slider__tick-line"
+            :class="{ 'kima-slider__tick-line--default': m.isDefault }"
+          ></span>
+          <span
+            v-if="m.label"
+            class="kima-slider__tick-label"
+            :class="{ 'kima-slider__tick-label--default': m.isDefault }"
+            >{{ m.label }}</span
+          >
+        </slot>
+      </span>
+    </div>
   </div>
 </template>
 
 <style scoped>
-/* 壳只管布局：撑满行宽、垂直时收宽；几何全在 gb core 里。 */
 .kima-slider {
-  display: inline-flex;
-  inline-size: 100%;
-  line-height: 0;
+  position: relative;
+  width: 100%;
+  height: var(--kima-rod-height);
 }
-.kima-slider kima-slider-core {
-  inline-size: 100%;
+
+.kima-slider--disabled {
+  cursor: default;
 }
-.kima-slider--vertical {
-  inline-size: auto;
+
+/* 尺子行挂在杆带下面；刻线对齐拇指中心行程（rulerPadding 内缩）。 */
+.kima-slider__ruler {
+  position: absolute;
+  top: var(--kima-band);
+  left: 0;
+  right: 0;
+  height: 24px;
 }
-.kima-slider--vertical kima-slider-core {
-  inline-size: auto;
+
+/* 刻度 span 宽 0、left 定位到 tickX；刻线/标签各自 translateX(-50%)，
+ * 跟滑块同一条渲染路径（left + 回减半宽），亚像素取整一致。 */
+.kima-slider__tick {
+  position: absolute;
+  top: 0;
+  width: 0;
 }
+
+/* CyIME 规格：普通档 1×6 onSurfaceVariant 60%；高亮档 2×8 主色。 */
+.kima-slider__tick-line {
+  display: block;
+  width: 1px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--kima-on-surface-variant) 60%, transparent);
+}
+
+.kima-slider__tick-line--default {
+  width: 2px;
+  height: 8px;
+  background: var(--kima-primary);
+}
+
+.kima-slider__tick-label {
+  display: inline-block;
+  transform: translateX(-50%);
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 12px;
+  color: var(--kima-on-surface-variant);
+  white-space: nowrap;
+}
+
+.kima-slider__tick-label--default {
+  color: var(--kima-primary);
+  font-weight: 600;
+}
+
+
+
+/* 滑块绝对定位：left 由公式给，transform 居中（水平回减半宽、垂直居中）。 */
+.kima-slider__thumb-start,
+.kima-slider__thumb-end {
+  position: absolute;
+  top: calc(var(--kima-band) / 2);
+  transform: translate(-50%, -50%);
+  background: var(--kima-handle-color, var(--kima-primary));
+  width: var(--kima-thumb-width);
+  /* 宽高过渡：按下变窄、改尺寸都平滑走；left 让点击跳值丝滑滑过去。 */
+  transition:
+    width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    height var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+/* 按下变窄：宽度切到 thumbWidthPressed。 */
+.kima-slider__thumb-start:active,
+.kima-slider__thumb-end:active {
+  width: var(--kima-thumb-width-pressed);
+}
+
+/* TODO：数值气泡用后续 kima-tooltip 组件做（showValue / bubbleFontSize / format 已留好）。
+ * gb 规格：离滑块 4、min-width 48、padding 12/16、深底反色、悬停/聚焦亮。 */
+
+/* 杆体绝对定位，left/width 全由公式给（含滑块旁空白），高度吃 rodHeight。 */
+.kima-slider__track-start,
+.kima-slider__track-active,
+.kima-slider__track-end {
+  position: absolute;
+  top: calc(var(--kima-band) / 2);
+  transform: translateY(-50%);
+  height: var(--kima-rod-height);
+  transition:
+    left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
 </style>
