@@ -7,6 +7,7 @@ export default {
   plugins: [
     ["@semantic-release/commit-analyzer", {
       releaseRules: [
+        { scope: "slider", breaking: true, release: "minor" },
         { breaking: true, release: "major" },
         { type: "docs", release: "patch" },
         { type: "refactor", release: "patch" },
