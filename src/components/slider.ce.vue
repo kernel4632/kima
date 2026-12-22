@@ -311,6 +311,8 @@ const onPointerUp = (e: PointerEvent) => {
   position: relative;
   width: 100%;
   height: var(--kima-rod-height);
+  /* 触摸拖动归我们：禁止浏览器在这条上滚页面，pointermove 才抢得回来。 */
+  touch-action: none;
 }
 
 .kima-slider--disabled {
