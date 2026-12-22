@@ -111,11 +111,8 @@ const thumbLeft = (value: number) => posOf((value - props.min) / (props.max - pr
 /* ---- 颜色组：disabled 时走 gb 灰化（on-surface 加透明度） ---- */
 
 const dim = (pct: number) => `hsl(from var(--kima-on-surface) h s l / ${pct}%)`;
-const activeCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
-const inactiveCol = computed(() => (props.disabled ? dim(12) : "var(--kima-secondary-container)"));
-const dotCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
-const lightDotCol = computed(() => (props.disabled ? dim(12) : "var(--kima-secondary-container)"));
-const handleCol = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
+const colPrimary = computed(() => (props.disabled ? dim(38) : "var(--kima-primary)"));
+const colSecondary = computed(() => (props.disabled ? dim(12) : "var(--kima-secondary-container)"));
 
 /* ---- 离散刻度点：ticks 且 step 设了才画；pitch = (W−16)÷n，首点 8px，pitch<8 全抑制 ---- */
 
@@ -129,42 +126,39 @@ const tickPitch = computed(() =>
 );
 const showTicks = computed(() => tickCount.value > 0 && tickPitch.value >= 8);
 
-/* 点层 = 单点渐变横向 repeat；点画在 tile 中心，tile 偏移退半格，
- * 让点心精确落在全宽坐标 8+i×pitch 上。 */
-const dotLayer = (color: string, rodLeft: number) =>
-  `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${8 - tickPitch.value / 2 - rodLeft}px 0 / ${tickPitch.value}px 100% repeat-x`;
+/* 点阵 = 单点渐变横向 repeat（tile 宽 pitch）；偏移把第一颗点钉到指定全局坐标。 */
+const dotTile = (color: string, offset: number) =>
+  `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${offset}px 0 / ${tickPitch.value}px 100% repeat-x`;
 const boundaryLayer = (pos: string) =>
-  `radial-gradient(circle at ${pos} 50%, ${dotCol.value} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px)`;
-/* 点阵从右往左锚：点落 rodW−8−k×pitch。 */
-const dotLayerRight = (color: string, rodWidth: number) =>
-  `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${rodWidth - 8 - tickPitch.value / 2}px 0 / ${tickPitch.value}px 100% repeat-x`;
+  `radial-gradient(circle at ${pos} 50%, ${colPrimary.value} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px)`;
 
 /* ---- 三段杆背景：底色 + 刻度点阵 + 边界点 ---- */
 
 const activeLeft = computed(() => posOf(rLo.value) + props.thumbWidth / 2 + props.gap);
 const endLeft = computed(() => posOf(rHi.value) + props.thumbWidth / 2 + props.gap);
+const endW = computed(() => Math.max(0, w.value - rHi.value * travel.value - props.thumbWidth - props.gap));
 
 const startBg = computed(() => {
   const layers: string[] = [];
-  if (showTicks.value) layers.push(dotLayer(isRange.value ? dotCol.value : lightDotCol.value, 0));
+  if (showTicks.value) layers.push(dotTile(isRange.value ? colPrimary.value : colSecondary.value, 8 - tickPitch.value / 2));
   if (isRange.value && props.boundaryDots && !showTicks.value) layers.push(boundaryLayer("8px"));
-  layers.push(isRange.value ? inactiveCol.value : activeCol.value);
+  layers.push(isRange.value ? colSecondary.value : colPrimary.value);
   return layers.join(", ");
 });
 const activeBg = computed(() => {
   const layers: string[] = [];
-  if (showTicks.value) layers.push(dotLayer(lightDotCol.value, activeLeft.value));
-  layers.push(activeCol.value);
+  if (showTicks.value) layers.push(dotTile(colSecondary.value, 8 - tickPitch.value / 2 - activeLeft.value));
+  layers.push(colPrimary.value);
   return layers.join(", ");
 });
-const endW = computed(() => Math.max(0, w.value - rHi.value * travel.value - props.thumbWidth - props.gap));
-/* 右杆只出底色/边界点；刻度点阵挪到独立点层（不带过渡，点不跟着滑）。 */
+/* 右杆只出底色/边界点；刻度点阵在独立点层（不带过渡，点不跟着滑），右锚 rodW−8−k×pitch。 */
 const endBg = computed(() => {
   const layers: string[] = [];
   if (props.boundaryDots && !showTicks.value) layers.push(boundaryLayer("calc(100% - 8px)"));
-  layers.push(inactiveCol.value);
+  layers.push(colSecondary.value);
   return layers.join(", ");
 });
+const endDotsBg = computed(() => dotTile(colPrimary.value, endW.value - 8 - tickPitch.value / 2));
 
 /* ---- 尺子：杆带高 bandH，marks 有值时下面挂刻线行；刻线对齐拇指中心行程 ---- */
 
@@ -175,7 +169,7 @@ const tickX = (value: number) => {
 };
 const isHighlighted = (m: SliderMark) => m.isDefault === true;
 
-/* ---- 交互：容器点按跳值（step 吸附，区间移较近拇指） ---- */
+/* ---- 交互：容器点按跳值、拖动跟手（step 吸附，区间移较近拇指） ---- */
 
 const valueAt = (ratio: number) => {
   const raw = props.min + ratio * (props.max - props.min);
@@ -184,12 +178,6 @@ const valueAt = (ratio: number) => {
   }
   return raw;
 };
-const emitValue = (value: number | [number, number]) => {
-  emit("update:modelValue", value);
-  emit("input", value);
-  emit("change", value);
-};
-const dragging = ref(false);
 const ratioFromX = (clientX: number, rect: DOMRect) =>
   Math.min(1, Math.max(0, (clientX - rect.left - travelLo.value) / travel.value));
 const valueFromRatio = (ratio: number): number | [number, number] => {
@@ -200,11 +188,15 @@ const valueFromRatio = (ratio: number): number | [number, number] => {
   }
   return v;
 };
+
+const dragging = ref(false);
 const onPointerDown = (e: PointerEvent) => {
   if (props.disabled) return;
   dragging.value = true;
   root.value?.setPointerCapture(e.pointerId);
-  emitValue(valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
+  emit("update:modelValue", valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
+  emit("input", valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
+  emit("change", valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
 };
 const onPointerMove = (e: PointerEvent) => {
   if (!dragging.value) return;
@@ -237,7 +229,7 @@ const onPointerUp = (e: PointerEvent) => {
       '--kima-rod-height': `${rodHeight}px`,
       '--kima-thumb-width': `${thumbWidth}px`,
       '--kima-thumb-width-pressed': `${thumbWidthPressed}px`,
-      '--kima-handle-color': handleCol,
+      '--kima-handle-color': colPrimary,
       '--kima-band': `${bandH}px`,
       height: `${bandH + (marks?.length ? 24 : 0)}px`,
     }"
@@ -259,7 +251,7 @@ const onPointerUp = (e: PointerEvent) => {
       class="kima-slider__track-active"
       :style="{
         background: activeBg,
-        left: `${posOf(rLo) + thumbWidth / 2 + gap}px`,
+        left: `${activeLeft}px`,
         width: `${Math.max(0, (rHi - rLo) * travel - thumbWidth - 2 * gap)}px`,
         borderRadius: `${innerRadius}px`,
       }"
@@ -273,15 +265,15 @@ const onPointerUp = (e: PointerEvent) => {
       class="kima-slider__track-end"
       :style="{
         background: endBg,
-        left: `${posOf(rHi) + thumbWidth / 2 + gap}px`,
-        width: `${Math.max(0, w - rHi * travel - thumbWidth - gap)}px`,
+        left: `${endLeft}px`,
+        width: `${endW}px`,
         borderRadius: `${innerRadius}px ${outerRadius}px ${outerRadius}px ${innerRadius}px`,
       }"
     ></span>
     <div
       v-if="showTicks"
       class="kima-slider__dots"
-      :style="{ left: `${endLeft}px`, background: dotLayerRight(dotCol, endW) }"
+      :style="{ left: `${endLeft}px`, background: endDotsBg }"
     ></div>
     <div v-if="marks?.length" class="kima-slider__ruler">
       <span
@@ -342,7 +334,7 @@ const onPointerUp = (e: PointerEvent) => {
     width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-/* ---- 滑块：left 由公式给，transform 居中；按下变窄 ---- */
+/* ---- 滑块：left 由公式给，transform 居中；按住期间变窄 ---- */
 
 .kima-slider__thumb-start,
 .kima-slider__thumb-end {
@@ -357,7 +349,7 @@ const onPointerUp = (e: PointerEvent) => {
     left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-/* 按住期间变窄：按拇指或按杆拖都算，松手回宽。 */
+/* 按住即窄：按拇指或按杆拖都算，松手回宽。 */
 .kima-slider--dragging .kima-slider__thumb-start,
 .kima-slider--dragging .kima-slider__thumb-end {
   width: var(--kima-thumb-width-pressed);
