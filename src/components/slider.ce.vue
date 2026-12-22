@@ -33,7 +33,8 @@
       label thumb aria-label / name 表单名 / displayWith 气泡格式化 / radius 拇指圆角 /
       marks 刻度尺档位 [{ value, label?, note?, isDefault? }]（value 任意值不绑 step，
       传了就在轨道下画档位尺）/ ruler-inset 尺子两端内缩 px（默认 8，与拇指端点对齐）/
-      inner-radius 活动段靠拇指内角 px（默认跟轨道圆角=Compose 全圆帽；2=Material Web；0=直角）。
+      inner-radius 活动段靠拇指内角 px（默认 2px = gb 官方 --active-track-inner-corner-size；
+      传轨道圆角值如 8 = Compose 全圆帽；0 = 直角）。
      调用示例：
        <kima-slider v-model="volume" label="音量" show-value></kima-slider>
        <kima-slider :model-value="[20, 80]" label="区间" discrete :step="10" labelled></kima-slider>
@@ -51,7 +52,8 @@
        "负值域": { "modelValue": -20, "min": -50, "max": 50, "label": "温度" },
        "禁用": { "modelValue": 40, "disabled": true, "label": "禁用" },
        "刻度尺": { "modelValue": 28, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 28, "label": "默认", "note": "系统推荐", "isDefault": true }, { "value": 44, "label": "大" } ] },
-       "内角 2px": { "modelValue": 60, "innerRadius": 2, "label": "接缝" },
+       "内角 2px（默认）": { "modelValue": 60, "innerRadius": 2, "label": "接缝" },
+       "内角 8 全圆帽": { "modelValue": 60, "innerRadius": 8, "label": "接缝" },
        "内角 0": { "modelValue": 60, "innerRadius": 0, "label": "接缝" }
      }
 -->
@@ -850,82 +852,83 @@ $slider-shape-groups: (
   clip-path: inset(0 100% 0 0);
 }
 
-/* ---- 水平 ltr 单 thumb：拇指中心 = r×span + 拇指半宽；段端裁到中心 ∓ 缝（缝 = 拇指半宽 + 8px），
- * 拇指浮在透明空槽上（gb --_slider-gap 观感）。active [0, r×span−8]，trail [r×span+24, W] ---- */
+/* ---- 水平 ltr 单 thumb：拇指中心 = r×span + 拇指半宽；段端裁到中心 ∓ 8px
+ * （gb 官方 --_slider-gap = active-handle-leading-space 6 + handle-width/2 2 = 8），
+ * 拇指浮在透明空槽上。active [0, r×span]，trail [r×span+16, W] ---- */
 .kima-slider > .base:not(.range) .track-active {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 24px) 0 0
-      round var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 16px) 0 0
+      round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size) + 8px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
-        var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size))
+      round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
+        var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 
 /* ---- 水平 ltr 双 thumb：lead [0, rl×span]，active [rl×span+thumb, ru×span+thumb]，trail [ru×span+thumb, W] ---- */
 .kima-slider > .base.range .track-inactive.start {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 24px) 0 0
-      round var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 16px) 0 0
+      round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider > .base.range .track-active {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 24px)
-      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size) + 8px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 16px)
+      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size))
+      round var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider > .base.range .track-inactive.end {
   clip-path: inset(
-    0 0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size) + 8px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
-        var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size))
+      round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
+        var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 
 /* ---- 水平 rtl 镜像（clip 左右互换、round 物理序镜像）---- */
 .kima-slider.kima-slider--rtl > .base:not(.range) .track-active {
   clip-path: inset(
-    0 0 0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 24px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
-        var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 0 0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) + 16px)
+      round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
+        var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span) - 24px) 0 0
-      round var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    0 calc((1 - var(--_slider-ratio, 0)) * var(--_slider-span)) 0 0
+      round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-inactive.start {
   clip-path: inset(
-    0 0 0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 24px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
-        var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 0 0 calc((1 - var(--_slider-ratio-l, 0)) * var(--_slider-span) + 16px)
+      round var(--_slider-inner-r, 2px) var(--_slider-track-corner)
+        var(--_slider-track-corner) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-active {
   clip-path: inset(
-    0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size) + 8px)
-      0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 24px)
-      round var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
+    0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size))
+      0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) + 16px)
+      round var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--rtl > .base.range .track-inactive.end {
   clip-path: inset(
-    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span) - 24px) 0 0
-      round var(--_slider-track-corner) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    0 calc((1 - var(--_slider-ratio-u, 1)) * var(--_slider-span)) 0 0
+      round var(--_slider-track-corner) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
   );
 }
 
@@ -1117,47 +1120,46 @@ $slider-shape-groups: (
   }
 }
 /* 垂直段 clip：活动段自底向上，靠拇指侧=上角内角、靠端侧=下角外角帽（gb vertical round 序）。
- * 垂直不留 gb 拇指缝：段端直接贴到横条边（中心∓2px）——盲审两轮指垂直「断成三截、
- * 把手飘空气里」；横滑杆缝保留（用户喜欢那个观感），垂直以连为净。 */
+ * 缝跟水平同一 gb 官方值 8px（中心∓8），横条（中心±2）浮在空槽里。 */
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) - 10px) 0 0 0
-      round var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) - 16px) 0 0 0
+      round var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner)
   );
 }
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + 6px) 0
+    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span)) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
-        var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner))
+        var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.start {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) - 10px) 0 0 0
-      round var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
+    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) - 16px) 0 0 0
+      round var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-track-corner)
         var(--_slider-track-corner)
   );
 }
 .kima-slider.kima-slider--vertical > .base.range .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span) - 6px)
-      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 10px) 0
-      round var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner))
+    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span))
+      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 16px) 0
+      round var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px) var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px)
   );
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + 6px) 0
+    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span)) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
-        var(--_slider-inner-r, var(--_slider-track-corner))
-        var(--_slider-inner-r, var(--_slider-track-corner))
+        var(--_slider-inner-r, 2px)
+        var(--_slider-inner-r, 2px)
   );
 }
 /* 垂直圆点：渐变轴转竖（circle at center offset、background-size 竖 pitch）。 */
