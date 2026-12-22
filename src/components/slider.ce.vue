@@ -189,7 +189,7 @@ const emitValue = (value: number | [number, number]) => {
   emit("input", value);
   emit("change", value);
 };
-let dragging = false;
+const dragging = ref(false);
 const ratioFromX = (clientX: number, rect: DOMRect) =>
   Math.min(1, Math.max(0, (clientX - rect.left - travelLo.value) / travel.value));
 const valueFromRatio = (ratio: number): number | [number, number] => {
@@ -202,12 +202,12 @@ const valueFromRatio = (ratio: number): number | [number, number] => {
 };
 const onPointerDown = (e: PointerEvent) => {
   if (props.disabled) return;
-  dragging = true;
+  dragging.value = true;
   root.value?.setPointerCapture(e.pointerId);
   emitValue(valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
 };
 const onPointerMove = (e: PointerEvent) => {
-  if (!dragging) return;
+  if (!dragging.value) return;
   const rect = root.value?.getBoundingClientRect();
   if (!rect) return;
   const v = valueFromRatio(ratioFromX(e.clientX, rect));
@@ -215,8 +215,8 @@ const onPointerMove = (e: PointerEvent) => {
   emit("input", v);
 };
 const onPointerUp = (e: PointerEvent) => {
-  if (!dragging) return;
-  dragging = false;
+  if (!dragging.value) return;
+  dragging.value = false;
   root.value?.releasePointerCapture(e.pointerId);
   const rect = root.value?.getBoundingClientRect();
   if (rect) emit("change", valueFromRatio(ratioFromX(e.clientX, rect)));
@@ -228,7 +228,7 @@ const onPointerUp = (e: PointerEvent) => {
     ref="root"
     class="kima-slider"
     :aria-label="label"
-    :class="{ 'kima-slider--disabled': disabled }"
+    :class="{ 'kima-slider--disabled': disabled, 'kima-slider--dragging': dragging }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -357,8 +357,9 @@ const onPointerUp = (e: PointerEvent) => {
     left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-.kima-slider__thumb-start:active,
-.kima-slider__thumb-end:active {
+/* 按住期间变窄：按拇指或按杆拖都算，松手回宽。 */
+.kima-slider--dragging .kima-slider__thumb-start,
+.kima-slider--dragging .kima-slider__thumb-end {
   width: var(--kima-thumb-width-pressed);
 }
 
