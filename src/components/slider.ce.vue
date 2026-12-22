@@ -135,6 +135,9 @@ const dotLayer = (color: string, rodLeft: number) =>
   `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${8 - tickPitch.value / 2 - rodLeft}px 0 / ${tickPitch.value}px 100% repeat-x`;
 const boundaryLayer = (pos: string) =>
   `radial-gradient(circle at ${pos} 50%, ${dotCol.value} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px)`;
+/* 点阵从右往左锚：点落 rodW−8−k×pitch。 */
+const dotLayerRight = (color: string, rodWidth: number) =>
+  `radial-gradient(circle at center 50%, ${color} ${props.dotSize / 2 - 0.25}px, transparent ${props.dotSize / 2 + 0.25}px) ${rodWidth - 8 - tickPitch.value / 2}px 0 / ${tickPitch.value}px 100% repeat-x`;
 
 /* ---- 三段杆背景：底色 + 刻度点阵 + 边界点 ---- */
 
@@ -154,9 +157,10 @@ const activeBg = computed(() => {
   layers.push(activeCol.value);
   return layers.join(", ");
 });
+const endW = computed(() => Math.max(0, w.value - rHi.value * travel.value - props.thumbWidth - props.gap));
+/* 右杆只出底色/边界点；刻度点阵挪到独立点层（不带过渡，点不跟着滑）。 */
 const endBg = computed(() => {
   const layers: string[] = [];
-  if (showTicks.value) layers.push(dotLayer(dotCol.value, endLeft.value));
   if (props.boundaryDots && !showTicks.value) layers.push(boundaryLayer("calc(100% - 8px)"));
   layers.push(inactiveCol.value);
   return layers.join(", ");
@@ -274,6 +278,11 @@ const onPointerUp = (e: PointerEvent) => {
         borderRadius: `${innerRadius}px ${outerRadius}px ${outerRadius}px ${innerRadius}px`,
       }"
     ></span>
+    <div
+      v-if="showTicks"
+      class="kima-slider__dots"
+      :style="{ left: `${endLeft}px`, background: dotLayerRight(dotCol, endW) }"
+    ></div>
     <div v-if="marks?.length" class="kima-slider__ruler">
       <span
         v-for="(m, i) in marks"
@@ -351,6 +360,16 @@ const onPointerUp = (e: PointerEvent) => {
 .kima-slider__thumb-start:active,
 .kima-slider__thumb-end:active {
   width: var(--kima-thumb-width-pressed);
+}
+
+/* ---- 刻度点层：独立于杆盒、不带过渡；右锚点阵钉在右缘 ---- */
+
+.kima-slider__dots {
+  position: absolute;
+  top: calc(var(--kima-band) / 2);
+  transform: translateY(-50%);
+  right: 0;
+  height: var(--kima-rod-height);
 }
 
 /* ---- 尺子：挂杆带下面；刻线 span 宽 0、left 定位到 tickX，
