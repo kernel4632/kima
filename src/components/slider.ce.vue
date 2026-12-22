@@ -1,5 +1,5 @@
 <!-- 滑杆：（内容按教学逐步填入）
-     属性 doc：modelValue 值（number 单拇指 / [lo,hi] 区间）/ min / max / step / vertical /
+     属性 doc：modelValue 值（number 单拇指 / [lo,hi] 区间）/ min / max / step /
      ticks / showValue / disabled / label / format / thumbRadius / innerRadius / outerRadius /
      thumbWidth / thumbWidthPressed 按下宽度（默认 3）/ thumbHeight / rulerPadding / marks /
      gap 滑块旁空白间隔（默认 4）/ rodHeight 杆体高度（默认 16）/
@@ -31,7 +31,6 @@ const props = withDefaults(defineProps<{
   min?: number;
   max?: number;
   step?: number;
-  vertical?: boolean;
   ticks?: boolean;
   showValue?: boolean;
   disabled?: boolean;
@@ -54,7 +53,6 @@ const props = withDefaults(defineProps<{
   min: 0,
   max: 100,
   step: undefined,
-  vertical: false,
   ticks: false,
   showValue: false,
   disabled: false,
