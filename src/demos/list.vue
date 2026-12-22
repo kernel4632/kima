@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import KimaList from "../components/list.ce.vue";
+import KimaListGroup from "../components/list-group.ce.vue";
 import KimaIcon from "../components/icon.ce.vue";
 import KimaSlider from "../components/slider.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
@@ -17,6 +18,33 @@ const alias = ref("我的设备");
 
 <template>
   <div class="list-demo">
+    <KimaListGroup title="供应商">
+      <KimaList background="var(--kima-surface-container-high)">
+        <template #left>
+          <span class="list-demo__icon"><KimaIcon icon="mdi:web" :size="22" /></span>
+        </template>
+        <template #head><span class="list-demo__title">qwen</span></template>
+        <template #body><span class="list-demo__url">https://qwen.lingloft.cn/v1</span></template>
+        <template #right><KimaIcon icon="mdi:chevron-right" :size="20" /></template>
+      </KimaList>
+      <KimaList background="var(--kima-surface-container-high)">
+        <template #left>
+          <span class="list-demo__icon"><KimaIcon icon="mdi:web" :size="22" /></span>
+        </template>
+        <template #head><span class="list-demo__title">aker-gemini</span></template>
+        <template #body><span class="list-demo__url">https://182.255.94.167/v1</span></template>
+        <template #right><KimaIcon icon="mdi:chevron-right" :size="20" /></template>
+      </KimaList>
+      <KimaList background="var(--kima-surface-container-high)">
+        <template #left>
+          <span class="list-demo__icon"><KimaIcon icon="mdi:web" :size="22" /></span>
+        </template>
+        <template #head><span class="list-demo__title">aker-other</span></template>
+        <template #body><span class="list-demo__url">https://182.255.94.167/v1</span></template>
+        <template #right><KimaIcon icon="mdi:chevron-right" :size="20" /></template>
+      </KimaList>
+    </KimaListGroup>
+
     <KimaList background="var(--kima-surface-container-high)">
       <template #left>
         <span class="list-demo__icon"><KimaIcon icon="mdi:volume-high" :size="22" /></span>
