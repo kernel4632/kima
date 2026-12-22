@@ -38,8 +38,8 @@
        <kima-slider v-model="volume" label="音量" show-value></kima-slider>
        <kima-slider :model-value="[20, 80]" label="区间" discrete :step="10" labelled></kima-slider>
        <kima-slider orientation="vertical" size="medium" :model-value="30" label="亮度"></kima-slider>
-       <kima-slider :model-value="19" :min="12" :max="44"
-         :marks="[{ value: 12, label: '小' }, { value: 19, label: '默认', isDefault: true }]"></kima-slider>
+       <kima-slider :model-value="28" :min="12" :max="44"
+         :marks="[{ value: 12, label: '小' }, { value: 28, label: '默认', isDefault: true }]"></kima-slider>
      效果：
      {
        "默认": { "modelValue": 40, "label": "音量" },
@@ -50,7 +50,7 @@
        "大尺寸": { "modelValue": 50, "size": "large", "label": "大滑块" },
        "负值域": { "modelValue": -20, "min": -50, "max": 50, "label": "温度" },
        "禁用": { "modelValue": 40, "disabled": true, "label": "禁用" },
-       "刻度尺": { "modelValue": 19, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 19, "label": "默认", "note": "系统推荐", "isDefault": true }, { "value": 44, "label": "大" } ] },
+       "刻度尺": { "modelValue": 28, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 28, "label": "默认", "note": "系统推荐", "isDefault": true }, { "value": 44, "label": "大" } ] },
        "内角 2px": { "modelValue": 60, "innerRadius": 2, "label": "接缝" },
        "内角 0": { "modelValue": 60, "innerRadius": 0, "label": "接缝" }
      }
@@ -982,9 +982,10 @@ $slider-shape-groups: (
   font-weight: 600;
   color: var(--kima-slider-ruler-default-color, var(--kima-primary));
 }
+/* 备注降灰：盲审指「系统推荐紫字比滑杆本体还显眼」；默认高亮只留标签+刻线。 */
 .kima-slider .ruler-mark--default .ruler-note {
   opacity: 1;
-  color: var(--kima-slider-ruler-default-color, var(--kima-primary));
+  color: var(--kima-slider-ruler-note-color, var(--kima-on-surface-variant, var(--kima-on-surface)));
 }
 /* 有尺时根改竖排：轨道区保持尺寸档高，尺子自占一行（垂直轴向不挂尺）。
  * 双类压过尺寸档的单类 :is() 高度规则（特异性 0-2-0 且源序在后）。 */
@@ -1115,10 +1116,12 @@ $slider-shape-groups: (
     width: var(--kima-slider-#{$size}-track-height, map.get($metrics, "track"));
   }
 }
-/* 垂直段 clip：活动段自底向上，靠拇指侧=上角内角、靠端侧=下角外角帽（gb vertical round 序）。 */
+/* 垂直段 clip：活动段自底向上，靠拇指侧=上角内角、靠端侧=下角外角帽（gb vertical round 序）。
+ * 垂直不留 gb 拇指缝：段端直接贴到横条边（中心∓2px）——盲审两轮指垂直「断成三截、
+ * 把手飘空气里」；横滑杆缝保留（用户喜欢那个观感），垂直以连为净。 */
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) + 8px) 0 0 0
+    calc(100% - var(--_slider-ratio, 0) * var(--_slider-span) - 10px) 0 0 0
       round var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
         var(--_slider-track-corner)
@@ -1126,7 +1129,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base:not(.range) .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + var(--_slider-thumb-size) + 8px) 0
+    0 0 calc(var(--_slider-ratio, 0) * var(--_slider-span) + 6px) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
         var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner))
@@ -1134,7 +1137,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.start {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) + 8px) 0 0 0
+    calc(100% - var(--_slider-ratio-l, 0) * var(--_slider-span) - 10px) 0 0 0
       round var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-track-corner)
         var(--_slider-track-corner)
@@ -1142,8 +1145,8 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-active {
   clip-path: inset(
-    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span) + 8px)
-      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + var(--_slider-thumb-size) + 8px) 0
+    calc(100% - var(--_slider-ratio-u, 1) * var(--_slider-span) - 6px)
+      0 calc(var(--_slider-ratio-l, 0) * var(--_slider-span) + 10px) 0
       round var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner)) var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner))
@@ -1151,7 +1154,7 @@ $slider-shape-groups: (
 }
 .kima-slider.kima-slider--vertical > .base.range .track-inactive.end {
   clip-path: inset(
-    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + var(--_slider-thumb-size) + 8px) 0
+    0 0 calc(var(--_slider-ratio-u, 1) * var(--_slider-span) + 6px) 0
       round var(--_slider-track-corner) var(--_slider-track-corner)
         var(--_slider-inner-r, var(--_slider-track-corner))
         var(--_slider-inner-r, var(--_slider-track-corner))
