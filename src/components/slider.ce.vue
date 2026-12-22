@@ -13,7 +13,8 @@
        label thumb aria-label / name 表单名 / format 气泡文字格式化函数 /
        thumb-radius 拇指圆角 / inner-radius 靠拇指内角 / outer-radius 靠端外角帽 /
        thumb-width 拇指粗细 / thumb-height 拇指长度（不传跟尺寸档）/
-       ruler-padding 刻度尺两端离轨道端距离 / marks 刻度尺档位 [{ value, label?, note?, isDefault? }]。
+       ruler-padding 刻度尺刻线两端附加内缩（0 = 刻线严格对齐拇指中心行程，默认 0）/
+       marks 刻度尺档位 [{ value, label?, note?, isDefault? }]。
      事件：update:modelValue（v-model）/ input / change。插槽：#ruler 每格给 { value, fraction, mark, highlighted }。
       调用示例：
        <kima-slider v-model="volume" label="音量" show-value></kima-slider>
@@ -33,7 +34,7 @@
         "刻度尺": { "modelValue": 28, "min": 12, "max": 44, "marks": [ { "value": 12, "label": "小" }, { "value": 28, "label": "默认", "isDefault": true }, { "value": 44, "label": "大" } ] },
         "内角 2px（默认）": { "modelValue": 60, "label": "接缝" },
         "内角 8 全圆帽": { "modelValue": 60, "inner-radius": 8, "label": "接缝" },
-        "内角 0": { "modelValue": 60, "inner-radius": 0, "label": "接缝" }
+        "内角 0": { "modelValue": 60, "inner-radius": 0, "outer-radius": 0, "label": "接缝" }
       }
 -->
 <script lang="ts">
@@ -88,7 +89,7 @@ const props = withDefaults(
     outerRadius: null,
     thumbWidth: 4,
     thumbHeight: null,
-    rulerPadding: 8,
+    rulerPadding: 0,
     marks: () => [],
   },
 );
@@ -531,7 +532,8 @@ $slider-sizes: (
   background-size: 100% calc((100% - 12px) / max(var(--tick-stops, 2) - 1, 1));
 }
 
-/* ---- 边界点：离端 6px；单拇指 start 恒隐藏、到端隐藏该端；离散整体让位 ---- */
+/* ---- 边界点：中心离端 2px = 拇指到头时的中心，跟刻度尺端点刻线对齐；
+ * 单拇指 start 恒隐藏、到端隐藏该端；离散整体让位渐变点 ---- */
 .kima-slider .tick-dot {
   position: absolute;
   inset-block: 0;
@@ -542,10 +544,10 @@ $slider-sizes: (
   background-color: var(--kima-slider-tick-inactive-color, var(--kima-on-secondary-container));
 }
 .kima-slider .tick-dot.start {
-  inset-inline-start: 4px;
+  inset-inline-start: 0;
 }
 .kima-slider .tick-dot.end {
-  inset-inline-end: 4px;
+  inset-inline-end: 0;
 }
 .kima-slider .tick-dot.hidden,
 .kima-slider--ticks .tick-dot {
@@ -558,11 +560,11 @@ $slider-sizes: (
 }
 .kima-slider--vertical .tick-dot.start {
   inset-block: auto;
-  inset-block-end: 4px;
+  inset-block-end: 0;
 }
 .kima-slider--vertical .tick-dot.end {
   inset-block: auto;
-  inset-block-start: 4px;
+  inset-block-start: 0;
 }
 
 /* ---- 拇指：竖条（横放）/ 横条（竖放），按压收窄到 2px ---- */
@@ -672,11 +674,14 @@ $slider-sizes: (
   block-size: 38px;
   line-height: 1.2;
 }
+/* 刻线对齐拇指中心行程：left = fraction × travel + 拇指半宽；ruler-padding 再两端加内缩。 */
 .kima-slider .ruler-mark {
   position: absolute;
   top: 0;
   left: calc(
-    var(--ruler-pad, 8px) + var(--fraction, 0) * (100% - 2 * var(--ruler-pad, 8px))
+    var(--ruler-pad, 0px) +
+      var(--fraction, 0) * (100% - 2 * var(--ruler-pad, 0px) - var(--thumb-w, 4px)) +
+      var(--thumb-w, 4px) / 2
   );
   display: flex;
   flex-direction: column;
