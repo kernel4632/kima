@@ -8,5 +8,5 @@
     "rootDir": "src",
     "outDir": "dist/types"
   },
-  "include": ["src/index.ts", "src/elements.ts", "src/react.ts"]
+  "include": ["src/index.ts", "src/elements.ts", "src/react.ts", "src/env.d.ts"]
 }

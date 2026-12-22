@@ -2,11 +2,33 @@
  * Usage: pnpm build (site-dist), pnpm build:lib (all dist entries).
  * New components are discovered whenever Vite loads this configuration.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig, type Plugin, type UserConfig } from "vite";
 import { generateExports } from "./scripts/components.ts";
 import { docsPlugin } from "./scripts/docs.ts";
+
+/* gb 源码 import './slider.css' with {type:'css'}：Vite 默认把 .css 给成字符串/空模块，
+ * lit adoptStyles 要 CSSResult。这里把 slider-core 内的 .css 重定向到虚拟 JS 模块，
+ * 文件内容用 lit css`` 包好默认导出，dev 与 build 行为一致。 */
+const sliderCoreDir = fileURLToPath(new URL("./src/components/slider-core/", import.meta.url));
+const litCss: Plugin = {
+  name: "kima-lit-css",
+  enforce: "pre",
+  resolveId(source, importer) {
+    if (!importer?.replace(/\\/g, "/").includes("/slider-core/")) return null;
+    const match = /^\.\/([\w-]+)\.css$/.exec(source);
+    return match ? `\0kima-lit-css:${match[1]}` : null;
+  },
+  load(id) {
+    if (!id.startsWith("\0kima-lit-css:")) return null;
+    const css = readFileSync(join(sliderCoreDir, `${id.slice("\0kima-lit-css:".length)}.css`), "utf8");
+    const escaped = css.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+    return `import {css} from "lit";\nexport default css\`${escaped}\`;`;
+  },
+};
 
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   await generateExports();
@@ -24,7 +46,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     // The self-contained browser entry must not depend on Node globals.
     define: elements || react ? { "process.env.NODE_ENV": JSON.stringify("production") } : {},
     // Ordinary Vue mounts need extracted CSS; only elements need component.styles.
-    plugins: [vue({ customElement: elements || react, template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } } }), ...(!library ? [docsPlugin()] : [])],
+    plugins: [vue({ customElement: elements || react, template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("kima-") } } }), litCss, ...(!library ? [docsPlugin()] : [])],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
