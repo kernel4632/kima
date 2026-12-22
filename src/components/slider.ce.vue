@@ -261,18 +261,27 @@ const ratioStyle = computed<Record<string, string>>(() => {
   } else {
     style["--_slider-ratio"] = `${ratioOf(lowerValue)}`;
   }
-  style["--_tick-count"] = `${tickCount.value}`;
+  style["--_tick-stops"] = `${tickStops.value}`;
   return style;
 });
 
-/* gb stop-indicator：圆点数 = 离散档数或端点（跨零加中间点）；圆点画在段盒子渐变上，
- * 位置由 pitch 等分（offset = 拇指半宽 + 4px），不再逐值 DOM、不再重叠隐藏。 */
-const tickCount = computed(() => {
-  if (props.discrete && props.step > 1) {
-    return Math.floor((props.max - props.min) / props.step) + 1;
-  }
-  return props.min < 0 && props.max > 0 ? 3 : 2;
-});
+/* gb stop-indicator：渐变点只给离散滑杆（档数 = 步数档）；连续滑杆中间无点，
+ * 端点交给 boundary-stop（gb ticks 抑制规则：步长密/any 时中间点全隐藏）。 */
+const tickStops = computed(() =>
+  props.discrete && props.step > 1
+    ? Math.floor((props.max - props.min) / props.step) + 1
+    : 0,
+);
+
+/* gb boundary-stop 隐藏规则：thumb 到某端时该端边界点隐藏（slider-selected）。
+ * 单 thumb：start 恒隐藏（活动段恒从 0 起，gb activeStartF=0）；end 到 max 隐藏。
+ * 区间：start 下拇指到 min 隐藏；end 上拇指到 max 隐藏。 */
+const boundaryStartHidden = computed(
+  () => !isRange.value || (lowerThumb.value?.value ?? props.min) <= props.min,
+);
+const boundaryEndHidden = computed(
+  () => (upperThumb.value?.value ?? lowerThumb.value?.value ?? props.max) >= props.max,
+);
 
 /* 刻度尺档位：fraction 为值在值域里的比例（与轨道/拇指同坐标系）；marks 空则不渲染尺。 */
 const rulerMarks = computed(() =>
@@ -629,6 +638,7 @@ axis.value = measureAxis();
         'kima-slider--rtl': direction === 'rtl',
         'kima-slider--animating': animating,
         'kima-slider--ruler': !vertical && rulerMarks.length > 0,
+        'kima-slider--ticks': tickStops > 1,
       },
     ]"
   >
@@ -647,6 +657,8 @@ axis.value = measureAxis();
         <div class="track-inactive start"></div>
         <div class="track-active"></div>
         <div class="track-inactive end"></div>
+        <div class="boundary-stop start" :class="{ hidden: boundaryStartHidden }"></div>
+        <div class="boundary-stop end" :class="{ hidden: boundaryEndHidden }"></div>
       </div>
 
       <!-- 官方 thumb render() 同构：label + base(focus-ring + touch + wrapper(handle))。 -->
@@ -824,10 +836,9 @@ $slider-shape-groups: (
   /* gb stop-indicator：圆点画在段盒子的 radial-gradient 背景上（抗锯齿、缩放不糊）。
    * pitch = 行程（宽 − 拇指 − 两端 4px）÷ 档数差；offset = 拇指半宽 + 4px。 */
   --_tick-dot: 4px;
-  --_stop-offset: calc(var(--_slider-thumb-size) / 2 + 4px);
-  --_stop-pitch: calc(
-    (100% - var(--_slider-thumb-size) - 8px) / max(var(--_tick-count, 2) - 1, 1)
-  );
+  /* gb 官方：点偏移 = handle 半宽 2 + 4 = 6px；pitch = (W − 12) ÷ 档数间隔。 */
+  --_stop-offset: 6px;
+  --_stop-pitch: calc((100% - 12px) / max(var(--_tick-stops, 2) - 1, 1));
 }
 /* gb 段盒子：全宽绝对定位 + background-color + clip-path 裁段形与四角；
  * C = --_slider-track-corner（靠轨道端外角帽），I = inner-radius（靠拇指内角，不传回退 C）。 */
@@ -838,6 +849,12 @@ $slider-shape-groups: (
   inset-inline: 0;
   height: 100%;
   touch-action: none;
+}
+/* gb ticks 抑制规则：连续滑杆（步长密或 any）中间不画点，端点交给 boundary-stop；
+ * 离散滑杆才铺渐变点（含两端，pitch 等分）。 */
+.kima-slider--ticks .track-inactive.start,
+.kima-slider--ticks .track-inactive.end,
+.kima-slider--ticks .track-active {
   background-image: radial-gradient(
     circle at var(--_stop-offset) center,
     var(--_dot-color) calc(var(--_tick-dot) / 2 - 0.25px),
@@ -1163,15 +1180,53 @@ $slider-shape-groups: (
   );
 }
 /* 垂直圆点：渐变轴转竖（circle at center offset、background-size 竖 pitch）。 */
-.kima-slider.kima-slider--vertical .track-inactive.start,
-.kima-slider.kima-slider--vertical .track-inactive.end,
-.kima-slider.kima-slider--vertical .track-active {
+.kima-slider.kima-slider--vertical.kima-slider--ticks .track-inactive.start,
+.kima-slider.kima-slider--vertical.kima-slider--ticks .track-inactive.end,
+.kima-slider.kima-slider--vertical.kima-slider--ticks .track-active {
   background-image: radial-gradient(
     circle at center var(--_stop-offset),
     var(--_dot-color) calc(var(--_tick-dot) / 2 - 0.25px),
     transparent calc(var(--_tick-dot) / 2 + 0.25px)
   );
   background-size: 100% var(--_stop-pitch);
+}
+
+/* ---- 边界点（gb boundary-stop）：轨道两端各一个独立点，离端 6px；
+ * thumb 滑到某一端时该端隐藏（gb slider-selected 规则）。 ---- */
+.kima-slider .boundary-stop {
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 999px;
+  background-color: var(--kima-slider-tick-inactive-color, var(--kima-on-secondary-container));
+  pointer-events: none;
+}
+.kima-slider--disabled .boundary-stop {
+  background-color: var(--kima-slider-disabled-tick-inactive-color, var(--kima-on-surface));
+}
+.kima-slider .boundary-stop.start {
+  inset-inline-start: 2px;
+}
+.kima-slider .boundary-stop.end {
+  inset-inline-end: 2px;
+}
+.kima-slider .boundary-stop.hidden {
+  visibility: hidden;
+}
+.kima-slider.kima-slider--vertical .boundary-stop {
+  inset-inline: auto;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+.kima-slider.kima-slider--vertical .boundary-stop.start {
+  inset-block: auto;
+  inset-block-end: 2px;
+}
+.kima-slider.kima-slider--vertical .boundary-stop.end {
+  inset-block: auto;
+  inset-block-start: 2px;
 }
 
 
