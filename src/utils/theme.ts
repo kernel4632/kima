@@ -12,7 +12,7 @@ import {
   TonalPalette,
 } from "@material/material-color-utilities";
 
-export const DEFAULT_KIMA_SEED = "#6750a4";
+export const DEFAULT_KIMA_SEED = "#596fd5";
 export const KIMA_ERROR_SEED = "#b3261e";
 
 /** 错误种子：CSS --kima-error-seed > 常量兜底（lab 母体值面板可改）。 */

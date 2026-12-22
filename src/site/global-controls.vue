@@ -11,7 +11,7 @@ import KimaChoice from "../components/choice.ce.vue";
 const props = defineProps<{ mode: "auto" | "light" | "dark" }>();
 const emit = defineEmits<{ "set-mode": [next: "auto" | "light" | "dark"] }>();
 
-const seed = ref("#6750a4");
+const seed = ref("#596fd5");
 const errorSeed = ref("#b3261e");
 const durationBase = ref(200);
 
@@ -72,7 +72,7 @@ function applyDuration() {
 
 /* 重置：回默认种子/错误种子/基准时长，清掉持久化记录。 */
 function resetAll() {
-  seed.value = "#6750a4";
+  seed.value = "#596fd5";
   errorSeed.value = "#b3261e";
   durationBase.value = 200;
   localStorage.removeItem(LS_KEY);
