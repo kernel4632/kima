@@ -69,6 +69,7 @@ export function applyKimaTheme(seed?: string): void {
     "on-primary": [light.onPrimary, dark.onPrimary],
     "primary-container": [light.primaryContainer, dark.primaryContainer],
     "on-primary-container": [light.onPrimaryContainer, dark.onPrimaryContainer],
+    secondary: [light.secondary, dark.secondary],
     "secondary-container": [light.secondaryContainer, dark.secondaryContainer],
     "on-secondary-container": [light.onSecondaryContainer, dark.onSecondaryContainer],
     "accent-blue": [accentBlue.tone(45), accentBlue.tone(80)],
@@ -80,6 +81,9 @@ export function applyKimaTheme(seed?: string): void {
     "surface-container-highest": [neutral.tone(SURFACE_LIGHT.highest), neutral.tone(SURFACE_DARK.highest)],
     "on-surface": [light.onSurface, dark.onSurface],
     "on-surface-variant": [light.onSurfaceVariant, dark.onSurfaceVariant],
+    /* M3 inverse 族：气泡/提示底（gb --value-indicator-color 同源）。 */
+    "inverse-surface": [light.inverseSurface, dark.inverseSurface],
+    "inverse-on-surface": [light.inverseOnSurface, dark.inverseOnSurface],
     outline: [light.outline, dark.outline],
     "outline-variant": [light.outlineVariant, dark.outlineVariant],
     error: [errorPalette.tone(40), errorPalette.tone(80)],

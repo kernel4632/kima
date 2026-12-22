@@ -1,7 +1,7 @@
 <!-- 首页：全部组件按六分类平铺，侧栏锚点导航，顶部三态亮暗切换（跟随系统 / 浅色 / 深色）。
      组件卡、示例和属性表都从组件目录自动生成。 -->
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { catalog, groups } from "./catalog.ts";
 import { applyThemeMode, type ThemeMode } from "./theme-transition.ts";
 import { applyKimaTheme } from "../utils/theme.ts";
@@ -16,6 +16,14 @@ function setMode(next: ThemeMode) {
   applyThemeMode(next);
   /* 统一计算：模式变了根上纯 hex 重算一次。 */
   applyKimaTheme();
+}
+
+/* lab variant 双向绑定：v-model 类组件（滑杆等）在演示行里也能改值。 */
+const variantValues = reactive<Record<string, unknown>>({});
+const variantKey = (slug: string, name: string) => `${slug}::${name}`;
+function variantModel(item: any, variant: any) {
+  const key = variantKey(item.slug, variant.name);
+  return key in variantValues ? variantValues[key] : variant.props.modelValue;
 }
 
 const activeSection = ref("");
@@ -119,7 +127,12 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
                 >
                   <figcaption>{{ variant.name }}</figcaption>
                   <div class="kima-lab__variant-stage">
-                    <component :is="item.component" v-bind="variant.props">
+                    <component
+                      :is="item.component"
+                      v-bind="variant.props"
+                      :model-value="variantModel(item, variant)"
+                      @update:model-value="variantValues[variantKey(item.slug, variant.name)] = $event"
+                    >
                       <template
                         v-for="(text, slotName) in variant.slots"
                         :key="slotName"
