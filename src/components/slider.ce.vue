@@ -550,7 +550,9 @@ $slider-sizes: (
   inset-inline-end: 0;
 }
 .kima-slider .tick-dot.hidden,
-.kima-slider--ticks .tick-dot {
+.kima-slider--ticks .tick-dot,
+/* 有刻度尺时端点刻线已标两端，边界点让位不挤一起。 */
+.kima-slider--ruler .tick-dot {
   visibility: hidden;
 }
 .kima-slider--vertical .tick-dot {
@@ -692,7 +694,7 @@ $slider-sizes: (
 }
 .kima-slider .ruler-tick {
   inline-size: 2px;
-  block-size: 6px;
+  block-size: 8px;
   border-radius: 1px;
   background-color: var(--kima-slider-ruler-tick-color, var(--kima-on-surface-variant, var(--kima-on-surface)));
 }
@@ -706,7 +708,7 @@ $slider-sizes: (
   color: var(--kima-slider-ruler-note-color, var(--kima-on-surface-variant, var(--kima-on-surface)));
 }
 .kima-slider .ruler-mark--default .ruler-tick {
-  block-size: 8px;
+  block-size: 10px;
   background-color: var(--kima-slider-ruler-default-color, var(--kima-primary));
 }
 .kima-slider .ruler-mark--default .ruler-label {
