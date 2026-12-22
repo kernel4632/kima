@@ -7,35 +7,48 @@
        #bottom 底部槽：占满整行宽，独立于上面一行
      属性 doc：background 背景色（默认 var(--kima-surface-container)）。 -->
 <script setup lang="ts">
+import { getCurrentInstance, useSlots } from "vue";
+
 withDefaults(defineProps<{
   background?: string;
 }>(), {
   background: "var(--kima-surface-container)",
 });
+
+const slots = useSlots();
+const instance = getCurrentInstance();
+
+/** 槽有没有内容：Vue SFC 模式看 $slots；原生自定义元素（CE）模式 $slots 是空的，
+ *  轻 DOM 子节点被元素收进 ce._slots（按 slot 属性分组），看那里。 */
+function hasSlot(name: string): boolean {
+  if (slots[name]) return true;
+  const ce = (instance as { ce?: { _slots?: Record<string, unknown[]> } } | null)?.ce;
+  return !!(ce && ce._slots && ce._slots[name]);
+}
 </script>
 
 <template>
   <div class="kima-list" :style="{ background }">
     <div
-      v-if="$slots.left || $slots.head || $slots.body || $slots.right"
+      v-if="hasSlot('left') || hasSlot('head') || hasSlot('body') || hasSlot('right')"
       class="kima-list__top"
     >
-      <span v-if="$slots.left" class="kima-list__left">
+      <span v-if="hasSlot('left')" class="kima-list__left">
         <slot name="left"></slot>
       </span>
-      <span v-if="$slots.head || $slots.body" class="kima-list__center">
-        <span v-if="$slots.head" class="kima-list__head">
+      <span v-if="hasSlot('head') || hasSlot('body')" class="kima-list__center">
+        <span v-if="hasSlot('head')" class="kima-list__head">
           <slot name="head"></slot>
         </span>
-        <span v-if="$slots.body" class="kima-list__body">
+        <span v-if="hasSlot('body')" class="kima-list__body">
           <slot name="body"></slot>
         </span>
       </span>
-      <span v-if="$slots.right" class="kima-list__right">
+      <span v-if="hasSlot('right')" class="kima-list__right">
         <slot name="right"></slot>
       </span>
     </div>
-    <div v-if="$slots.bottom" class="kima-list__bottom">
+    <div v-if="hasSlot('bottom')" class="kima-list__bottom">
       <slot name="bottom"></slot>
     </div>
   </div>
