@@ -1399,14 +1399,16 @@ $slider-shape-groups: (
   height: 100%;
   align-items: center;
 }
+/* 垂直拇指横条收到 24px（轨道 16 的 1.5 倍）：m3e 官方 100%（44）太像分隔线，
+ * 盲审指出「把手像编辑光标」；24 宽保住滑杆感又不夺轨道的戏。 */
 .kima-slider-thumb--vertical .handle {
-  width: 100%;
+  width: 24px;
   height: 4px;
   transition: height 100ms var(--kima-ease-standard);
 }
 .kima-slider-thumb--vertical:is(:active, :focus-visible, .kima-slider-thumb--active):not([aria-disabled="true"])
   .handle {
-  width: 100%;
+  width: 24px;
   height: 2px;
 }
 .kima-slider-thumb--vertical .focus-ring {
