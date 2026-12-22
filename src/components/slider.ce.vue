@@ -185,18 +185,37 @@ const emitValue = (value: number | [number, number]) => {
   emit("input", value);
   emit("change", value);
 };
-const onPointerDown = (e: PointerEvent) => {
-  if (props.disabled) return;
-  const rect = root.value?.getBoundingClientRect();
-  if (!rect) return;
-  const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left - travelLo.value) / travel.value));
+let dragging = false;
+const ratioFromX = (clientX: number, rect: DOMRect) =>
+  Math.min(1, Math.max(0, (clientX - rect.left - travelLo.value) / travel.value));
+const valueFromRatio = (ratio: number): number | [number, number] => {
   const v = valueAt(ratio);
   if (isRange.value) {
     const [a, b] = props.modelValue as [number, number];
-    emitValue(Math.abs(rLo.value - ratio) <= Math.abs(rHi.value - ratio) ? [v, b] : [a, v]);
-  } else {
-    emitValue(v);
+    return Math.abs(rLo.value - ratio) <= Math.abs(rHi.value - ratio) ? [v, b] : [a, v];
   }
+  return v;
+};
+const onPointerDown = (e: PointerEvent) => {
+  if (props.disabled) return;
+  dragging = true;
+  root.value?.setPointerCapture(e.pointerId);
+  emitValue(valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
+};
+const onPointerMove = (e: PointerEvent) => {
+  if (!dragging) return;
+  const rect = root.value?.getBoundingClientRect();
+  if (!rect) return;
+  const v = valueFromRatio(ratioFromX(e.clientX, rect));
+  emit("update:modelValue", v);
+  emit("input", v);
+};
+const onPointerUp = (e: PointerEvent) => {
+  if (!dragging) return;
+  dragging = false;
+  root.value?.releasePointerCapture(e.pointerId);
+  const rect = root.value?.getBoundingClientRect();
+  if (rect) emit("change", valueFromRatio(ratioFromX(e.clientX, rect)));
 };
 </script>
 
@@ -207,6 +226,9 @@ const onPointerDown = (e: PointerEvent) => {
     :aria-label="label"
     :class="{ 'kima-slider--disabled': disabled }"
     @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerUp"
     :style="{
       '--kima-rod-height': `${rodHeight}px`,
       '--kima-thumb-width': `${thumbWidth}px`,
