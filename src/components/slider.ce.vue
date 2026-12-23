@@ -190,9 +190,12 @@ const valueFromRatio = (ratio: number): number | [number, number] => {
 };
 
 const dragging = ref(false);
+/* 按下不等于移动：点击跳值要让滑块缓动过去，只有真的拖了才关过渡精确跟手。 */
+const moved = ref(false);
 const onPointerDown = (e: PointerEvent) => {
   if (props.disabled) return;
   dragging.value = true;
+  moved.value = false;
   root.value?.setPointerCapture(e.pointerId);
   emit("update:modelValue", valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
   emit("input", valueFromRatio(ratioFromX(e.clientX, root.value!.getBoundingClientRect())));
@@ -200,6 +203,7 @@ const onPointerDown = (e: PointerEvent) => {
 };
 const onPointerMove = (e: PointerEvent) => {
   if (!dragging.value) return;
+  moved.value = true;
   const rect = root.value?.getBoundingClientRect();
   if (!rect) return;
   const v = valueFromRatio(ratioFromX(e.clientX, rect));
@@ -209,6 +213,7 @@ const onPointerMove = (e: PointerEvent) => {
 const onPointerUp = (e: PointerEvent) => {
   if (!dragging.value) return;
   dragging.value = false;
+  moved.value = false;
   root.value?.releasePointerCapture(e.pointerId);
   const rect = root.value?.getBoundingClientRect();
   if (rect) emit("change", valueFromRatio(ratioFromX(e.clientX, rect)));
@@ -220,7 +225,7 @@ const onPointerUp = (e: PointerEvent) => {
     ref="root"
     class="kima-slider"
     :aria-label="label"
-    :class="{ 'kima-slider--disabled': disabled, 'kima-slider--dragging': dragging }"
+    :class="{ 'kima-slider--disabled': disabled, 'kima-slider--dragging': dragging, 'kima-slider--moved': moved }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -329,9 +334,10 @@ const onPointerUp = (e: PointerEvent) => {
   top: calc(var(--kima-band) / 2);
   transform: translateY(-50%);
   height: var(--kima-rod-height);
+  /* 值变化（点击跳值、外部设值）走 settle 缓动；拖动期间被 --moved 关掉。 */
   transition:
-    left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
-    width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+    left var(--kima-duration-settle, 340ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    width var(--kima-duration-settle, 340ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
 /* ---- 滑块：left 由公式给，transform 居中；按住期间变窄 ---- */
@@ -346,13 +352,24 @@ const onPointerUp = (e: PointerEvent) => {
   transition:
     width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
     height var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
-    left var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+    left var(--kima-duration-settle, 340ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
 /* 按住即窄：按拇指或按杆拖都算，松手回宽。 */
 .kima-slider--dragging .kima-slider__thumb-start,
 .kima-slider--dragging .kima-slider__thumb-end {
   width: var(--kima-thumb-width-pressed);
+}
+
+/* 真的拖了才关掉位移过渡：值每帧都在变，过渡会让滑块一直吊在鼠标后面追
+   （m3e-canvas 同款规则——用户自己拖出来的值精确跟随）。
+   只是按下没动 → 过渡还活着，滑块用 settle 缓动飘到点击位置。 */
+.kima-slider--moved .kima-slider__track-start,
+.kima-slider--moved .kima-slider__track-active,
+.kima-slider--moved .kima-slider__track-end,
+.kima-slider--moved .kima-slider__thumb-start,
+.kima-slider--moved .kima-slider__thumb-end {
+  transition: none;
 }
 
 /* ---- 刻度点层：独立于杆盒、不带过渡；右锚点阵钉在右缘 ---- */
