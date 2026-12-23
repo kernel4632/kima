@@ -16,7 +16,8 @@
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。
      属性 doc：type 控件形态（checkbox/radio/switch）/ name 单选组名（同名互斥）/
      variant 样式（control/chip/tabs）/ direction 横竖 /
-     disabled 禁用 / radius 圆角覆盖 / width 宽度（auto 贴内容 / fill 铺满容器，芯片与 tabs 生效）；icon 走具名槽。 -->
+     disabled 禁用 / radius 圆角覆盖 / width 宽度（auto 贴内容 / fill 铺满容器，芯片与 tabs 生效）/
+     background 底色覆盖（默认各 variant 自带：芯片/tabs 壳 surface-container-highest；传 transparent 去底）；icon 走具名槽。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
@@ -34,6 +35,7 @@ const props = withDefaults(
     width?: "auto" | "fill";
     disabled?: boolean;
     radius?: string | number | null;
+    background?: string;
   }>(),
   {
     type: "checkbox",
@@ -227,7 +229,7 @@ function onDocumentChange(event: Event) {
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
     :press-scale="variant === 'chip' ? '' : null"
-    :style="radiusStyle"
+    :style="[radiusStyle, background ? { background } : null]"
   >
     <input
       ref="inputRef"
