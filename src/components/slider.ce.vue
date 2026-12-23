@@ -8,7 +8,7 @@
        boundaryDots 边界点显隐（默认 true）/ dotSize 圆点大小（默认 4，边界点与刻度点共用）/
        rulerPadding 尺子刻线两端额外内缩（默认 0 = 严格对齐拇指中心行程）/
        marks 尺子档位 [{ value, label?, isDefault? }]；#ruler 插槽每档给 { value, fraction, mark, highlighted } /
-       showValue / format / bubbleFontSize 预留给后续 kima-tooltip 气泡。
+       showValue 数值气泡显隐（悬停/按下立即出、跟拇指移动，数字按 step 精度）/ format 气泡文字格式化 / bubbleFontSize 气泡字号（默认 14）。
 效果：
 {
   "默认": { "modelValue": 40, "label": "音量", "showValue": true },
@@ -22,6 +22,7 @@
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import KimaHint from "./hint.ce.vue";
 
 export interface SliderMark {
   value: number;
@@ -88,6 +89,16 @@ const lo = computed(() => (Array.isArray(props.modelValue) ? props.modelValue[0]
 const hi = computed(() => (Array.isArray(props.modelValue) ? props.modelValue[1] : props.modelValue));
 const rLo = computed(() => (lo.value - props.min) / (props.max - props.min));
 const rHi = computed(() => (hi.value - props.min) / (props.max - props.min));
+
+/* 数值气泡文字：format 给了走 format；没给按 step 的小数位数取整（step 没设取整数）。 */
+const stepDecimals = computed(() => {
+  const step = props.step;
+  if (step === undefined || step <= 0) return 0;
+  const matched = String(step).match(/\.(\d+)$/);
+  return matched ? matched[1].length : 0;
+});
+const fmt = (value: number) =>
+  props.format ? props.format(value) : value.toFixed(stepDecimals.value);
 
 /* ---- 测量：容器实宽 W，ResizeObserver 盯着变 ---- */
 
@@ -236,6 +247,7 @@ const onPointerUp = (e: PointerEvent) => {
       '--kima-thumb-width-pressed': `${thumbWidthPressed}px`,
       '--kima-handle-color': colPrimary,
       '--kima-band': `${bandH}px`,
+      '--kima-hint-font': `${bubbleFontSize}px`,
       height: `${bandH + (marks?.length ? 24 : 0)}px`,
     }"
   >
@@ -247,10 +259,26 @@ const onPointerUp = (e: PointerEvent) => {
         borderRadius: `${outerRadius}px ${innerRadius}px ${innerRadius}px ${outerRadius}px`,
       }"
     ></span>
-    <span
-      class="kima-slider__thumb-start"
-      :style="{ height: `${thumbHeight}px`, left: `${thumbLeft(lo)}px`, borderRadius: `${thumbRadius}px` }"
-    ></span>
+    <!-- 拇指挂 hint：showValue 开时悬停/按下立即出数值气泡（delay 0、大圆角、主题色），
+         按下不消失、打开期间每帧跟手重定位；showValue 关时 text 空、hint 不开空气泡。 -->
+    <KimaHint
+      class="kima-slider__thumb-hint"
+      :text="showValue ? fmt(lo) : ''"
+      placement="top"
+      :delay="0"
+      radius="full"
+      background="var(--kima-primary)"
+      :style="{
+        left: `calc(${thumbLeft(lo)}px - var(--kima-thumb-width) / 2)`,
+        top: `calc(var(--kima-band) / 2 - ${thumbHeight / 2}px)`,
+        height: `${thumbHeight}px`,
+      }"
+    >
+      <span
+        class="kima-slider__thumb-start"
+        :style="{ borderRadius: `${thumbRadius}px` }"
+      ></span>
+    </KimaHint>
     <span
       v-show="isRange"
       class="kima-slider__track-active"
@@ -261,11 +289,25 @@ const onPointerUp = (e: PointerEvent) => {
         borderRadius: `${innerRadius}px`,
       }"
     ></span>
-    <span
+    <KimaHint
       v-show="isRange"
-      class="kima-slider__thumb-end"
-      :style="{ height: `${thumbHeight}px`, left: `${thumbLeft(hi)}px`, borderRadius: `${thumbRadius}px` }"
-    ></span>
+      class="kima-slider__thumb-hint"
+      :text="showValue ? fmt(hi) : ''"
+      placement="top"
+      :delay="0"
+      radius="full"
+      background="var(--kima-primary)"
+      :style="{
+        left: `calc(${thumbLeft(hi)}px - var(--kima-thumb-width) / 2)`,
+        top: `calc(var(--kima-band) / 2 - ${thumbHeight / 2}px)`,
+        height: `${thumbHeight}px`,
+      }"
+    >
+      <span
+        class="kima-slider__thumb-end"
+        :style="{ borderRadius: `${thumbRadius}px` }"
+      ></span>
+    </KimaHint>
     <span
       class="kima-slider__track-end"
       :style="{
@@ -345,23 +387,28 @@ const onPointerUp = (e: PointerEvent) => {
 
 /* ---- 滑块：left 由公式给，transform 居中；按住期间变窄 ---- */
 
-.kima-slider__thumb-start,
-.kima-slider__thumb-end {
+/* ---- 滑块：拇指挂 hint 包装（气泡归 hint）；包装接 left 定位与 settle 缓动，
+ * 不用 transform 居中——transform 会把包装变成 fixed 气泡的包含块。居中靠 calc 减半个拇指宽。 ---- */
+
+.kima-slider__thumb-hint {
   position: absolute;
-  top: calc(var(--kima-band) / 2);
-  transform: translate(-50%, -50%);
-  background: var(--kima-handle-color, var(--kima-primary));
   width: var(--kima-thumb-width);
   transition:
-    width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
-    height var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
-    left var(--kima-duration-settle, 340ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+    left var(--kima-duration-settle, 340ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    width var(--kima-duration-fast, 100ms) var(--kima-ease-standard, cubic-bezier(0.2, 0, 0, 1));
 }
 
-/* 按住即窄：按拇指或按杆拖都算，松手回宽。 */
-.kima-slider--dragging .kima-slider__thumb-start,
-.kima-slider--dragging .kima-slider__thumb-end {
+/* 按住即窄：按拇指或按杆拖都算，松手回宽（包装宽变，left 的 calc 跟 var 走中心不跑）。 */
+.kima-slider--dragging .kima-slider__thumb-hint {
   width: var(--kima-thumb-width-pressed);
+}
+
+.kima-slider__thumb-start,
+.kima-slider__thumb-end {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--kima-handle-color, var(--kima-primary));
 }
 
 /* 真的拖了才关掉位移过渡：值每帧都在变，过渡会让滑块一直吊在鼠标后面追
@@ -370,8 +417,7 @@ const onPointerUp = (e: PointerEvent) => {
 .kima-slider--moved .kima-slider__track-start,
 .kima-slider--moved .kima-slider__track-active,
 .kima-slider--moved .kima-slider__track-end,
-.kima-slider--moved .kima-slider__thumb-start,
-.kima-slider--moved .kima-slider__thumb-end {
+.kima-slider--moved .kima-slider__thumb-hint {
   transition: none;
 }
 
@@ -432,6 +478,6 @@ const onPointerUp = (e: PointerEvent) => {
   font-weight: 600;
 }
 
-/* TODO：数值气泡用后续 kima-tooltip 组件做（showValue / bubbleFontSize / format 已留好）。
- * gb 规格：离滑块 4、min-width 48、padding 12/16、深底反色、悬停/聚焦亮。 */
+/* ---- 数值气泡：hint 气泡吃滑杆的字号变量（bubbleFontSize），其余样式滑杆模板上传属性
+ * （delay 0 / radius full / background 主题色），按下不消失与跟手是 hint 内建行为。 ---- */
 </style>
