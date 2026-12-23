@@ -183,10 +183,11 @@ await import('node:fs').then(fs=>fs.writeFileSync('consumer-builds.json',JSON.st
     if (!slugs.length) return;
     const result = await page.evaluate(() => ({
       rendered: document.querySelector('main')!.children.length,
+      tags: [...document.querySelector('main')!.children].map((el) => el.tagName + '.' + el.className).join(' | '),
       injected: document.querySelectorAll('style[id^="kima-style-"]').length,
       tokens: [...document.querySelectorAll('style[id^="kima-style-"]')].some((style) => style.textContent!.includes('--kima')),
     }));
-    assert.ok(result.rendered >= slugs.length, `Vue mount rendered ${result.rendered} of ${slugs.length} components`);
+    assert.ok(result.rendered >= slugs.length, `Vue mount rendered ${result.rendered} of ${slugs.length} components; children: ${result.tags}`);
     assert.ok(result.injected >= slugs.length, `Vue import must auto-inject component styles (${result.injected}/${slugs.length})`);
     assert.ok(result.tokens, 'Injected Vue styles must include design tokens');
   });

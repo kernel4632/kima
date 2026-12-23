@@ -98,7 +98,9 @@ const stepDecimals = computed(() => {
   return matched ? matched[1].length : 0;
 });
 const fmt = (value: number) =>
-  props.format ? props.format(value) : value.toFixed(stepDecimals.value);
+  typeof props.format === "function"
+    ? props.format(value)
+    : Number(value).toFixed(stepDecimals.value);
 /* 拇指高兜底 44：属性类型 number | null，模板里要做算术，null 不能参与。 */
 const thumbH = computed(() => props.thumbHeight ?? 44);
 
