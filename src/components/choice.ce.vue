@@ -277,7 +277,8 @@ function onDocumentChange(event: Event) {
 </template>
 
 <style scoped lang="scss">
-/* 过渡时长收在 token 里：选择控件的状态切换用 fast 档；轨道/球的色彩渐变用 standard 档（main 的 short4 同档）。 */
+/* 过渡时长收在 token 里：芯片换底/字色/字重走基准档；轨道/球的色彩渐变走 standard 档；
+ * 勾选框/单选/标签的状态切换用 fast 档。 */
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 
@@ -327,9 +328,11 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     color: var(--kima-on-surface-variant);
     font-size: 14px;
     font-weight: 500;
+    /* 选中换底/换字色/加字重都走基准档淡入（settle 1.7 倍太慢）。 */
     transition:
-      background $motion-fast,
-      color $motion-fast;
+      background var(--kima-duration-base) var(--kima-ease-standard),
+      color var(--kima-duration-base) var(--kima-ease-standard),
+      font-weight var(--kima-duration-base) var(--kima-ease-standard);
   }
 
   /* fill：芯片铺满行容器宽、均分；min-width 0 解掉 flex 子项默认最小内容宽，窄容器也压得下去。 */
