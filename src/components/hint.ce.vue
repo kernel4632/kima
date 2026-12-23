@@ -143,12 +143,14 @@ function onLeave() {
   if (hoverOn.value) hide();
 }
 
-/* ---- 按下不消失：按下挂起收起，松手时鼠标已不在触发件上才收 ---- */
+/* ---- 按下不消失：按下挂起收起，松手时（hover 系且）鼠标已不在触发件上才收。
+ * 纯 click 模式松手不挂收起定时器：触屏「松手 → 合成 click」序下，松手挂的 150ms
+ * 收起定时器会在 click 打开面板后到期，把刚开的面板又收回去（issue #35）。 ---- */
 const pressed = ref(false);
 function onPointerUp() {
   if (!pressed.value) return;
   pressed.value = false;
-  if (!rootRef.value?.matches(":hover")) hide();
+  if (hoverOn.value && !rootRef.value?.matches(":hover")) hide();
 }
 
 /* ---- 跟手：打开期间每帧重定位，触发件移动（拖拽）面板跟着走 ---- */
