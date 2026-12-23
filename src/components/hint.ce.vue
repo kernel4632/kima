@@ -1,62 +1,79 @@
-<!-- hint：悬停提示面板——默认槽包触发件，悬停/聚焦浮出面板。内容两种给法：
-     text 属性给纯文字（只读 tooltip 手感，气泡不接鼠标）；content 插槽塞操作组件
-     （hovercard 手感：气泡接鼠标，鼠标移进气泡不收，触发件与气泡之间 4px 的缝
-     靠 150ms 消失延迟跨过去）。出现延迟归 delay 属性（默认 150ms），消失延迟固定 150ms；
-     focusin/focusout 也触发，键盘可达。
-     属性 doc：text 提示文字 / placement 方向（bottom/top/left/right，默认 bottom）/
-     delay 出现延迟毫秒 / radius 气泡圆角 / background 气泡底色（默认 inverse-surface）。
+<!-- hint：锚定浮面板——默认槽包触发件（任意组件），content 插槽装浮出内容（不传回落 text 纯文字）。
+     trigger 属性切手感：hover（默认，悬停/聚焦出、离开延迟收）/ click（点击开关、外点与 Esc 关、
+     开时焦点移入面板、关时还焦点）/ both 两套都生效。内建：按下不消失、打开期间每帧重定位（跟手）、
+     没内容不开空气泡；v-model:open 双向（宿主可反向开关），anchor 属性接外部元素当锚点。
+     属性 doc：text 提示文字 / trigger 触发方式 / placement 方向（bottom/top/left/right，默认 bottom）/
+     delay 出现延迟毫秒 / radius 气泡圆角 / background 气泡底色（默认 inverse-surface）/
+     padding 气泡内边距（默认 4px 8px）/ anchor 锚点元素 / hideTrigger 不渲染触发件。
      调用示例：<kima-hint text="保存"><kima-button>保存</kima-button></kima-hint> -->
 <script setup lang="ts">
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue";
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
 
 const props = withDefaults(
   defineProps<{
     text?: string;
+    trigger?: "hover" | "click" | "both";
     placement?: "bottom" | "top" | "left" | "right";
     delay?: number;
     radius?: string | number | null;
     background?: string;
+    padding?: string;
+    anchor?: HTMLElement | null;
+    hideTrigger?: boolean;
   }>(),
   {
     text: "",
+    trigger: "hover",
     placement: "bottom",
     delay: 150,
     radius: null,
     background: undefined,
+    padding: undefined,
+    anchor: null,
+    hideTrigger: false,
   },
 );
 
+const openModel = defineModel<boolean>("open", { default: false });
+
 const rootRef = ref<HTMLElement | null>(null);
 const bubbleRef = ref<HTMLElement | null>(null);
-const visible = ref(false);
 const bubbleId = useId();
 const { radiusStyle } = useRadius(() => props.radius);
 /** 消失延迟固定：鼠标离开等 150ms 再收，斜着划过触发件不闪。 */
 const CLOSE_DELAY = 150;
 let openTimer: ReturnType<typeof setTimeout> | null = null;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
+/** 打开前的焦点元素：click 模式关闭后还回去，键盘焦点不丢。 */
+let restoreFocus: HTMLElement | null = null;
 
 const slots = useSlots();
 const instance = getCurrentInstance();
 
+/** 触发方式开关：hover 套悬停/聚焦机械，click 套点击/外点/Esc/焦点机械。 */
+const hoverOn = computed(() => props.trigger === "hover" || props.trigger === "both");
+const clickOn = computed(() => props.trigger === "click" || props.trigger === "both");
+
 /** content 插槽有没有内容：Vue SFC 模式看 $slots；原生自定义元素（CE）模式 $slots 是空的，
  *  轻 DOM 子节点被元素收进 ce._slots（按 slot 属性分组），看那里。
- *  有内容 = 可交互气泡（hovercard 手感），没内容 = 只读气泡（tooltip 手感）。 */
+ *  有内容 = 可交互气泡，没内容 = 只读气泡。 */
 const interactive = computed(() => {
   if (slots.content) return true;
   const ce = (instance as { ce?: { _slots?: Record<string, unknown[]> } } | null)?.ce;
   return !!(ce && ce._slots && ce._slots.content);
 });
 
-/* 气泡定位：fixed 跟触发件 rect 走，间隙 4、边距 12；首选方向装不下翻对面。 */
+/* 面板定位：fixed 跟锚点（anchor 属性或触发件包装）rect 走，间隙 4、边距 12；首选方向装不下翻对面。 */
 function place() {
-  const root = rootRef.value;
+  const anchorEl = props.anchor ?? rootRef.value;
   const bubble = bubbleRef.value;
-  if (!root || !bubble) return;
-  const rect = root.getBoundingClientRect();
+  if (!anchorEl || !bubble) return;
+  const rect = anchorEl.getBoundingClientRect();
   const gap = 4;
   const margin = 12;
+  /* 给了锚点：面板宽不小于锚点宽（下拉字段选项列表跟字段同宽）。 */
+  if (props.anchor) bubble.style.minWidth = `${rect.width}px`;
   const w = bubble.offsetWidth;
   const h = bubble.offsetHeight;
   let placement = props.placement;
@@ -80,21 +97,21 @@ function place() {
 function show() {
   /* 没内容可显（text 空且没给 content 插槽）不开：宿主关着显示时悬停触发件不出空气泡。 */
   if (!props.text && !interactive.value) return;
-  /* 鼠标从缝里跨回气泡（或从气泡回触发件）时取消收起，不重新走出现延迟。 */
+  /* 鼠标从缝里跨回面板（或从面板回触发件）时取消收起，不重新走出现延迟。 */
   if (closeTimer) {
     clearTimeout(closeTimer);
     closeTimer = null;
   }
-  if (openTimer || visible.value) return;
+  if (openTimer || openModel.value) return;
   openTimer = setTimeout(() => {
     openTimer = null;
     place();
-    visible.value = true;
-  }, props.delay);
+    openModel.value = true;
+  }, hoverOn.value ? props.delay : 0);
 }
 
 function hide() {
-  /* 按下期间不消失：拖拽/长按中触发件带着气泡走，松手再按悬停状态决定收不收。 */
+  /* 按下期间不消失：拖拽/长按中触发件带着面板走，松手再按悬停状态决定收不收。 */
   if (pressed.value) return;
   if (openTimer) {
     clearTimeout(openTimer);
@@ -103,8 +120,24 @@ function hide() {
   if (closeTimer) return;
   closeTimer = setTimeout(() => {
     closeTimer = null;
-    visible.value = false;
+    openModel.value = false;
   }, CLOSE_DELAY);
+}
+
+function onEnter() {
+  if (hoverOn.value) show();
+}
+
+/* click 模式：点触发件开关；点面板内部不算（面板是触发件包装的孩子，click 会冒上来）。 */
+function onTriggerClick(event: MouseEvent) {
+  if (!clickOn.value) return;
+  if (bubbleRef.value && event.target instanceof Node && bubbleRef.value.contains(event.target)) return;
+  openModel.value = !openModel.value;
+}
+
+/* click 模式：鼠标离开触发件不收面板（外点才收），悬停模式才走延迟收起。 */
+function onLeave() {
+  if (hoverOn.value) hide();
 }
 
 /* ---- 按下不消失：按下挂起收起，松手时鼠标已不在触发件上才收 ---- */
@@ -115,19 +148,65 @@ function onPointerUp() {
   if (!rootRef.value?.matches(":hover")) hide();
 }
 
-/* ---- 跟手：打开期间每帧重定位，触发件移动（拖拽）气泡跟着走 ---- */
+/* ---- 跟手：打开期间每帧重定位，触发件移动（拖拽）面板跟着走 ---- */
 let followRaf = 0;
 function followLoop() {
   place();
   followRaf = requestAnimationFrame(followLoop);
 }
-watch(visible, (isOpen) => {
+
+/* ---- click 模式机械：外点关、Esc 关、开时焦点移入面板、关时还焦点、滚动窗口重定位 ---- */
+function onPointerDown(event: PointerEvent) {
+  const path = event.composedPath();
+  if (rootRef.value && path.includes(rootRef.value)) return;
+  openModel.value = false;
+}
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") openModel.value = false;
+}
+function bindCloseListeners() {
+  document.addEventListener("pointerdown", onPointerDown);
+  document.addEventListener("keydown", onKeydown);
+  /* 自动跟随：滚动/窗口变化时锚点 moved，面板重定位；scroll 用捕获层收内层容器滚动。 */
+  window.addEventListener("scroll", place, true);
+  window.addEventListener("resize", place);
+}
+function unbindCloseListeners() {
+  document.removeEventListener("pointerdown", onPointerDown);
+  document.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("scroll", place, true);
+  window.removeEventListener("resize", place);
+}
+
+watch(openModel, (isOpen) => {
   cancelAnimationFrame(followRaf);
-  if (isOpen) followLoop();
+  if (isOpen) {
+    /* 定位同步做：入场动画起播前面板就在正确位置，不会中途一跳。 */
+    place();
+    if (clickOn.value) {
+      restoreFocus = document.activeElement as HTMLElement | null;
+      nextTick(() => bubbleRef.value?.querySelector<HTMLElement>("input, button")?.focus());
+      bindCloseListeners();
+    }
+    followRaf = requestAnimationFrame(followLoop);
+  } else {
+    unbindCloseListeners();
+    /* 还焦点推迟到下一个宏任务：外点关闭时 pointerdown 先收面板，随后的 click 会把焦点抢去 body。 */
+    const restore = restoreFocus;
+    restoreFocus = null;
+    if (restore) setTimeout(() => restore.focus(), 0);
+  }
 });
 
-/* 无障碍：aria-describedby 挂到槽里的触发件（除气泡外第一个元素孩子），
-   焦点落到触发件时屏幕阅读器读得到提示文字。 */
+/** 命令式 API：宿主不开 v-model 也能直接收/翻面板。 */
+function close() {
+  openModel.value = false;
+}
+function toggle() {
+  openModel.value = !openModel.value;
+}
+defineExpose({ close, toggle });
+
 onMounted(() => {
   const root = rootRef.value;
   const bubble = bubbleRef.value;
@@ -144,27 +223,30 @@ onBeforeUnmount(() => {
   if (openTimer) clearTimeout(openTimer);
   if (closeTimer) clearTimeout(closeTimer);
   cancelAnimationFrame(followRaf);
+  unbindCloseListeners();
   window.removeEventListener("pointerup", onPointerUp);
 });
 </script>
 
 <template>
   <div
+    v-show="!hideTrigger"
     ref="rootRef"
     class="kima-hint"
-    @mouseenter="show"
-    @mouseleave="hide"
-    @focusin="show"
-    @focusout="hide"
+    @mouseenter="onEnter"
+    @mouseleave="onLeave"
+    @focusin="onEnter"
+    @focusout="onLeave"
     @pointerdown="pressed = true"
+    @click="onTriggerClick"
   >
     <slot />
     <div
       :id="bubbleId"
       ref="bubbleRef"
       class="kima-hint__bubble"
-      :class="{ 'kima-hint__bubble--open': visible, 'kima-hint__bubble--interactive': interactive }"
-      :style="[radiusStyle, background ? { background } : null]"
+      :class="{ 'kima-hint__bubble--open': openModel, 'kima-hint__bubble--interactive': interactive }"
+      :style="[radiusStyle, background ? { background } : null, padding ? { padding } : null]"
       role="tooltip"
     >
       <slot name="content">{{ text }}</slot>
@@ -178,8 +260,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
 }
 
-/* 气泡照 M3 tooltip 规格：inverse-surface 底 / inverse-on-surface 字、圆角 4、
- * 内边距横 8 纵 4、body-small 12px、最小 40×24 最大 320×56、离触发件间隙 4；无箭头。 */
+/* 气泡默认小档：圆角 4、内边距横 8 纵 4、body-small 12px（宿主传 radius / padding 覆盖成菜单面）；
+ * 无箭头。 */
 .kima-hint__bubble {
   position: fixed;
   z-index: 1000;
@@ -205,15 +287,15 @@ onBeforeUnmount(() => {
     visibility var(--kima-duration-fast) allow-discrete;
 }
 
+/* 菜单面（content 插槽有内容）：不裁高度、吃宿主内边距与底色。 */
+.kima-hint__bubble--interactive {
+  pointer-events: auto;
+  max-height: none;
+}
+
 .kima-hint__bubble--open {
   opacity: 1;
   visibility: visible;
-}
-
-/* 可交互气泡（content 插槽有内容）：接鼠标。气泡在 DOM 里是触发件容器的孩子，
-   鼠标落在气泡上不算离开容器，面板就不收。 */
-.kima-hint__bubble--interactive {
-  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

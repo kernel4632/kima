@@ -8,8 +8,9 @@ import { applyKimaTheme } from "../utils/theme.ts";
 
 import KimaChoice from "../components/choice.ce.vue";
 import KimaIcon from "../components/icon.ce.vue";
+import KimaButton from "../components/button.ce.vue";
+import KimaHint from "../components/hint.ce.vue";
 import GlobalControls from "./global-controls.vue";
-import KimaPopover from "../components/popover.ce.vue";
 
 const themeMode = ref<ThemeMode>("auto");
 function setMode(next: ThemeMode) {
@@ -77,9 +78,20 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
         <span class="kima-lab__badge">LAB</span>
         <span class="kima-lab__hint">全部组件平铺，随便点</span>
       </div>
-      <KimaPopover label="母体值">
-        <GlobalControls :mode="themeMode" @set-mode="setMode" />
-      </KimaPopover>
+      <KimaHint
+        trigger="click"
+        radius="18"
+        padding="6"
+        background="var(--kima-surface-container-low)"
+      >
+        <KimaButton variant="text">
+          <template #icon><KimaIcon icon="hugeicons:more" :size="20" /></template>
+          母体值
+        </KimaButton>
+        <template #content>
+          <GlobalControls :mode="themeMode" @set-mode="setMode" />
+        </template>
+      </KimaHint>
     </header>
 
     <div class="kima-lab__layout">
