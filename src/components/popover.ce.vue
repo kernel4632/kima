@@ -5,7 +5,8 @@
      打开时焦点移入面板首个可聚焦元素、关闭还给触发件。
      触发件默认 text 变体图标按钮（hugeicons:more 三点），trigger 插槽可换任何按钮。
      属性 doc：label 触发件文字 / icon 触发件图标 / variant 触发件变体 / height 触发件高度 /
-     disabled 禁用 / radius 弹面圆角 / anchor 锚点元素 / hideTrigger 不渲染触发件。
+     disabled 禁用 / radius 弹面圆角 / anchor 锚点元素 / hideTrigger 不渲染触发件 /
+     background 弹面底色（默认 surface-container-low，可传任意色或 transparent）。
      调用示例：<kima-popover label="更多操作">…面板内容…</kima-popover> -->
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
@@ -26,6 +27,7 @@ const props = withDefaults(
     radius?: string | number | null;
     anchor?: HTMLElement | null;
     hideTrigger?: boolean;
+    background?: string;
   }>(),
   {
     label: "",
@@ -155,7 +157,7 @@ onBeforeUnmount(() => {
       ref="panelRef"
       class="kima-popover__panel"
       :class="{ 'kima-popover__panel--open': openModel }"
-      :style="radiusStyle"
+      :style="[radiusStyle, background ? { background } : null]"
     >
       <slot />
     </div>
