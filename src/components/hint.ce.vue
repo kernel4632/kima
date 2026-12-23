@@ -3,7 +3,7 @@
      开时焦点移入面板、关时还焦点）/ both 两套都生效。内建：按下不消失、打开期间每帧重定位（跟手）、
      没内容不开空气泡；v-model:open 双向（宿主可反向开关），anchor 属性接外部元素当锚点。
      属性 doc：text 提示文字 / trigger 触发方式 / placement 方向（bottom/top/left/right，默认 bottom）/
-     delay 出现延迟毫秒 / radius 气泡圆角 / background 气泡底色（默认 inverse-surface）/
+     delay 出现延迟毫秒 / radius 气泡圆角（默认 8）/ background 气泡底色（默认 inverse-surface）/
      padding 气泡内边距（默认 4px 8px）/ anchor 锚点元素 / hideTrigger 不渲染触发件。
      调用示例：<kima-hint text="保存"><kima-button>保存</kima-button></kima-hint> -->
 <script setup lang="ts">
@@ -263,8 +263,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
 }
 
-/* 气泡默认小档：圆角 4、内边距横 8 纵 4、body-small 12px（宿主传 radius / padding 覆盖成菜单面）；
- * 无箭头。 */
+/* 气泡默认圆角 8：小气泡柔角不完全 pill；宿主传 radius 覆盖。 */
 .kima-hint__bubble {
   position: fixed;
   z-index: 1000;
@@ -274,7 +273,7 @@ onBeforeUnmount(() => {
   max-height: 56px;
   overflow: hidden;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--kima-inverse-surface);
   color: var(--kima-inverse-on-surface);
   font-size: var(--kima-hint-font, 12px);
