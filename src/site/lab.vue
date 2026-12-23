@@ -7,6 +7,7 @@ import { applyThemeMode, type ThemeMode } from "./theme-transition.ts";
 import { applyKimaTheme } from "../utils/theme.ts";
 
 import KimaChoice from "../components/choice.ce.vue";
+import KimaIcon from "../components/icon.ce.vue";
 import GlobalControls from "./global-controls.vue";
 import KimaPopover from "../components/popover.ce.vue";
 
@@ -82,10 +83,11 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
           :key="section.id"
           variant="tabs"
           direction="vertical"
-          :icon="section.icon"
+          width="fill"
           :model-value="section.id === activeSection"
           @click="goTo(section.id)"
         >
+          <template #icon><KimaIcon :icon="section.icon" :size="24" /></template>
           {{ section.label }}
         </KimaChoice>
       </nav>

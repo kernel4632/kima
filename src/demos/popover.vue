@@ -6,6 +6,7 @@
 import { ref, watch } from "vue";
 import KimaPopover from "../components/popover.ce.vue";
 import KimaChoice from "../components/choice.ce.vue";
+import KimaIcon from "../components/icon.ce.vue";
 import KimaButton from "../components/button.ce.vue";
 
 const open = ref(false);
@@ -22,12 +23,12 @@ watch([modelA, modelB], () => (open.value = false));
   <div class="popover-demo">
     <KimaPopover v-model:open="open" label="更多操作">
       <h3 class="popover-demo__group">模型</h3>
-      <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" icon="hugeicons:chart" v-model="modelA">模型 A</KimaChoice>
-      <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" icon="hugeicons:chart" v-model="modelB">模型 B</KimaChoice>
+      <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" width="fill" v-model="modelA"><template #icon><KimaIcon icon="hugeicons:chart" :size="24" /></template>模型 A</KimaChoice>
+      <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-popover" width="fill" v-model="modelB"><template #icon><KimaIcon icon="hugeicons:chart" :size="24" /></template>模型 B</KimaChoice>
       <div class="popover-demo__divider" role="separator"></div>
       <h3 class="popover-demo__group">操作</h3>
-      <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:archive-01" v-model="keepHistory">保留历史</KimaChoice>
-      <KimaChoice variant="tabs" direction="vertical" type="checkbox" icon="hugeicons:multiplication-sign" class="popover-demo__danger" v-model="deleteRow">删除服务</KimaChoice>
+      <KimaChoice variant="tabs" direction="vertical" type="checkbox" width="fill" v-model="keepHistory"><template #icon><KimaIcon icon="hugeicons:archive-01" :size="24" /></template>保留历史</KimaChoice>
+      <KimaChoice variant="tabs" direction="vertical" type="checkbox" width="fill" class="popover-demo__danger" v-model="deleteRow"><template #icon><KimaIcon icon="hugeicons:multiplication-sign" :size="24" /></template>删除服务</KimaChoice>
       <div class="popover-demo__divider" role="separator"></div>
       <h3 class="popover-demo__group">动作</h3>
       <KimaButton variant="text" class="popover-demo__action" @click="open = false">重复</KimaButton>

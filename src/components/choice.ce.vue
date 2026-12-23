@@ -11,14 +11,14 @@
      tabs 标签栏/分段控制/侧边列表（横竖通用）：选项铺成 surface-container-highest 壳，控件隐藏、标签 = 胶囊面，
      选中标签换 primary-container 底色（涟漪在标签内扩开）。direction 切横竖：horizontal 是标签栏/分段控制，
      每段宽 = 最宽段 content 宽、整条 = n × 最宽贴内容、容器窄时横滑（滚轮/拖拽）、首尾药丸角；
-     vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 加在标签里（图标左文字右，可省略成纯文字）。
+     vertical 是侧边列表，行撑满轨道宽、首尾行圆角拼成竖条、轨道窄时竖滑。icon 走具名槽（图标左文字右，可省略成纯文字）。
      开关没涟漪（main 同款）：反馈 = 状态层 + 按压涨球 + 弹簧换档，轨道只挂按下缩放；
      芯片排成行就是连排（m3e-canvas 间距 3，由行容器排），行首药丸左角、行尾药丸右角、中间保持 8。
      属性 doc：type 控件形态（checkbox/radio/switch）/ name 单选组名（同名互斥）/
-     variant 样式（control/chip/tabs）/ direction 横竖 / icon 前置图标 /
-     disabled 禁用 / radius 圆角覆盖。 -->
+     variant 样式（control/chip/tabs）/ direction 横竖 /
+     disabled 禁用 / radius 圆角覆盖 / width 宽度（auto 贴内容 / fill 铺满容器，芯片与 tabs 生效）；icon 走具名槽。 -->
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
 import KimaIcon from "./icon.ce.vue";
 
@@ -31,7 +31,7 @@ const props = withDefaults(
     name?: string;
     variant?: "control" | "chip" | "tabs";
     direction?: "horizontal" | "vertical";
-    icon?: string;
+    width?: "auto" | "fill";
     disabled?: boolean;
     radius?: string | number | null;
   }>(),
@@ -40,7 +40,7 @@ const props = withDefaults(
     name: "",
     variant: "control",
     direction: "horizontal",
-    icon: "",
+    width: "auto",
     disabled: false,
   },
 );
@@ -73,19 +73,34 @@ function layoutTabs(): void {
 
   /* 父容器只给两样能力：横/竖排布、溢出裁切；外观（底色、圆角、宽）全在段根自己身上。 */
   const vertical = props.direction === "vertical";
+  const fill = props.width === "fill";
   parent.style.display = "flex";
   parent.style.flexDirection = vertical ? "column" : "row";
 
   if (props.variant === "tabs") {
     if (vertical) {
-      /* 竖排：行撑满轨道宽，整列叠成一条；比轨道高就纵向滑动查看。 */
-      for (const seg of segs) seg.style.width = "100%";
+      /* 竖排：fill 行撑满轨道宽；auto 整列宽 = 最宽行（与横排等宽同规则），行等宽拼成一条；
+       * 比轨道高就纵向滑动查看。 */
+      if (fill) {
+        for (const seg of segs) seg.style.width = "100%";
+      } else {
+        /* 解掉 stretch（flex column 默认把行拉满容器宽），否则量出的「最宽行」是容器宽。 */
+        parent.style.alignItems = "flex-start";
+        for (const seg of segs) seg.style.width = "auto";
+        const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
+        for (const seg of segs) seg.style.width = `${widest}px`;
+      }
       const total = segs.reduce((sum, seg) => sum + seg.offsetHeight, 0);
       const overflow = total > parent.clientHeight;
       parent.style.overflowY = overflow ? "auto" : "";
       if (overflow) parent.style.scrollbarWidth = "none";
+    } else if (fill) {
+      /* 横排 fill：整条铺满容器、段均分宽度。 */
+      parent.style.width = "100%";
+      for (const seg of segs) seg.style.width = `${100 / segs.length}%`;
+      parent.style.overflowX = "";
     } else {
-      /* 横排：每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；比行容器宽就横向滑动查看。 */
+      /* 横排 auto：每段宽 = 最宽段的 content 宽、整条 = n × 最宽贴内容；比行容器宽就横向滑动查看。 */
       for (const seg of segs) seg.style.width = "auto";
       const widest = Math.max(...segs.map((seg) => seg.offsetWidth));
       for (const seg of segs) seg.style.width = `${widest}px`;
@@ -99,6 +114,9 @@ function layoutTabs(): void {
     }
   }
 }
+
+/* width/direction 变了轨道重排。 */
+watch(() => [props.width, props.direction], layoutTabs);
 
 /* 鼠标滑动：滚轮纵滚折成横滚（原生横滚 deltaX 直通）；按住拖过阈值即拖拽滚动，
  * 拖拽期间 pointer 捕获改挂行容器，click 跟着重定向到容器，选项不会被误切。 */
@@ -204,6 +222,7 @@ function onDocumentChange(event: Event) {
         'kima-choice--tabs': variant === 'tabs',
         'kima-choice--tabs-vertical':
           variant === 'tabs' && direction === 'vertical',
+        'kima-choice--fill': width === 'fill',
       },
     ]"
     :ripple="variant === 'chip' && type !== 'switch' ? '' : null"
@@ -251,11 +270,7 @@ function onDocumentChange(event: Event) {
       </span>
     </span>
     <span class="kima-choice__label" :ripple="variant === 'tabs' ? '' : null">
-      <KimaIcon
-        v-if="variant === 'tabs' && icon"
-        :icon="icon"
-        :size="direction === 'vertical' ? 24 : 20"
-      />
+      <slot name="icon" />
       <slot />
     </span>
   </label>
@@ -301,6 +316,10 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   &--chip {
     /* 竖向 flex/grid 父容器会把子项 stretch 拉满行宽；芯片是有色块造型件，保持内容宽。 */
     width: fit-content;
+    /* 文字居中：auto 贴内容时看不出，fill 铺满时居中才稳。 */
+    justify-content: center;
+    /* 压窄时文字裁在色块里（m3e-canvas Segmented 同款）。 */
+    overflow: hidden;
     padding: 0 14px;
     border-radius: 8px;
     /* 控件档 highest：卡片/面板（high）里放芯片差一档才浮得出来。 */
@@ -311,6 +330,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     transition:
       background $motion-fast,
       color $motion-fast;
+  }
+
+  /* fill：芯片铺满行容器宽、均分；min-width 0 解掉 flex 子项默认最小内容宽，窄容器也压得下去。 */
+  &--chip.kima-choice--fill {
+    width: 100%;
+    min-width: 0;
   }
 
   &--chip &__control,
@@ -399,6 +424,8 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     border-end-end-radius: 24px;
   }
 
+
+
   /* 标签 = 胶囊面：占满段宽居中，图标（若有）在左、文字在右成一组；内边距即胶囊四周留白；
    * 未选透明、悬停挂状态层、选中 primary-container 底色（见下选中规则）。胶囊高 40 与芯片同高。 */
   &--tabs &__label {
@@ -432,8 +459,12 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
   /* 竖排（direction=vertical，侧边列表）：行撑满轨道宽、图标在左标签在右、整行垫胶囊；
    * 轨道叠成一竖条（圆角 24），滑动胶囊竖着滑到选中行。 */
   &--tabs-vertical {
-    width: 100%;
+    width: fit-content;
     min-height: 0;
+  }
+
+  &--tabs-vertical.kima-choice--fill {
+    width: 100%;
   }
 
   &--tabs-vertical &__label {

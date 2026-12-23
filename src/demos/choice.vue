@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import KimaChoice from "../components/choice.ce.vue";
+import KimaIcon from "../components/icon.ce.vue";
 
 const agreed = ref(false);
 const radioOne = ref(false);
@@ -18,10 +19,24 @@ const tagC = ref(true);
 const segOne = ref(true);
 const segTwo = ref(false);
 const segThree = ref(false);
+const fillChipOne = ref(true);
+const fillChipTwo = ref(false);
+const narrowAutoOne = ref(true);
+const narrowAutoTwo = ref(false);
+const narrowAutoThree = ref(false);
+const narrowFillOne = ref(false);
+const narrowFillTwo = ref(true);
+const narrowFillThree = ref(false);
+const fillSegOne = ref(true);
+const fillSegTwo = ref(false);
 const drawerInbox = ref(true);
 const drawerDrafts = ref(false);
 const drawerSent = ref(false);
 const drawerArchive = ref(false);
+const drawerAutoInbox = ref(true);
+const drawerAutoDrafts = ref(false);
+const drawerAutoSent = ref(false);
+const drawerAutoArchive = ref(false);
 </script>
 
 <template>
@@ -55,6 +70,30 @@ const drawerArchive = ref(false);
     </section>
 
     <section class="choice-demo__group">
+      <h4>芯片 · fill（均分铺满行）</h4>
+      <div class="choice-demo__run choice-demo__run--fill">
+        <KimaChoice variant="chip" width="fill" type="radio" name="demo-fill-chip" v-model="fillChipOne">选项甲</KimaChoice>
+        <KimaChoice variant="chip" width="fill" type="radio" name="demo-fill-chip" v-model="fillChipTwo">选项乙</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>芯片 · 窄容器 75px 带底（auto 溢底 / fill 均分压窄裁字）</h4>
+      <div class="choice-demo__narrow">
+        <div class="choice-demo__run">
+          <KimaChoice variant="chip" type="radio" name="demo-narrow-auto" v-model="narrowAutoOne">标签甲</KimaChoice>
+          <KimaChoice variant="chip" type="radio" name="demo-narrow-auto" v-model="narrowAutoTwo">标签乙</KimaChoice>
+          <KimaChoice variant="chip" type="radio" name="demo-narrow-auto" v-model="narrowAutoThree">标签丙</KimaChoice>
+        </div>
+        <div class="choice-demo__run choice-demo__run--fill">
+          <KimaChoice variant="chip" width="fill" type="radio" name="demo-narrow-fill" v-model="narrowFillOne">标签甲</KimaChoice>
+          <KimaChoice variant="chip" width="fill" type="radio" name="demo-narrow-fill" v-model="narrowFillTwo">标签乙</KimaChoice>
+          <KimaChoice variant="chip" width="fill" type="radio" name="demo-narrow-fill" v-model="narrowFillThree">标签丙</KimaChoice>
+        </div>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
       <h4>tabs · 横排纯文字</h4>
       <div class="choice-demo__segments">
         <KimaChoice variant="tabs" type="radio" name="demo-c" v-model="segOne">配置</KimaChoice>
@@ -64,12 +103,54 @@ const drawerArchive = ref(false);
     </section>
 
     <section class="choice-demo__group">
-      <h4>侧边列表 · 竖排</h4>
+      <h4>tabs 横排 · fill（整条铺满、段均分）</h4>
+      <div class="choice-demo__segments">
+        <KimaChoice variant="tabs" type="radio" name="demo-fill-seg" width="fill" v-model="fillSegOne">配置</KimaChoice>
+        <KimaChoice variant="tabs" type="radio" name="demo-fill-seg" width="fill" v-model="fillSegTwo">模型</KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>侧边列表 · 竖排 fill（行铺满轨道）</h4>
       <div class="choice-demo__drawer">
-        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:mail-01" v-model="drawerInbox">收件箱</KimaChoice>
-        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:task-01" v-model="drawerDrafts">草稿箱</KimaChoice>
-        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:chart" v-model="drawerSent">已发送</KimaChoice>
-        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" icon="hugeicons:settings-01" v-model="drawerArchive">归档</KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" width="fill" v-model="drawerInbox">
+          <template #icon><KimaIcon icon="hugeicons:mail-01" :size="24" /></template>
+          收件箱
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" width="fill" v-model="drawerDrafts">
+          <template #icon><KimaIcon icon="hugeicons:task-01" :size="24" /></template>
+          草稿箱
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" width="fill" v-model="drawerSent">
+          <template #icon><KimaIcon icon="hugeicons:chart" :size="24" /></template>
+          已发送
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer" width="fill" v-model="drawerArchive">
+          <template #icon><KimaIcon icon="hugeicons:settings-01" :size="24" /></template>
+          归档
+        </KimaChoice>
+      </div>
+    </section>
+
+    <section class="choice-demo__group">
+      <h4>tabs 竖排 · auto（整列贴最宽行）</h4>
+      <div class="choice-demo__drawer">
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer-auto" v-model="drawerAutoInbox">
+          <template #icon><KimaIcon icon="hugeicons:mail-01" :size="24" /></template>
+          收件箱
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer-auto" v-model="drawerAutoDrafts">
+          <template #icon><KimaIcon icon="hugeicons:task-01" :size="24" /></template>
+          草稿箱
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer-auto" v-model="drawerAutoSent">
+          <template #icon><KimaIcon icon="hugeicons:chart" :size="24" /></template>
+          已发送
+        </KimaChoice>
+        <KimaChoice variant="tabs" direction="vertical" type="radio" name="demo-drawer-auto" v-model="drawerAutoArchive">
+          <template #icon><KimaIcon icon="hugeicons:settings-01" :size="24" /></template>
+          归档
+        </KimaChoice>
       </div>
     </section>
   </div>
@@ -108,6 +189,23 @@ const drawerArchive = ref(false);
   display: flex;
   gap: 3px;
   align-self: flex-start;
+}
+
+/* fill 行：容器铺满行宽，芯片均分。 */
+.choice-demo__run--fill {
+  width: 100%;
+}
+
+/* 窄容器示例：75px 带底，比芯片还窄——auto 行溢出底色、fill 行均分压窄裁字。 */
+.choice-demo__narrow {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 75px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--kima-primary-container);
 }
 
 /* tabs（横排）：零间距铺成一条壳；壳底色与圆角归组件的 track 类，wrapper 只管宽度。
