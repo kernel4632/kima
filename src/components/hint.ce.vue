@@ -90,6 +90,9 @@ function place() {
     top = Math.max(margin, Math.min(rect.top + rect.height / 2 - h / 2, window.innerHeight - margin - h));
     left = placement === "right" ? rect.right + gap : rect.left - gap - w;
   }
+  /* 压缩原点取朝触发件的那边（m3e menu：--bottom → top、--top → bottom）。 */
+  bubble.style.transformOrigin =
+    placement === "bottom" ? "top" : placement === "top" ? "bottom" : "center";
   bubble.style.left = `${left}px`;
   bubble.style.top = `${top}px`;
 }
@@ -282,8 +285,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  /* 静息态收起压扁 scaleY(0.8)；原点由 place() 按翻向设（下→top、上→bottom）。 */
+  transform: scaleY(0.8);
   transition:
     opacity var(--kima-duration-fast) var(--kima-ease-standard),
+    transform var(--kima-duration-fast) var(--kima-ease-standard),
     visibility var(--kima-duration-fast) allow-discrete;
 }
 
@@ -296,11 +302,21 @@ onBeforeUnmount(() => {
 .kima-hint__bubble--open {
   opacity: 1;
   visibility: visible;
+  transform: scaleY(1);
+  /* 打开带一点过冲弹簧竖直展开（scaleY 0→1），关闭反向收。 */
+  animation: kima-hint-bounce var(--kima-spring-spatial);
+}
+
+@keyframes kima-hint-bounce {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kima-hint__bubble {
     transition: none;
+    animation: none;
   }
 }
 </style>
