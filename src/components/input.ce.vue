@@ -4,7 +4,8 @@
      值语义：模型值就是文字，null 为空；v-model  suffice，不发 change。
      属性 doc：type 原生类型 / radius 圆角（px/full/none，默认归一公式）/ icon 前置图标名 /
      multiline 多行 / rows 行数 / grow 自动增高 / maxHeight 增高限高 / height 单行高度 /
-     clearable 可清除 / focusRing 聚焦环 / invalid 错误 / passwordToggle 密码眼睛可关；
+     clearable 可清除 / focusRing 聚焦环 / invalid 错误 / passwordToggle 密码眼睛可关 /
+     background 背景色（默认 surface-container-highest，可传 transparent 垫宿主底色）；
      原生表单属性 name/maxlength/required/autocomplete/describedBy 直接绑字段。
      原生表单：字段自身就是提交件（name / maxlength / required 直接绑字段）。
      表单字段形态（标签画在字段上方）归宿主排：外层 flex 纵排 + 小字标签 + KimaInput。
@@ -21,7 +22,8 @@
   "自动增高限高": { "multiline": true, "grow": true, "rows": 2, "maxHeight": 120, "placeholder": "超过高度内部滚动" },
   "聚焦高亮": { "placeholder": "聚焦时外圈高亮", "focusRing": true },
   "错误": { "modelValue": "不接受的输入", "invalid": true },
-  "禁用": { "modelValue": "禁用状态", "disabled": true }
+  "禁用": { "modelValue": "禁用状态", "disabled": true },
+  "透明底": { "placeholder": "background=transparent，垫宿主底色", "background": "transparent" }
 }
 -->
 <script setup lang="ts">
@@ -58,6 +60,7 @@ const props = withDefaults(defineProps<{
   required?: boolean;
   autocomplete?: string;
   passwordToggle?: boolean;
+  background?: string;
 }>(), {
   type: "text",
   placeholder: "",
@@ -78,6 +81,7 @@ const props = withDefaults(defineProps<{
   required: false,
   autocomplete: "",
   passwordToggle: true,
+  background: "var(--kima-surface-container-highest)",
 });
 
 /* ---- 状态：密码显隐（明文态浏览器原生眼睛自动消失，KIMA 眼睛保留） ---- */
@@ -96,12 +100,16 @@ const fieldRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const { radiusStyle } = useRadius(() => props.radius);
 
 /* ---- 几何：单行高度直接给（--kima-input-h 供侧项光学居中 calc）；多行交给 CSS 变量 ---- */
-const rootStyle = computed(() => (props.multiline
-  ? {
-      "--kima-input-rows": props.rows,
-      "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
-    }
-  : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }));
+const rootStyle = computed(() => ({
+  "--kima-input-bg": props.background,
+  ...(props.multiline
+    ? {
+        "--kima-input-rows": props.rows,
+        "--kima-input-h": `${props.height}px`,
+        "--kima-input-max": props.maxHeight ? `${props.maxHeight}px` : "none",
+      }
+    : { height: `${props.height}px`, "--kima-input-h": `${props.height}px` }),
+}));
 
 /* ---- 增高动画 ---- */
 /* field-sizing: content 让输入框高度瞬间跟内容走（min-height 按行数保底、max-height 限高），
@@ -220,7 +228,9 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   gap: 8px;
   padding: 0 12px;
   border-radius: 18px;
-  background: var(--kima-surface-container-highest);
+  /* 背景走 --kima-input-bg（background 属性给），默认 surface-container-highest；
+   * 宿主可传 transparent 或任意色（如 agent 对话框垫自己的底）。 */
+  background: var(--kima-input-bg, var(--kima-surface-container-highest));
   color: var(--kima-on-surface);
   font-size: 14px;
   --kima-input-line: 1.55;
@@ -231,7 +241,6 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   --accent: var(--kima-on-surface-variant);
   --ring-w: 2px;
   --ring-s: solid;
-  --wash-pct: 8%;
   --disabled-op: 0.5;
   /* 状态过渡清单写字面量：var() 塞进 transition 简写 Chrome 不认（computed 掉回 all）。 */
   transition:
@@ -240,8 +249,7 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
     outline-color $motion-fast,
     opacity $motion;
 
-  /* 悬停轻洗（M3 填充字段同款）。 */
-  &:hover { background: color-mix(in srgb, var(--kima-on-surface) var(--wash-pct), var(--kima-surface-container-highest)); }
+  /* 不做悬停高亮：背景保持原样，聚焦才给反馈（聚焦环/错误环）。 */
 
   &--single {
     border-radius: 999px;
@@ -272,21 +280,20 @@ $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
   /* 多行：侧项对齐第一行——文字顶 12、行高 1.55em ≈ 22px；
    * 图标贴 line 顶，32px 控件相对 line 居中。间距全靠容器 gap 8。 */
   &--multiline {
-    --kima-input-pad: 12px;
-
     .kima-input__end {
       margin-top: 15px;
     }
 
+    /* 上下内边距跟字体走：一行 + 内边距正好等于 height，字号变大单行/多行不岔开。 */
     .kima-input__field {
-      padding: var(--kima-input-pad) 0;
+      padding: calc((var(--kima-input-h, 44px) - 1.55em) / 2) 0;
     }
   }
 
-  /* 自动增高：高度跟内容走，min-height 按行数保底（行高 × 行数 + 上下内边距），max-height 限高。 */
+  /* 自动增高：高度跟内容走，保底高 = 单行高度（--kima-input-h，默认 44），max-height 限高。 */
   &--grow .kima-input__field {
     field-sizing: content;
-    min-height: calc(var(--kima-input-rows, 3) * var(--kima-input-line, 1.55) * 1em + var(--kima-input-pad, 12px) * 2);
+    min-height: var(--kima-input-h, 44px);
     max-height: var(--kima-input-max, none);
   }
 
