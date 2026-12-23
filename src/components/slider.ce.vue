@@ -99,6 +99,8 @@ const stepDecimals = computed(() => {
 });
 const fmt = (value: number) =>
   props.format ? props.format(value) : value.toFixed(stepDecimals.value);
+/* 拇指高兜底 44：属性类型 number | null，模板里要做算术，null 不能参与。 */
+const thumbH = computed(() => props.thumbHeight ?? 44);
 
 /* ---- 测量：容器实宽 W，ResizeObserver 盯着变 ---- */
 
@@ -270,8 +272,8 @@ const onPointerUp = (e: PointerEvent) => {
       background="var(--kima-primary)"
       :style="{
         left: `calc(${thumbLeft(lo)}px - var(--kima-thumb-width) / 2)`,
-        top: `calc(var(--kima-band) / 2 - ${thumbHeight / 2}px)`,
-        height: `${thumbHeight}px`,
+        top: `calc(var(--kima-band) / 2 - ${thumbH / 2}px)`,
+        height: `${thumbH}px`,
       }"
     >
       <span
@@ -299,8 +301,8 @@ const onPointerUp = (e: PointerEvent) => {
       background="var(--kima-primary)"
       :style="{
         left: `calc(${thumbLeft(hi)}px - var(--kima-thumb-width) / 2)`,
-        top: `calc(var(--kima-band) / 2 - ${thumbHeight / 2}px)`,
-        height: `${thumbHeight}px`,
+        top: `calc(var(--kima-band) / 2 - ${thumbH / 2}px)`,
+        height: `${thumbH}px`,
       }"
     >
       <span
