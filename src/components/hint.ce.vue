@@ -7,7 +7,7 @@
      delay 出现延迟毫秒 / radius 气泡圆角 / background 气泡底色（默认 inverse-surface）。
      调用示例：<kima-hint text="保存"><kima-button>保存</kima-button></kima-hint> -->
 <script setup lang="ts">
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useId, useSlots } from "vue";
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue";
 import { useRadius } from "../utils/radius.ts";
 
 const props = withDefaults(
@@ -78,6 +78,8 @@ function place() {
 }
 
 function show() {
+  /* 没内容可显（text 空且没给 content 插槽）不开：宿主关着显示时悬停触发件不出空气泡。 */
+  if (!props.text && !interactive.value) return;
   /* 鼠标从缝里跨回气泡（或从气泡回触发件）时取消收起，不重新走出现延迟。 */
   if (closeTimer) {
     clearTimeout(closeTimer);
@@ -92,6 +94,8 @@ function show() {
 }
 
 function hide() {
+  /* 按下期间不消失：拖拽/长按中触发件带着气泡走，松手再按悬停状态决定收不收。 */
+  if (pressed.value) return;
   if (openTimer) {
     clearTimeout(openTimer);
     openTimer = null;
@@ -103,20 +107,44 @@ function hide() {
   }, CLOSE_DELAY);
 }
 
+/* ---- 按下不消失：按下挂起收起，松手时鼠标已不在触发件上才收 ---- */
+const pressed = ref(false);
+function onPointerUp() {
+  if (!pressed.value) return;
+  pressed.value = false;
+  if (!rootRef.value?.matches(":hover")) hide();
+}
+
+/* ---- 跟手：打开期间每帧重定位，触发件移动（拖拽）气泡跟着走 ---- */
+let followRaf = 0;
+function followLoop() {
+  place();
+  followRaf = requestAnimationFrame(followLoop);
+}
+watch(visible, (isOpen) => {
+  cancelAnimationFrame(followRaf);
+  if (isOpen) followLoop();
+});
+
 /* 无障碍：aria-describedby 挂到槽里的触发件（除气泡外第一个元素孩子），
    焦点落到触发件时屏幕阅读器读得到提示文字。 */
 onMounted(() => {
   const root = rootRef.value;
   const bubble = bubbleRef.value;
-  if (!root || !bubble) return;
-  [...root.children]
-    .filter((el) => el !== bubble)
-    .forEach((el) => el.setAttribute("aria-describedby", bubble.id));
+  if (root && bubble) {
+    [...root.children]
+      .filter((el) => el !== bubble)
+      .forEach((el) => el.setAttribute("aria-describedby", bubble.id));
+  }
+  /* 松手可能发生在触发件外（拖拽甩出去）：window 上收 pointerup 才能解挂起。 */
+  window.addEventListener("pointerup", onPointerUp);
 });
 
 onBeforeUnmount(() => {
   if (openTimer) clearTimeout(openTimer);
   if (closeTimer) clearTimeout(closeTimer);
+  cancelAnimationFrame(followRaf);
+  window.removeEventListener("pointerup", onPointerUp);
 });
 </script>
 
@@ -128,6 +156,7 @@ onBeforeUnmount(() => {
     @mouseleave="hide"
     @focusin="show"
     @focusout="hide"
+    @pointerdown="pressed = true"
   >
     <slot />
     <div
@@ -155,7 +184,6 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: 1000;
   width: max-content;
-  min-width: 40px;
   min-height: 24px;
   max-width: 320px;
   max-height: 56px;
@@ -164,7 +192,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: var(--kima-inverse-surface);
   color: var(--kima-inverse-on-surface);
-  font-size: 12px;
+  font-size: var(--kima-hint-font, 12px);
   font-weight: 400;
   line-height: 16px;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
