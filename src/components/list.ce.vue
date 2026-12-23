@@ -55,14 +55,14 @@ function hasSlot(name: string): boolean {
 </template>
 
 <style scoped>
-/* ---- 本体容器：竖排（上行 + 底部槽），内边距 8/16、内圆角 4、上下间距 12 ---- */
+/* ---- 本体容器：竖排（上行 + 底部槽），内边距四边 16、内圆角 4、上下间距 12 ---- */
 .kima-list {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
   height: auto;
-  padding: 8px 16px;
+  padding: 16px;
   border-radius: 4px;
   gap: 12px;
 }
