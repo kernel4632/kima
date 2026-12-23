@@ -9,10 +9,6 @@
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    /* slider-core 是 material-web gb 源码原样搬运：lit 旧式装饰器 + 类字段 [[Set]] 语义，
-     * 与 material-web tsconfig.base 一致（experimentalDecorators + useDefineForClassFields:false）。 */
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
     "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "skipLibCheck": true,
