@@ -319,6 +319,9 @@ const onPointerUp = (e: PointerEvent) => {
   height: var(--kima-rod-height);
   /* 触摸拖动归我们：禁止浏览器在这条上滚页面，pointermove 才抢得回来。 */
   touch-action: none;
+  /* 关掉文本选择：按下拖动时选择区一扩到旁边文字，Chrome 就把选中当拖拽源开始原生拖，
+   * 拖过滑杆这种非 drop 目标显示 🚫。继承到整棵子树。 */
+  user-select: none;
 }
 
 .kima-slider--disabled {
