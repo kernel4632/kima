@@ -277,8 +277,8 @@ function onDocumentChange(event: Event) {
 </template>
 
 <style scoped lang="scss">
-/* 过渡时长收在 token 里：芯片换底/字色/字重走基准档；轨道/球的色彩渐变走 standard 档；
- * 勾选框/单选/标签的状态切换用 fast 档。 */
+/* 过渡时长收在 token 里：芯片与 tabs 标签的换底/字色走基准档；轨道/球的色彩渐变走 standard 档；
+ * 勾选框/单选的状态切换用 fast 档。 */
 $motion-fast: var(--kima-duration-fast) var(--kima-ease-standard);
 $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
 
@@ -442,9 +442,10 @@ $motion-standard: var(--kima-duration-standard) var(--kima-ease-standard);
     min-height: 40px;
     padding: 0 12px;
     border-radius: 999px;
+    /* 选中换底/换字色走基准档，跟芯片一致（fast 120ms 快得看不见）。 */
     transition:
-      background $motion-fast,
-      color $motion-fast;
+      background var(--kima-duration-base) var(--kima-ease-standard),
+      color var(--kima-duration-base) var(--kima-ease-standard);
   }
 
   /* 选中底色挂标签上：primary-container 胶囊面 + on-primary-container 字，快档淡入。 */
