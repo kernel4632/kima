@@ -14,9 +14,15 @@ import KimaPopover from "../components/popover.ce.vue";
 const themeMode = ref<ThemeMode>("auto");
 function setMode(next: ThemeMode) {
   themeMode.value = next;
-  applyThemeMode(next);
-  /* 统一计算：模式变了根上纯 hex 重算一次。 */
-  applyKimaTheme();
+  /* 整页交叉淡入（View Transition）：切模式重算根变量是瞬时的，包一层让浏览器
+   * 对旧/新两帧做交叉淡化；不支持的浏览器直接切。 */
+  const run = () => {
+    applyThemeMode(next);
+    /* 统一计算：模式变了根上纯 hex 重算一次。 */
+    applyKimaTheme();
+  };
+  if (document.startViewTransition) document.startViewTransition(run);
+  else run();
 }
 
 /* lab variant 双向绑定：v-model 类组件（滑杆等）在演示行里也能改值。 */
@@ -238,9 +244,10 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
 
 .kima-lab__layout {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
+  /* 侧栏格子 auto：跟着内容（最宽的分类药丸）自己撑，不写死宽度；主体吃剩余。 */
+  grid-template-columns: auto minmax(0, 1fr);
   /* 全宽贴边：窄条侧边栏贴左缘、主体吃满剩余宽度，不再居中限宽。
-   * 120 = tabs 竖排行（padding 16×2 + 图标 24 + 间距 8 + 三字标签）的最小宽。 */
+   * 侧栏宽 = 最宽分类药丸的内容宽（auto 格子），不写死。 */
 }
 
 .kima-lab__nav {
@@ -251,10 +258,10 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   flex-direction: column;
   align-items: center;
   gap: 0;
-  /* 整条-sidebar：surfaceContainer 底色垫满全高、贴左缘，铺满分类项（同色无缝），多则竖滑。 */
-  width: 120px;
+  /* 整条-sidebar：surfaceContainer 底色垫满全高、贴左缘，铺满分类项（同色无缝），多则竖滑。
+   * 宽度不写死：跟着 auto 格子拉伸（格子 = 最宽药丸的内容宽），不会比格子宽压到主体上。 */
   height: calc(100dvh - 64px);
-  padding: 12px 0;
+  padding: 12px 8px;
   background: var(--kima-surface-container);
   overflow-y: auto;
 }
@@ -411,17 +418,7 @@ onBeforeUnmount(() => sectionObserver?.disconnect());
   margin-right: 6px;
 }
 
-@media (max-width: 1199px) {
-  .kima-lab__layout {
-    grid-template-columns: 88px minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 999px) {
-  .kima-lab__layout {
-    grid-template-columns: 80px minmax(0, 1fr);
-  }
-
   .kima-lab__top {
     padding-inline: 16px;
   }
