@@ -16,7 +16,11 @@ const FADE_MS = 300;
 /** 按下每轴缩小的固定像素量：40px 的按钮上正好是 0.97，更大的组件只缩同样的像素。 */
 const PRESS_PX = 1.2;
 
-type RippleHost = HTMLElement & { __kimaRippleLayer?: HTMLElement; __kimaRippleListener?: boolean };
+type RippleHost = HTMLElement & {
+  __kimaRippleLayer?: HTMLElement;
+  __kimaRippleListener?: boolean;
+  __kimaAuthoredTransition?: string;
+};
 
 function ensureStyle() {
   if (document.getElementById(STYLE_ID)) return;
@@ -29,6 +33,50 @@ function ensureStyle() {
 /* 圆要长到盖住整个表面：触点离最远的角有多远，直径就是它的两倍。 */
 function rippleSize(w: number, h: number, x: number, y: number) {
   return 2 * Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
+}
+
+/* 按压缩放要挂 transform 过渡，可宿主自己也有过渡（芯片的底色/字色/字重、按钮的底色等）。
+ * inline transition 优先级最高，直接写 el.style.transition 会把宿主那几条整条顶掉——
+ * 鼠标一按，芯片的底色过渡就没了。所以先把宿主自己的过渡抄一份存起来（首次按下前从
+ * computed 读，那时还没被 inline 覆盖过），之后每次把 transform 接在它后面。 */
+/* computed 的 transition-timing-function 里 cubic-bezier(...) 自带逗号，直接 split(", ")
+ * 会把一条缓动拆成四截，拼回去是废字符串、inline 赋值被浏览器整条丢掉（transition 保持空）。
+ * 按括号深度切，只认顶层逗号。 */
+function splitTop(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of s) {
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function authoredTransition(el: RippleHost): string {
+  if (el.__kimaAuthoredTransition !== undefined) return el.__kimaAuthoredTransition;
+  const cs = getComputedStyle(el);
+  const props = splitTop(cs.transitionProperty);
+  const durs = splitTop(cs.transitionDuration);
+  const eases = splitTop(cs.transitionTimingFunction);
+  const list = props
+    .map((prop, i) => (prop === "all" && durs[i] === "0s" ? "" : `${prop} ${durs[i]} ${eases[i]}`))
+    .filter(Boolean);
+  el.__kimaAuthoredTransition = list.join(", ");
+  return el.__kimaAuthoredTransition;
+}
+
+/** 把按压那条 transform 过渡接到宿主自己的过渡后面；宿主没有过渡就只给 transform。 */
+function pressTransition(el: RippleHost, press: string): string {
+  const base = authoredTransition(el);
+  return base ? `${base}, ${press}` : press;
 }
 
 function attach(el: RippleHost) {
@@ -61,8 +109,9 @@ function attach(el: RippleHost) {
       const sx = size.width > 0 ? 1 - PRESS_PX / size.width : 0.97;
       const sy = size.height > 0 ? 1 - PRESS_PX / size.height : 0.97;
       /* 按压态走 inline transform/transition：宿主 class 归 Vue class 绑定管，
-       * 命令式类会被绑定 patch 时整块覆写 className 抹掉（choice 圆角同款坑）。 */
-      el.style.transition = reduced ? "none" : "transform 0.12s cubic-bezier(0.2, 0, 0, 1)";
+       * 命令式类会被绑定 patch 时整块覆写 className 抹掉（choice 圆角同款坑）。
+       * transition 要接在宿主自己的过渡后面，不能整条替换——见 pressTransition。 */
+      el.style.transition = reduced ? "none" : pressTransition(el, "transform 0.12s cubic-bezier(0.2, 0, 0, 1)");
       el.style.transform = `scale(${sx}, ${sy})`;
     }
     /* 两属性各管各的：ripple 属性才建涟漪层，press-scale 只负责缩放——
@@ -89,7 +138,7 @@ function attach(el: RippleHost) {
       endWait = null;
       window.removeEventListener("pointerup", done);
       window.removeEventListener("pointercancel", done);
-      el.style.transition = reduced ? "none" : "transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1)";
+      el.style.transition = reduced ? "none" : pressTransition(el, "transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1)");
       el.style.transform = "";
       if (ripple) {
         const { layer, circle } = ripple;
